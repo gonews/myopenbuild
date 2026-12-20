@@ -292,7 +292,7 @@ client_uri: "https://myopenbuild.com",
 logo_uri: "https://myopenbuild.com/web-app-manifest-512x512.png",
 ```
 
-> `CLIENT_METADATA_URL`（CIMD client_id URL，L38）与 `initialize` probe `clientInfo.name`（L676）是否随改：核对旧 fork diff（`git diff d98c6c183c...main -- packages/core/src/mcp/oauth.ts`）按 fork 实际处置；其余 oauth 显示串归 Task 8 brand-check 扫荡。**站点须serve `/web-app-manifest-512x512.png`**（发版管线职责，registry 记录）。
+> **决策已解除（控制器核验旧 fork diff，870B）**：旧 fork 仅改 clientMetadata 三值；`CLIENT_METADATA_URL`（CIMD client_id URL，L38）与 `initialize` probe `clientInfo.name`（L676）**不改**——属 opencode.ai 服务 URL / 协议 token，功能白名单保留。其余 oauth 显示串归 Task 8 brand-check 扫荡。**站点须serve `/web-app-manifest-512x512.png`**（发版管线职责，registry 记录）。
 
 - [ ] **Step 3: litellm.ts**
 
