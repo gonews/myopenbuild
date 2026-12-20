@@ -80,7 +80,7 @@
 
 **依赖：** 无（最先做，后续所有任务依赖它）
 
-- [ ] **Step 1: 取旧 fork 品牌资产原文**
+- [x] **Step 1: 取旧 fork 品牌资产原文**
 
 ```powershell
 git show main:packages/brand/package.json
@@ -113,7 +113,7 @@ export type Brand = typeof Brand
 
 `package.json`：`name "@myopenbuild/brand"`、`private true`、`type module`、`exports {".":"./src/index.ts"}`，无 deps、无 build。
 
-- [ ] **Step 2: 落盘 packages/brand + script/brand，按 v2.6.5 重derive scope/targets**
+- [x] **Step 2: 落盘 packages/brand + script/brand，按 v2.6.5 重derive scope/targets**
 
 照搬 `shared.ts`/`bun.ts`/`icons.ts`/两测试。**两处必须适配**（不可盲抄 Electron 时代列表）：
 
@@ -122,7 +122,7 @@ export type Brand = typeof Brand
 
 `FUNCTIONAL_LITERALS`（6 条）与 `BINARY_ALLOWANCES`（22 条 anchored regex，须整段覆盖泄漏 span）照搬；若 v2.6.5 二进制出现新功能性 `OpenCode` 上下文，按整段覆盖原则新增 allowance 并在 registry 记录（不放宽 LEAK_PATTERN）。
 
-- [ ] **Step 3: 注册 workspace 并验证测试**
+- [x] **Step 3: 注册 workspace 并验证测试**
 
 ```powershell
 bun install --registry https://registry.npmjs.org   # 注册 @myopenbuild/brand workspace，最小 lock diff（npmmirror 会重写整 lock）
@@ -132,7 +132,7 @@ bun script/brand/check.ts   # 新鲜树扫描 ~0 文件，应 pass（非 --requi
 
 预期：`bun install` 绿、lock 仅新增 brand workspace 条目；`bun test script/brand/` 全绿（fuzz 用 `Bun.Transpiler` + `typescript` AST 骨架比对，证明只改字面量值不改结构）；brand check `brand check passed (N files scanned)`。
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ```powershell
 git add packages/brand script/brand bun.lock
@@ -396,6 +396,10 @@ plugins: [
   pluginRuntimePlugin, wsReexportPlugin, simulationGraphPlugin, modelsSnapshot,
 ],
 ```
+
+> **⚠️ 挂载前必处理（Task 1 质量审查 Important #1，反向过度替换隐患）**：`tui/src/component/usage.tsx`（~L359/370/373/375/380）用 `` `OpenCode ${plan}` `` 组合标题，`plan` 来自 `schema/src/go-refusal.ts` `planName()`（返回 "Go"/"Go Plus"/"Go Teams"）。lexer 逐静态段替换看不到插值值，挂载后这些会渲染成 **"myopenbuild Go…"**，腐蚀保留的上游集成显示名（OpenCode Go/Go Plus/Go Teams 属功能白名单）；**brand check 抓不到**（构建后字面量已无 OpenCode）。这是 v2.6.5 新上游代码（旧 fork usage.tsx 只有静态 "OpenCode Go" 字面量，受 lookahead 保护）。**修法**：挂载时把动态组合外科 hoist 成完整字面量（按 product 选 "OpenCode Go"/"OpenCode Go Plus"/"OpenCode Go Teams"），使 lookahead 看到完整保留名；或经显式决策记为 documented residual。Task 8 扫荡同样抓不到此反向隐患，须在此外科处理。
+>
+> **新鲜二进制复审**：Task 1 的 brand check 13 文件是旧 fork stale dist（gitignored）。本任务构建出 v2.6.5 品牌化 cli dist 后，重跑 `bun script/brand/check.ts --require-targets` 对**新**二进制审计；新上游功能上下文可能需按整段覆盖规则新增 anchored allowance（不放宽 LEAK_PATTERN）。
 
 - [ ] **Step 2: generate-api-skill.ts transformBrandText 挂载**
 
@@ -681,7 +685,13 @@ git commit -m "docs(fork): rewrite registry for v2.6.5 baseline with intent disp
 6. **fixtures 全集**（Task 9）：v2.6.5 fixture 集远大于旧 fork，再生成须覆盖新增 auth.*/service.*/pair/plugin.* 等。
 7. **站点资产依赖**（Task 4）：OAuth logo_uri 须站点 serve `/web-app-manifest-512x512.png`（发版管线职责）。
 8. **fetch-cli 跨阶段耦合**（Task 5 Step 3b）：`fetch-cli.mjs` destName 改 `myopenbuild-cli[.exe]` 后，Phase 2 须对齐 Rust `updater/config.rs` `GUI_EXE_NAMES`/`EXCLUDED_SIBLING_BINARIES`（含 `opencode-cli`）与 spawn 名；Phase 1 出口不重建桌面，transient 不一致可接受但 Phase 2 必须闭合。
+9. **动态 plan 名反向过度替换**（Task 1 质量审查 Important #1，Task 6/8 处理）：`tui/usage.tsx` `` `OpenCode ${plan}` ``（plan=Go/Go Plus/Go Teams）挂载 brandTransform 后静态段被改成 "myopenbuild Go…"，腐蚀保留集成名且 brand check 抓不到。Task 6 挂载时外科 hoist 成完整字面量（"OpenCode Go"/"OpenCode Go Plus"/"OpenCode Go Teams"）使 lookahead 生效，或显式决策记 residual；registry 记录。
+10. **Brand 常量陈旧注释 + 新鲜二进制复审**（Task 1 Minor #3）：`packages/brand/src/index.ts` `updateBaseURL` 注释仍写 "Desktop electron-updater feed root"（Electron 已死）——Task 1 照搬正确，Phase 2 Rune updater 落地时更新注释并记 registry。Task 6 构建 v2.6.5 新 cli dist 后须重跑 `brand check --require-targets`（Task 1 的 13 文件是旧 fork stale dist）。
 
 ## 探索证据存档
 
 三份 explore 报告 + 原始 diff 捕获 under `C:\Users\Administrator\AppData\Local\Temp\opencode\`：`fork-stat.txt`、`fork-names.txt`、`g1-provider.txt`、`g2-order.txt`、`g3-publish.txt`、`g4-brand.txt`、`g4c-sweep.txt`、`g56-oauth-install.txt`、`fixture-sample.txt`、`install-upstream.txt`、`current-landing.txt`、`survival*.txt`、`final-checks.txt`、`old-myopenbuild-provider.ts`、`old-myopenbuild-provider.test.ts`。implementer 需要原始 hunk 时取用。
+
+## 执行记录
+
+- **Task 1 ✅**（commit `64fd316470`，9 文件 +1223）：packages/brand + bun.ts + fuzz.test 与 main 字节一致；scope 重derive（FORK_SOURCE→ui|protocol|schema|cli|tui，I18N_FILE→+data；ui i18n 63 文件、data/app i18n 17）；check targets 仅留 cli dist；allowance #23 新增（musl 池 `"OpenCode account"`+可打印尾字节，整段覆盖、不过度放行，spec+quality 双审判定可接受）。门：bun install --registry npmjs 最小 lock +5；script/brand 目录 bun test 58 pass/0 fail/149 expects；brand check 13 files passed；--require-targets 反空洞验证过。spec review ✅、quality review Yes（无 Critical）。Important #1（usage.tsx 动态 plan 名反向过度替换）已记风险 #9 交 Task 6/8；Minor #2（prose 负例补 pin）由 implementer 跟进；Minor #3（Brand 陈旧注释）记风险 #10 交 Phase 2。环境教训（npmmirror registry、根 test guard）已入执行约定。
