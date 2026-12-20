@@ -1,0 +1,685 @@
+# myopenbuild × v2.6.5 Rune 升级 · Phase 1 实施计划（品牌基础设施 + 幸存包意图重放）
+
+日期：2026-12-20 · 状态：待执行
+治理设计：`docs/superpowers/specs/2026-12-20-rune-upgrade-design.md` 第 1/2 节（D1–D6）
+基线：分支 `rune-upgrade` = 上游 `v2.6.5`（`224ee6e2b7`）+ Phase 0 文档 commit（HEAD `00b355f59c`）
+旧 fork 意图来源：`git diff d98c6c183c...main`（`d98c6c183c` = v2.5.1，merge-base 即自身，三点 diff 纯 fork delta）；fork 自账本 `git show main:docs/fork/registry.md`
+
+## 出口判据
+
+1. `bun run check`（= `bun run lint && bun run typecheck`）从仓库根绿。
+2. `bun script/brand/check.ts` 绿（品牌审计独立门，**不在** `bun run check` 内）；`bun test script/brand/` 绿（shared + fuzz）。
+3. 幸存包定向测试绿：core provider-myopenbuild / oauth；cli identity / updater-install / auth；tui integration-options / model-options / dialog-update；cli-rs auth/integration/model 排序单测。
+4. cli-rs fixtures 已对品牌化 TS CLI 再生成，`bun run check:drift`（从 `packages/cli-rs`）绿。
+5. `docs/fork/registry.md` 重写：基线推进到 `v2.6.5`，每条旧意图有显式处置（移植到 X / 上游已删废弃 / 变换形态），幸存包部分闭合。
+6. 工作树洁净，每个任务组有 conventional commit；分支不推送（沿用 Phase 0 约定）。
+
+## 范围与边界
+
+**本阶段（幸存 TS / cli-rs 包 + 品牌基础设施）：**
+- 品牌基础设施移植：`packages/brand`、`script/brand/{shared,bun,check,icons}.ts` + 两测试，scope/targets 按 v2.6.5 重derive。
+- ① 网关提供商（core）、② 首位排序（cli/tui/cli-rs）、③ CLI 发布身份、④ 变换挂载 + 显示扫荡、⑤ OAuth 元数据、⑥ 安装链。
+- cli-rs fixtures 再生成；registry 重写。
+
+**明确推迟到 Phase 2（Rune 桌面身份/品牌，设计第 3 节）——本阶段不做：**
+- `script/brand/rust.ts` 生成器 → `packages/desktop/crates/brand/src/lib.rs`；brand check 扩展扫 Rust workspace 源码 + 构建产物。
+- Rune 二进制改名（`opencode-desktop.exe/dll` → `myopenbuild-desktop.*`）、`win-install/product.rs`、`updater/config.rs` 品牌常量。
+- 桌面首位排序移植到 Rune `opencode-pickers` / `features/connect/src/view.rs` 的 `POPULAR`。
+- icons.ts 的 Rune exe/web 图标表面再生成（同一 master `packages/desktop/icons/app-icon.png`）。
+- `myopenbuild://` scheme、publisher、二进制名进 Brand 常量（Rust 生成器需要时再补）。
+
+> 边界原则：本阶段只动幸存 TS 包与 cli-rs；`packages/desktop` **Rust crate 源码零改动**（其品牌化是 Phase 2）。但 desktop 的 **JS 脚本/插件**是 CLI 身份/安装链的下游消费者，属本阶段：`scripts/fetch-cli.mjs`（拉品牌化 CLI 子包，③-CLI）、`plugins/{ssh,wsl}/*.js`（⑥ 远程链移植落点）。Rust `features/connect` crate 的品牌化（view.rs POPULAR 等）仍属 Phase 2。
+>
+> **跨阶段耦合（须记录）**：`fetch-cli.mjs` 写出的 CLI 二进制名（`opencode-cli[.exe]`→`myopenbuild-cli[.exe]`）必须与 Phase 2 Rust 桌面侧 `updater/config.rs` 的 `GUI_EXE_NAMES`/`EXCLUDED_SIBLING_BINARIES`（含 `opencode-cli`）及 spawn 名一致。Phase 1 改 fetch-cli 口径后、Phase 2 对齐 Rust 前，桌面构建处于暂时不一致——可接受（Phase 0 即未品牌；Phase 1 出口不重建桌面），但 Phase 2 必须闭合此耦合。
+
+## 执行约定
+
+- **subagent-driven**：每个任务组派 fresh implementer（携带本计划对应 Task 全文 + 设计第 2 节 + 相关探索结论），完成后 spec-compliance review（只读）→ 必要时 quality review。环境/机械步骤可由控制器 inline 接管。连续执行，不在任务间插入确认提示。
+- **TDD**：结构性意图（①②③⑥）先写/改断言测试再实现；机械品牌（④扫荡⑤）以 brand check + 现存测试为门。
+- **频繁 commit**：每任务组一个 conventional commit（`feat(core):`/`feat(cli):`/`feat(tui):`/`feat(cli-rs):`/`chore(brand):`/`docs(fork):`），scope 单一。
+- **环境（Phase 0 教训，必须沿用）**：
+  - 任何 `web.ps1`/Rune 脚本用 **pwsh 7**（`C:\Users\Administrator\AppData\Local\Microsoft\WindowsApps\pwsh.exe`），不用 PS 5.1。
+  - 多行 `bun -e` 内联脚本必须经真 **bun.exe**（PATH 置 `D:\Application\nvm\v24.22.3\node_modules\bun\bin` 于前，使 `Get-Command bun` 解析到 exe）；bun.cmd 批处理 shim 会静默拆断多行脚本。
+  - cargo/rustup 不在 shell PATH：前置 `$env:USERPROFILE\.cargo\bin`；cargo 命令 cwd 必须 `packages/desktop`（Rune workspace）或 `packages/cli-rs`（cli-rs workspace），**绝不**从仓库根传 `--manifest-path`。
+  - 测试从包目录跑（`packages/core`、`packages/cli`、`packages/tui`、`packages/cli-rs`），**不可**从仓库根（guard `do-not-run-tests-from-root`）。
+  - 长命令用 `Start-Process -RedirectStandardOutput/-RedirectStandardError` + 完成守望，不用 Tee 管道。
+  - 读中文日志/文档用显式 UTF-8（`[System.IO.File]::ReadAllLines` UTF8）或 read 工具；PS 5.1 控制台码页会乱码。
+- **功能白名单（永不改）**：`OPENCODE_*` 环境变量、`@opencode/*` 内部 workspace 名、Code Mode `opencode:///api`、集成 id（`opencode`/`opencode-go`）与 OpenCode Go/Zen/Console/Free 显示名、`opencode.ai` 服务 URL（含 winget `Anomaly.OpenCode`）、`.github/*`（Codeup 上 inert）、package.json vcs/repository 归属。
+- **品牌泄漏定义**：`LEAK_PATTERN = /\b(?<!Anomaly\.)OpenCode\b(?!\s+(?:Go|Zen|Console|Free|Browser Proxy)\b)/`——仅大写显示 token `OpenCode`；小写 opencode/URL/env/保留集成名不匹配。替换恒为 `OpenCode` → `myopenbuild`，且只改字符串字面量内部。
+- **fixtures 绝不手改**：cli-rs help/errors/commands/parity fixtures 一律 `bun run generate` + `bun run fixtures` 对品牌化 TS CLI 再生成。
+- **brand check ≠ bun run check**：两条独立门。`bun run check` 仅 lint+typecheck；brand check 由 `bun script/brand/check.ts` 单独跑（CI YAML 独立 step）。
+
+## 文件结构（本阶段产出）
+
+**纯新增（永不冲突）：**
+- `packages/brand/package.json`、`packages/brand/src/index.ts`
+- `script/brand/shared.ts`、`bun.ts`、`check.ts`、`icons.ts`、`shared.test.ts`、`shared.fuzz.test.ts`
+- `packages/core/src/plugin/provider/myopenbuild.ts`、`packages/core/test/plugin/provider-myopenbuild.test.ts`
+
+**修改（幸存包）：**
+- core：`src/plugin/provider.ts`（注册）、`package.json`（+brand dep）、`src/mcp/oauth.ts`、`src/plugin/provider/litellm.ts`、`script/generate-api-skill.ts`、④扫荡若干 src + skill docs + system prompts + 配套测试
+- cli：`package.json`、`bin/opencode.cjs`→`bin/myopenbuild.cjs`（rename）、删 `bin/opencode2.cjs`、`script/{build,build-node,pack}.ts`、`vite.node.config.ts`、`dev/*`、`Dockerfile`、`src/services/{updater,retained-image}.ts`、`src/commands/commands.ts`、`src/commands/handlers/auth/{login,shared}.ts`、identity/updater 测试
+- tui：`src/component/{dialog-integration,model-options,dialog-update,error-component}.tsx` + 测试
+- cli-rs：`crates/cli/src/commands/auth.rs`、`crates/tui/src/dialogs/{integration/mod,model,update}.rs`、`crates/cli/src/args.rs`、`crates/tui/src/features/title.rs`、`crates/tui/tests/all/system.rs` + fixtures（再生成）
+- server：`src/routes.ts`（④扫荡）
+- plugin-browser：`src/{machine,skill,tools}.ts`（④扫荡）
+- 根：`install`、`turbo.json`
+- desktop/scripts：`scripts/fetch-cli.mjs`（③-CLI 拉品牌化 CLI 子包）
+- desktop/plugins：`plugins/{ssh,wsl}/*.js`（⑥远程链）
+- `docs/fork/registry.md`（重写）
+
+---
+
+### Task 1: 品牌基础设施移植（foundation）
+
+**Files:**
+- 新增 `packages/brand/{package.json,src/index.ts}`、`script/brand/{shared,bun,check,icons}.ts` + `shared.test.ts` + `shared.fuzz.test.ts`
+- 修改 `bun.lock`（经 `bun install` 注册 `@myopenbuild/brand` workspace）
+
+**依赖：** 无（最先做，后续所有任务依赖它）
+
+- [ ] **Step 1: 取旧 fork 品牌资产原文**
+
+```powershell
+git show main:packages/brand/package.json
+git show main:packages/brand/src/index.ts
+git show main:script/brand/shared.ts
+git show main:script/brand/bun.ts
+git show main:script/brand/check.ts
+git show main:script/brand/icons.ts
+git show main:script/brand/shared.test.ts
+git show main:script/brand/shared.fuzz.test.ts
+```
+
+`packages/brand/src/index.ts` 原文（冻结 `Brand` 常量，照搬）：
+
+```ts
+export const Brand = Object.freeze({
+  productName: "myopenbuild",
+  productNameDev: "myopenbuild Dev",
+  productNameBeta: "myopenbuild Beta",
+  appID: "cn.myopenbuild.desktop",
+  appIDDev: "cn.myopenbuild.desktop.dev",
+  appIDBeta: "cn.myopenbuild.desktop.beta",
+  siteURL: "https://myopenbuild.com",
+  updateBaseURL: "https://myopenbuild.com/update",
+  updateAPIBaseURL: "https://myopenbuild.com/update/api",
+  gatewayBaseURL: process.env.MYBUILD_GATEWAY_URL ?? "https://gw.myopenbuild.com",
+} as const)
+export type Brand = typeof Brand
+```
+
+`package.json`：`name "@myopenbuild/brand"`、`private true`、`type module`、`exports {".":"./src/index.ts"}`，无 deps、无 build。
+
+- [ ] **Step 2: 落盘 packages/brand + script/brand，按 v2.6.5 重derive scope/targets**
+
+照搬 `shared.ts`/`bun.ts`/`icons.ts`/两测试。**两处必须适配**（不可盲抄 Electron 时代列表）：
+
+1. `shared.ts` 的 `FORK_SOURCE` 与 `I18N_FILE` 包列表：删除已消亡包 `app|gui-plugins|session-ui`；`desktop` 从 TS 源码 scope 移除（v2.6.5 desktop 是 Rust workspace，其品牌化属 Phase 2）。保留幸存 TS：`ui|protocol|schema|cli|tui`（+ `data` 的 i18n）。**先 glob 实际 v2.6.5 树确认哪些 i18n 目录幸存**（`glob packages/*/src/**/i18n/**`、`packages/data/**/i18n/**`），按实际重derive，保持规则形状（Windows 分隔符 + Vite `?query` 后缀处理不变）。`core` 仍永不进 source scope（surgical edits）；`client/sdk/plugin-browser/plugin` 仍排除。
+2. `check.ts` 默认 targets：删 `packages/app/dist/**`、`packages/desktop/out/**`（Electron 产物已不存在）；保留 `packages/cli/dist/**/*.js` + `packages/cli/dist/*/bin/*`（编译 CLI 二进制）。Rune `target/` 产物审计属 Phase 2，本阶段不加。`--require-targets` 反空洞逻辑保留。
+
+`FUNCTIONAL_LITERALS`（6 条）与 `BINARY_ALLOWANCES`（22 条 anchored regex，须整段覆盖泄漏 span）照搬；若 v2.6.5 二进制出现新功能性 `OpenCode` 上下文，按整段覆盖原则新增 allowance 并在 registry 记录（不放宽 LEAK_PATTERN）。
+
+- [ ] **Step 3: 注册 workspace 并验证测试**
+
+```powershell
+bun install   # 注册 @myopenbuild/brand workspace（packages/* 隐式），更新 bun.lock
+bun test script/brand/   # shared.test + shared.fuzz.test 必须绿
+bun script/brand/check.ts   # 新鲜树扫描 ~0 文件，应 pass（非 --require-targets）
+```
+
+预期：`bun install` 绿、lock 仅新增 brand workspace 条目；`bun test script/brand/` 全绿（fuzz 用 `Bun.Transpiler` + `typescript` AST 骨架比对，证明只改字面量值不改结构）；brand check `brand check passed (N files scanned)`。
+
+- [ ] **Step 4: 提交**
+
+```powershell
+git add packages/brand script/brand bun.lock
+git commit -m "chore(brand): port brand infrastructure to v2.6.5 with re-derived scope"
+```
+
+**Merge checkpoint：** `shared.ts` scope 与 `check.ts` targets 是上游每次 merge 后必须重derive 的点；`LEAK_PATTERN`/`FUNCTIONAL_LITERALS`/`BINARY_ALLOWANCES` 为功能真源，放宽须显式决策。
+
+---
+
+### Task 2: ① 网关提供商重放（structural）
+
+**Files:**
+- 新增 `packages/core/src/plugin/provider/myopenbuild.ts`、`packages/core/test/plugin/provider-myopenbuild.test.ts`
+- 修改 `packages/core/src/plugin/provider.ts`（import + 2 array entries）、`packages/core/package.json`（+`@myopenbuild/brand`）
+
+**依赖：** Task 1（`@myopenbuild/brand`）
+
+**已核验兼容（可近乎原样重放）：** v2.6.5 `createLocalProviderPlugin({id,providerID,name,origin,stripPathSuffix?,discover,model})` → `make(origin?,interval?)` → `define` 签名未变；`ctx.integration.transform` + `editor.method.update` 仍在；测试 helper `PluginTestLayer`/`testEffect`/`eventually`/`Config.Test`/`Config.testLayer()`/`config.setEntries` 全部存在（参照 `packages/core/test/plugin/provider-vllm.test.ts`，与旧测试同构）。
+
+- [ ] **Step 1: 加 brand dep + 落盘 provider 源码**
+
+`packages/core/package.json` dependencies 加 `"@myopenbuild/brand": "workspace:*"`。
+
+`provider/myopenbuild.ts` 照搬旧 fork（`git show main:packages/core/src/plugin/provider/myopenbuild.ts`），**清洁重写注释里的 em-dash**（旧文件经编码管道有 mojibake）。要点：
+- `providerID="myopenbuild"`，显示名 `"myopenbuild Console"`，plugin ids `opencode.provider.myopenbuild` / `opencode.provider.myopenbuild.key`。
+- `gatewayBaseURL = Brand.gatewayBaseURL`（模块加载读一次）。
+- `make = createLocalProviderPlugin({id,providerID,name:"myopenbuild Console",origin:gatewayBaseURL, discover, model})`。
+- **key-gated discovery**：`client.apiKey === undefined ? Effect.succeed([]) : Effect.map(client.getJson("/v1/models", Response), r => r.data.filter(m=>m.id.length>0).toSorted((a,b)=>a.id.localeCompare(b.id)))`。`Response = Schema.Struct({data: Schema.Array(Schema.Struct({id: Schema.String, owned_by: Schema.optional(Schema.NullOr(Schema.String))}))})`。
+- `model: (item) => ({id: item.id, tools: true})`（blanket tools:true，listing 不报 per-model 能力——注册 residual）。
+- `MyopenbuildPlugin = make(gatewayBaseURL)`（显式 origin，server/local-only 环境也保远程网关默认）。
+- `MyopenbuildKeyPlugin = define({id:"opencode.provider.myopenbuild.key", effect: Effect.fn(function*(ctx){ yield* ctx.integration.transform(editor => { editor.update(providerID, i => { i.name = "myopenbuild Console" }); editor.method.update({integrationID: providerID, method: {type:"key", label:"myopenbuild API key"}}) }) })})`。
+
+- [ ] **Step 2: 注册（顺序检查点）**
+
+`provider.ts`：import 按字母序插在 `modal.js`（L25）后、`neon.js`（L26）前：
+
+```ts
+import { MyopenbuildKeyPlugin, MyopenbuildPlugin } from "./provider/myopenbuild.js"
+```
+
+array 插在 `ModalPlugin`（L60）后、`NeonPlugin`（L61）前，**factory 紧邻 key 之前**：
+
+```ts
+  ModalPlugin,
+  MyopenbuildPlugin,
+  MyopenbuildKeyPlugin,
+  NeonPlugin,
+```
+
+> 顺序承重：transform 按注册序应用，factory 在无 credential 连接时会移除 integration，key plugin 必须在其后重assert sign-in。`OpencodePlugin`（L64）保留不动（fork 新增 myopenbuild provider，不替换上游 opencode）；`internal.ts` 的 `guarded` set 无需改。
+
+- [ ] **Step 3: 落盘测试（TDD 断言）**
+
+`provider-myopenbuild.test.ts` 照搬旧 fork（`git show main:packages/core/test/plugin/provider-myopenbuild.test.ts`），imports 与 vllm 测试同构。三用例断言：
+1. bearer discovery + key sign-in 保留：`registered.indexOf("opencode.provider.myopenbuild") < indexOf("...myopenbuild.key")`；`requests` 含 `{authorization:"Bearer secret", path:"/v1/models"}`；`providers.get(providerID)` = `{name:"myopenbuild Console", package:"@opencode/ai/providers/openai-compatible", settings:{baseURL:`${origin}/v1`, provider:"myopenbuild", apiKey:"secret"}, activation:"enabled"}`；model `capabilities:{tools:true,input:["text"],output:["text"]}`；integration `methods` 含 `{type:"key",label:"myopenbuild API key"}`。
+2. key-gated no-probe：无 config 无 connection 时 `requests` = `[]`，integration key method 仍在。
+3. baseURL override reload：`config.setEntries` + `bus.publish(Event.Updated,{})` 后旧 model 消失、新 model 出现。
+
+`addPlugin` 须同时跑 `make(origin,interval).effect(host)` 与 `MyopenbuildKeyPlugin.effect(host)`。
+
+- [ ] **Step 4: 验证**
+
+```powershell
+# 从 packages/core
+bun test test/plugin/provider-myopenbuild.test.ts
+bun run script/provider-packages.ts --check   # lint 子门：新 provider 不得破坏 provider-package 校验
+```
+
+预期：三用例绿；provider-packages check 绿（myopenbuild 用既有 `@opencode/ai/providers/openai-compatible` package）。若 provider-packages.ts 枚举 provider ID 需登记，按其模式补 myopenbuild 条目。
+
+- [ ] **Step 5: 提交**
+
+```powershell
+git add packages/core/src/plugin/provider/myopenbuild.ts packages/core/src/plugin/provider.ts packages/core/package.json packages/core/test/plugin/provider-myopenbuild.test.ts bun.lock
+git commit -m "feat(core): replay myopenbuild gateway provider with key-gated discovery"
+```
+
+**Merge checkpoint：** 上游改 `ProviderPlugins` 数组或 `createLocalProviderPlugin` 签名时，保 factory-before-key 顺序与 Modal→Neon 字母槽；key-gated discovery 与 `tools:true` residual 不可丢。
+
+---
+
+### Task 3: ② 首位排序重放（structural，1–4 行 pin）
+
+**Files:**
+- cli：`src/commands/handlers/auth/login.ts`、`shared.ts` + `test/auth-login-choices.test.ts`、`test/auth.test.ts`
+- tui：`src/component/dialog-integration.tsx`、`model-options.tsx` + `test/cli/cmd/tui/integration-options.test.ts`、`model-options.test.ts`
+- cli-rs：`crates/cli/src/commands/auth.rs`、`crates/tui/src/dialogs/integration/mod.rs`、`crates/tui/src/dialogs/model.rs`
+
+**依赖：** Task 1（无强依赖，但统一在 foundation 后）
+
+**意图：** myopenbuild 置顶。v2.6.5 上游数组仍 8  entry、opencode-go/opencode 领头 → 干净 re-pin。**桌面排序（`features/connect/view.rs` POPULAR / opencode-pickers）属 Phase 2，本阶段不动。**
+
+- [ ] **Step 1: 先改/补断言测试（TDD）**
+
+各测试加 myopenbuild-first 断言（cli auth-login-choices/auth、tui integration-options/model-options、cli-rs auth.rs 单测 ~L1708-1747、integration/mod.rs 单测）。
+
+- [ ] **Step 2: cli 排序 pin**
+
+`login.ts` `integrationPriority` Map prepend `["myopenbuild", -1]`（置顶不改其余编号）。
+`shared.ts` 新增 `integrationRank(id) = id==="myopenbuild"?0 : id==="opencode-go"?1 : 2`；`loadIntegrations` 改 `response.data.toSorted((a,b)=>integrationRank(a.id)-integrationRank(b.id))`（原仅 opencode-go）。`connectMethods` key-last 不变。
+
+- [ ] **Step 3: tui 排序 pin**
+
+`dialog-integration.tsx` `INTEGRATION_PRIORITY` prepend `myopenbuild: -1`。
+`model-options.tsx` `sortModelOptions` 在 opencode-go 项前 prepend `Number(b.providerID==="myopenbuild")-Number(a.providerID==="myopenbuild")`。
+
+- [ ] **Step 4: cli-rs 排序 pin**
+
+`auth.rs`：`load_integrations` `sort_by_key` match `myopenbuild=>0, opencode-go=>1, _=>2`；`PRIORITY [&str;8]→[&str;9]` 头插 `"myopenbuild"`。
+`dialogs/integration/mod.rs`：`PRIORITY 8→9` 头插 `"myopenbuild"`。
+`dialogs/model.rs`：`POPULAR_PROVIDERS` prepend `"myopenbuild"`。
+
+- [ ] **Step 5: 验证**
+
+```powershell
+# 从 packages/cli
+bun test test/auth-login-choices.test.ts test/auth.test.ts
+# 从 packages/tui
+bun test test/cli/cmd/tui/integration-options.test.ts test/cli/cmd/tui/model-options.test.ts
+# 从 packages/cli-rs（cargo PATH 前置 ~/.cargo/bin）
+cargo test -p opencode-cli auth   # 排序单测
+cargo test -p opencode-tui integration model
+```
+
+> cli-rs 排序改动会影响 help/parity fixtures（Task 9 再生成）；本步只跑排序单测，fixture 字节比对留到 Task 9。
+
+- [ ] **Step 6: 提交**
+
+```powershell
+git add packages/cli/src/commands/handlers/auth packages/cli/test packages/tui/src/component packages/tui/test packages/cli-rs/crates
+git commit -m "feat(cli): pin myopenbuild first in auth and model ordering"
+```
+
+**Merge checkpoint：** 排序分散在 8+ 独立表（无共享模块）；上游每次改 priority 数组须逐表 re-pin。app catalog `order.ts` 已死 → 桌面排序 Phase 2 移植 Rune pickers。
+
+---
+
+### Task 4: ⑤ OAuth 客户端元数据（mechanical-brand，功能值）
+
+**Files:**
+- `packages/core/src/mcp/oauth.ts`、`packages/core/src/plugin/provider/litellm.ts`、`packages/core/test/mcp/oauth.test.ts`
+
+**依赖：** Task 1
+
+- [ ] **Step 1: 改测试断言（TDD）**
+
+`oauth.test.ts` 断言三值改为 myopenbuild。
+
+- [ ] **Step 2: oauth.ts 元数据块**
+
+`clientMetadata`（v2.6.5 ~L244-246）：
+
+```ts
+client_name: "myopenbuild",
+client_uri: "https://myopenbuild.com",
+logo_uri: "https://myopenbuild.com/web-app-manifest-512x512.png",
+```
+
+> `CLIENT_METADATA_URL`（CIMD client_id URL，L38）与 `initialize` probe `clientInfo.name`（L676）是否随改：核对旧 fork diff（`git diff d98c6c183c...main -- packages/core/src/mcp/oauth.ts`）按 fork 实际处置；其余 oauth 显示串归 Task 8 brand-check 扫荡。**站点须serve `/web-app-manifest-512x512.png`**（发版管线职责，registry 记录）。
+
+- [ ] **Step 3: litellm.ts**
+
+动态注册 POST `client_name:"opencode"→"myopenbuild"`（v2.6.5 L435）；instructions "approve OpenCode"→"approve myopenbuild"（L456，亦属 Task 8 扫荡）。
+
+- [ ] **Step 4: 验证 + 提交**
+
+```powershell
+# 从 packages/core
+bun test test/mcp/oauth.test.ts
+git add packages/core/src/mcp/oauth.ts packages/core/src/plugin/provider/litellm.ts packages/core/test/mcp/oauth.test.ts
+git commit -m "feat(core): rebrand OAuth client metadata to myopenbuild"
+```
+
+**Merge checkpoint：** 上游改 OAuth 元数据块须保 myopenbuild 三值；logo_uri 依赖站点资产。
+
+---
+
+### Task 5: ③ CLI 发布身份（structural，clean rename）
+
+**Files:**
+- `packages/cli/package.json`、`bin/opencode.cjs`→`bin/myopenbuild.cjs`（rename）、删 `bin/opencode2.cjs`
+- `script/build.ts`、`script/build-node.ts`、`script/pack.ts`、`vite.node.config.ts`、`dev/{entry,refresh,route.tsx,tui}.ts`、`Dockerfile`
+- 根 `turbo.json`
+- `packages/desktop/scripts/fetch-cli.mjs`（desktop 拉 CLI 子包口径，跨阶段耦合见边界注）
+- 测试：`test/{debug-config,debug-paths,default-directory,login-alias,mcp-auth-choices,server-connection}.test.ts`
+
+**依赖：** Task 1（`@myopenbuild/brand` dep）。上游 bin 未被 fork 动过 → 干净 rename。
+
+- [ ] **Step 1: package.json + bin**
+
+`cli/package.json`：`name "@opencode/cli"→"myopenbuild"`；`bin {opencode,opencode2}→{"myopenbuild":"./bin/myopenbuild.cjs"}`；dependencies 加 `"@myopenbuild/brand":"workspace:*"`；`pack:docker` chmod 路径 `bin/myopenbuild`（tar 名 `opencode-image.tar` 为 residual，保留）。
+`git mv packages/cli/bin/opencode.cjs packages/cli/bin/myopenbuild.cjs`；删 `bin/opencode2.cjs`（fork 单 bin）。
+`myopenbuild.cjs` 内容：`nodeBuild = command==="myopenbuild-node"`；`sourceCommand = nodeBuild?"myopenbuild-node":"myopenbuild"`；平台包 base `myopenbuild-cli${nodeBuild?"-node":""}-<platform>-<arch>[-baseline][-musl]`（原 `@opencode/cli[-node]-...` scope 串改）。
+
+- [ ] **Step 2: build.ts / build-node.ts / pack.ts / vite.node.config.ts**
+
+`build.ts`：`const binary="myopenbuild"`（L21）；`define.OPENCODE_CLI_NAME="'myopenbuild'"`（L242，env 名保持 `OPENCODE_*`）；compile execArgv `--user-agent=myopenbuild/${Script.channel}/${Script.version}/cli`（L235）；per-target subpkg `name:"myopenbuild-${name}"`（`name=target.replace(binary,"cli")`）；Scalar/Swagger stub 串改。**brandTransform 挂载在 Task 6**（本步只改身份）。
+`build-node.ts`：binary `myopenbuild-node(.exe)`；subpkg `name:"myopenbuild-${name}"`。⚠️ `assertTextImportsInlined` 标记 `"You are an AI agent running in OpenCode"`（L84）→ 改为 `"You are an AI agent running in myopenbuild"`，**与 Task 8 系统提示扫荡一致**（交叉引用）。
+`pack.ts`：`command/binary="myopenbuild"`、`packagePrefix:"myopenbuild-cli-"`、**删 `legacyCommand:"opencode2"`**；node leg `name:"myopenbuild-node"`、prefix `myopenbuild-cli-node-`、regex `.replace(/^myopenbuild-/,"")`。
+`vite.node.config.ts`：`OPENCODE_CLI_NAME:"myopenbuild-node"`。
+
+- [ ] **Step 3: dev host imports + Dockerfile + turbo**
+
+`dev/{entry,refresh,route.tsx,tui}.ts`：import host `"@opencode/cli/vite-host"→"myopenbuild/vite-host"`（package exports `./vite-host` 随 name 改）。
+`Dockerfile`：COPY/ENTRYPOINT `myopenbuild`；**删 `opencode2` symlink**。
+根 `turbo.json`：`@opencode/cli#typecheck:tsc → myopenbuild#typecheck:tsc`（保 tracks cli package name）。
+
+- [ ] **Step 3b: desktop fetch-cli.mjs 拉品牌化 CLI 子包**
+
+`packages/desktop/scripts/fetch-cli.mjs`（已核验存在）：target 表 `pkg "@opencode/cli-<os>-<cpu>"` → 与 Task 5 build.ts/pack.ts 产出的子包名一致（unscoped `myopenbuild-cli-<os>-<cpu>[-baseline]`，按 pack.ts `packagePrefix:"myopenbuild-cli-"`）；`bin "opencode[.exe]"` → `"myopenbuild[.exe]"`（子包内 binary 名）；`destName "opencode-cli[.exe]"` → `"myopenbuild-cli[.exe]"`；`destVer "opencode-cli.version"` → `"myopenbuild-cli.version"`；tmp 前缀 `opencode-cli-` → `myopenbuild-cli-`；注释口径同步。
+
+> 子包名须与 build.ts per-target `name:"myopenbuild-${name}"`（`name=target.replace(binary,"cli")`）及 install 链 unscoped 口径精确一致。destName 改动的跨阶段耦合（Phase 2 Rust `GUI_EXE_NAMES`/`EXCLUDED_SIBLING_BINARIES`/spawn）见边界注——本阶段改口径，Phase 2 闭合 Rust 侧。
+
+- [ ] **Step 4: 改 identity 测试 + 验证**
+
+测试断言 name/bin/commands 改 myopenbuild（help-usage `myopenbuild …`）。
+
+```powershell
+bun install   # 更新 lock：cli name/bin/brand dep
+# 从 packages/cli
+bun run script/build.ts --single --skip-install   # 或 bun run build；验证品牌化构建产出
+bun test test/debug-config.test.ts test/debug-paths.test.ts test/default-directory.test.ts test/login-alias.test.ts test/mcp-auth-choices.test.ts test/server-connection.test.ts
+# 从仓库根
+bun run typecheck   # turbo myopenbuild#typecheck:tsc 入口须解析
+```
+
+- [ ] **Step 5: 提交**
+
+```powershell
+git add packages/cli turbo.json packages/desktop/scripts/fetch-cli.mjs bun.lock
+git commit -m "feat(cli): rename publish identity to myopenbuild"
+```
+
+**Merge checkpoint：** 上游改 Bun build pipeline 须保 binary/define/user-agent/subpkg name 与 turbo `myopenbuild` 入口；build-node 内容标记须与系统提示扫荡同步；上游 bin launcher 包_scope 串随 rename 改。
+
+---
+
+### Task 6: ④ 变换挂载 + updater 端点（structural mounts + Brand endpoints）
+
+**Files:**
+- `packages/cli/script/build.ts`（brandTransform 挂载）、`packages/core/script/generate-api-skill.ts`（transformBrandText 挂载）
+- `packages/cli/src/services/updater.ts`、`packages/cli/test/updater-install.test.ts`
+
+**依赖：** Task 1（script/brand）、Task 5（build.ts 已 rename）
+
+- [ ] **Step 1: build.ts brandTransform 挂载**
+
+```ts
+import { brandTransform } from "../../../script/brand/bun"
+```
+
+`Bun.build` plugins 数组（L207-218）**插在 `solidPlugin` 之前**（Bun onLoad first-match-wins；brand plugin 先认领 in-scope `.tsx`，自跑 solid transform 再品牌化 JS）：
+
+```ts
+plugins: [
+  appAssetsPlugin,
+  brandTransform(),   // 必须在 solidPlugin 前
+  solidPlugin,
+  parcelWatcherPlugin, irohBindingPlugin, opencodePtyPlugin, ripgrepPlugin,
+  pluginRuntimePlugin, wsReexportPlugin, simulationGraphPlugin, modelsSnapshot,
+],
+```
+
+- [ ] **Step 2: generate-api-skill.ts transformBrandText 挂载**
+
+```ts
+import { transformBrandText } from "../../../script/brand/shared"
+```
+
+wrap `api.md` + 每个 `api/<group>.md` 输出；`INDEX_HEADER "# OpenCode HTTP API"→"# myopenbuild HTTP API"`。
+
+- [ ] **Step 3: updater.ts Brand 端点 + manifest + curl bin**
+
+`src/services/updater.ts`：
+- manifest regex `^myopenbuild(?:-node)?$`（原 `^opencode...`）。
+- version-check `${Brand.updateAPIBaseURL}/${channel}/${OPENCODE_ARTIFACT}/${distribution}?current=…`（import Brand）。
+- curl method 安装器 `${Brand.siteURL}/install`（原 `https://opencode.ai/v2/install`）；curl bin `~/.opencode/bin/myopenbuild(.exe)`；`-node` endsWith 判定。
+- managed/error 显示串 "OpenCode"→"myopenbuild"（④扫荡的一部分，此处随 updater 改）。
+- `INSTALL_DIR` 仍 `~/.opencode/bin`（功能路径不改）。
+
+- [ ] **Step 4: 改 updater-install 测试 + 验证**
+
+`updater-install.test.ts` 断言 `${Brand.siteURL}/install` + myopenbuild bin/pkg/commands。
+
+```powershell
+# 从 packages/cli
+bun test test/updater-install.test.ts
+bun run script/build.ts --single --skip-install
+# 从仓库根（品牌审计独立门）
+bun script/brand/check.ts --require-targets   # 对 cli dist 文本 + 二进制审计
+```
+
+预期：updater-install 绿；品牌化 cli dist 经 brand check（`--require-targets` 反空洞）无 bare `OpenCode` 泄漏（功能性 allowance 覆盖）。
+
+- [ ] **Step 5: 提交**
+
+```powershell
+git add packages/cli/script/build.ts packages/core/script/generate-api-skill.ts packages/cli/src/services/updater.ts packages/cli/test/updater-install.test.ts
+git commit -m "feat(cli): mount brand transform and point updater at myopenbuild endpoints"
+```
+
+**Merge checkpoint：** brandTransform 必须保持在 solidPlugin 前；api-skill transformBrandText 挂载幸存；updater 端点恒读 Brand；上游改 updater 方法须保 curl/bin/manifest 品牌。
+
+---
+
+### Task 7: ⑥ 安装链（structural + brand，在上游新 base 上重apply）
+
+**Files:**
+- 根 `install`、`packages/cli/src/services/retained-image.ts`（+test）
+- `packages/desktop/plugins/ssh/*.js`、`packages/desktop/plugins/wsl/*.js`（Rune JS 插件，远程链新落点）
+- `packages/cli/src/commands/handlers/pair.ts`、`packages/cli/src/ssh-askpass.ts`（CLI 侧远程链）
+
+**依赖：** Task 1（Brand）、Task 6（updater curl）
+
+**⚠️ 上游漂移决策点：** v2.6.5 `install` 新增 **CPU-feature 检查块**（SSE4.2/POPCNT/AVX，"OpenCode needs an x86-64 CPU…"，`opencode.ai/docs/troubleshooting` 链接）与 **v1 legacy 包逻辑**（`is_v1`、`opencode-$target` / `@opencode-ai/cli-$target` fallback）。旧 fork diff 删了 `@opencode-ai` fallback；在新 base 上须**重新决策** fork 的 unscoped `myopenbuild-cli-$target` 与上游新 v1 分支如何交互（不可盲 merge）。
+
+- [ ] **Step 1: 读上游新 install + 旧 fork diff，定 v1 分支处置**
+
+```powershell
+git show main:install   # 旧 fork 品牌化版本
+git diff d98c6c183c...main -- install   # fork 意图
+# 读当前 install（v2.6.5 新 base，含 CPU 检查 + v1 分支）
+```
+
+决策：fork 用 unscoped `myopenbuild-cli-$target`，删 `package_scope`/`@opencode-ai` fallback；上游 v1 `is_v1` 分支对 fork 无意义（fork 无 v1 历史包）→ 移除或保留为 inert 须显式记录。CPU 检查块保留但品牌化（"myopenbuild needs an x86-64 CPU…"，docs 链接改 myopenbuild.com 或保留 opencode.ai/docs 功能 URL——按白名单决策）。
+
+- [ ] **Step 2: install 品牌化（新 base 上）**
+
+`APP=myopenbuild`、`SOURCE_APP=myopenbuild`；`package_name="myopenbuild-cli-$target"`（unscoped，删 `package_scope`/`@opencode-ai` fallback）；metadata `myopenbuild.com/update/api/latest/cli/npm`；filename `myopenbuild-cli-…tgz`；**删 `install_legacy_shim`（opencode2）**；banner/docs/tmp-dir 品牌化；usage `curl -fsSL https://myopenbuild.com/install | bash`。**`INSTALL_DIR` 保持 `$HOME/.opencode/bin`**（功能路径）。
+
+- [ ] **Step 3: retained-image.ts 探测**
+
+`src/services/retained-image.ts`：curl-install 探测 `path.resolve(home,".opencode","bin","myopenbuild.exe")`（原 opencode.exe）；hard-link 模式 `/^myopenbuild-(?:service|upgrade)-(\d+)-[0-9a-f]+\.exe$/`（原 opencode-）。配套 test 改。`installed(home)` 的 node_modules/winget 判定随 binary 名改。
+
+> 整体移动约束：install + updater curl（Task 6）+ retained-image 探测必须同步，否则 Windows 升级/卸载断。
+
+- [ ] **Step 4: ssh/wsl 远程链移植到 Rune JS 插件**
+
+旧 `gui-plugins/src/{ssh,wsl}/remote-cli.ts` 源已消亡；新落点 `packages/desktop/plugins/ssh/command.js`（+ wsl，已核验存在）。设计 §2 ⑥ 的「`features/connect`」是 connect 功能区的高层指代——具体 remote-cli 安装逻辑落在 JS 插件 `desktop/plugins/{ssh,wsl}`（本阶段），Rust `features/connect` crate 的品牌化（view.rs POPULAR 等）属 Phase 2：
+- `discoverScript` `command -v opencode`→`command -v myopenbuild`
+- `binaryPath` `desktop-ssh/${version}/opencode`→`…/myopenbuild`
+- `archiveUrl` `@opencode/cli-${target}`→`myopenbuild-cli-${target}`（npm `registry.npmjs.org/myopenbuild-cli-<target>/-/myopenbuild-cli-…tgz`）
+- `installScript` `package/bin/opencode`→`package/bin/myopenbuild`
+- `latestBeta` `registry.npmjs.org/myopenbuild/beta`
+- 安装器 URL `myopenbuild.com/install`
+
+CLI 侧 `pair.ts`（one-time link/QR/RemoteTunnel 显示串）、`ssh-askpass.ts`（env 前缀 `OPENCODE_SSH_ASKPASS_*` 保持功能白名单；OpenSSH 调用的 binary 名随 rename）。
+
+- [ ] **Step 5: 验证 + 提交**
+
+```powershell
+# 从 packages/cli
+bun test test/updater-install.test.ts   # retained-image + curl 断言
+bash -n install   # 语法检查（若本机有 bash；否则 pwsh 解析或 WSL）
+# 从 packages/desktop（Rune JS 插件无 cargo 测试，语法/品牌核对）
+bun script/brand/check.ts   # 远程链显示串
+git add install packages/cli/src/services/retained-image.ts packages/cli/test packages/desktop/plugins/ssh packages/desktop/plugins/wsl packages/cli/src/commands/handlers/pair.ts packages/cli/src/ssh-askpass.ts
+git commit -m "feat(cli): rebrand install chain and port remote cli to rune plugins"
+```
+
+**Merge checkpoint：** 上游每次改 `install`（CPU 检查/v1 分支/legacy fallback）须在新 base 上重apply 品牌并重新决策 v1 交互；retained-image 模式与 INSTALL_DIR/binary 名同步；ssh/wsl 落点随上游 Rune 插件演进。
+
+---
+
+### Task 8: ④ 显示扫荡（mechanical-brand，brand-check 重derive，不盲抄）
+
+**Files（按 v2.6.5 实际重derive，旧 fork 清单仅作意图参照）：**
+- core src：`artifact.ts`、`codemode/tool.ts`、`machine/driver.ts`、`mcp/index.ts`、`oauth/page.ts`（含 WORDMARK svg aria-label）、`plugin/host.ts`、`plugin/skill.ts`、`push/watcher.ts`、`tool/plugin/{env-secret,opencode,websearch}.ts`、`plugin/provider/claude-agent/*`、skill docs `plugin/skill/*.md`、`plugin/command/initialize.txt`、system prompts `plugin/system-prompt/*.txt`、`session/runner/prompt/system.txt`
+- server：`src/routes.ts`（"The myopenbuild API is not ready yet."）
+- tui：`src/component/{dialog-update,error-component}.tsx`（**surgical**——源码级测试断言，只改特定行）
+- plugin-browser：`src/{machine,skill,tools}.ts`
+- cli-rs：`crates/cli/src/args.rs`、`crates/tui/src/dialogs/update.rs`、`crates/tui/src/features/title.rs`（Home/fallback title "myopenbuild"；**`"OC | "` 前缀保留** residual）
+- cli：`src/commands/{commands.ts,handlers/upgrade.ts}`
+- 配套测试：core `test/{machine-frames,mcp/quirks,mcp/resilience,oauth-page,tool-websearch,plugin/provider/claude-agent/claude/tools}.test.ts`、tui `test/component/dialog-update.test.tsx`、cli-rs `crates/tui/tests/all/system.rs`
+
+**依赖：** Task 1（brand check）、Tasks 2-7（结构性改动先就位，扫荡见最终态）
+
+**原则：** 一个意图——替换 build-time transform 够不到的上游显示名（core/server/prompts/skill-docs/cli-rs/tests）。**用 `bun script/brand/check.ts` 对 v2.6.5 重derive，不盲抄旧清单**（上游文件已移动/新增：如 `gpt-astra-6.3.txt`、`kimi.txt`、新 `api/*.md`）。功能白名单不变。
+
+- [ ] **Step 1: 跑 brand check 定位泄漏 + 区分 transform-covered vs surgical**
+
+```powershell
+# 从仓库根，先构建 cli dist 使 check 有文本目标
+bun script/brand/check.ts
+```
+
+core/server/plugin-browser 不在 build-time transform scope（`brandFiles` 排除 core）→ 这些包的显示串须 surgical edit。tui/cli 在 transform scope，但**源码级测试断言的文件**（dialog-update/error-component）须 surgical 改特定行（其余 OpenCode 串由 build transform 处理）。
+
+- [ ] **Step 2: surgical 扫荡（逐文件 1–4 行串替换）**
+
+按 brand check 报告 + 旧 fork 意图清单，对 core/server/plugin-browser/cli-rs/cli 命令文本做 `OpenCode`→`myopenbuild` 显示替换。系统提示 `plugin/system-prompt/*.txt`（含 `gpt.txt` "You are an AI agent running in OpenCode"→"…myopenbuild"，**与 Task 5 build-node 标记一致**）。skill docs `plugin/skill/*.md`。tui dialog-update/error-component 只改测试断言的特定行（"Installing myopenbuild …"、"The myopenbuild TUI crashed…"）。cli-rs title.rs 保 `"OC | "` 前缀。
+
+- [ ] **Step 3: 同步配套测试断言**
+
+core machine-frames/mcp quirks/resilience/oauth-page/tool-websearch/claude tools、tui dialog-update.test.tsx、cli-rs system.rs（"Installing myopenbuild 2.0.28"/"Updating myopenbuild"）。
+
+- [ ] **Step 4: 验证**
+
+```powershell
+# 从 packages/core
+bun test test/machine-frames.test.ts test/mcp test/oauth-page.test.ts test/tool-websearch.test.ts
+# 从 packages/tui
+bun test test/component/dialog-update.test.tsx
+# 从仓库根
+bun script/brand/check.ts   # 扫荡后源码泄漏清零（transform-covered 除外）
+bun run check   # lint + typecheck 绿
+```
+
+- [ ] **Step 5: 提交**
+
+```powershell
+git add packages/core packages/server packages/tui packages/plugin-browser packages/cli-rs/crates packages/cli/src/commands
+git commit -m "feat(core): sweep residual display branding across surviving packages"
+```
+
+**Merge checkpoint：** 扫荡每次上游 merge 后用 brand check 重derive（文件移动/新增）；surgical 文件（测试断言）只改特定行；`"OC | "` 前缀与 transform-covered 串为已知 residual。
+
+---
+
+### Task 9: cli-rs fixtures 再生成（regenerate，绝不手改）
+
+**Files:**
+- `packages/cli-rs/crates/cli/tests/fixtures/cli/help/*.txt`、`errors.json`、`commands.json`
+- `packages/cli-rs/parity/fixtures/**`（含 E.18b update-* 等）
+- `packages/cli-rs/parity/deviations/**`（如需）
+
+**依赖：** Tasks 3/5/6/8（品牌化 + 排序后的 TS CLI 与 cli-rs 源码就位）
+
+**原则：** 品牌改 TS CLI help/error 文本 + cli-rs 排序/品牌后，fixtures 须对**品牌化构建**再生成。v2.6.5 fixture 集远大于旧 4 help + 6 parity（新增 auth.*/service.*/pair/plugin.* 等）→ 再生成须覆盖全集。Rust 单独品牌化会在 `output.rs` 字节比对失败直到从品牌化 TS CLI 重录。
+
+- [ ] **Step 1: 再生成 help/errors/commands fixtures**
+
+```powershell
+# 从 packages/cli-rs
+bun run generate   # script/generate.ts 跑所有 script/gen/*：cli-output.ts（TS CLI help+usage-error）、commands.ts（命令树）
+```
+
+- [ ] **Step 2: 再生成 parity fixtures**
+
+```powershell
+# 从 packages/cli-rs
+bun run fixtures   # parity/fixtures.ts 跑 oracle/component/scenarios，写 parity/fixtures/<step>/
+```
+
+- [ ] **Step 3: drift 门 + Rust 字节比对**
+
+```powershell
+# 从 packages/cli-rs
+bun run check:drift   # 重跑生成器+oracle，任何已提交文件变更即 fail；--all 加网络/ICU 依赖生成
+cargo test -p opencode-cli output   # help/errors 字节比对（含 color-stripped）
+cargo test -p opencode-tui system   # parity dialog 文本/span
+```
+
+预期：check:drift 绿（再生成后无漂移）；output.rs/system.rs 字节比对绿。USAGE 命令词在 Rust spec 保持 `opencode`（binary 名未改 Rust spec）——DESCRIPTION/arg 串品牌化，commands.json `"name":"opencode"` 保留。
+
+- [ ] **Step 4: 提交**
+
+```powershell
+git add packages/cli-rs/crates/cli/tests/fixtures packages/cli-rs/parity
+git commit -m "test(cli-rs): regenerate fixtures against branded cli"
+```
+
+**Merge checkpoint：** 上游再生成 fixtures → 对 fork 构建再生成，不手 merge；覆盖 v2.6.5 扩展 fixture 集。
+
+---
+
+### Task 10: registry 重写 + 出口核验
+
+**Files:**
+- `docs/fork/registry.md`（重写）
+
+**依赖：** Tasks 1-9 全部
+
+- [ ] **Step 1: 重写 registry（基线推进 + 显式处置）**
+
+基线从 `v2.5.1`（`d98c6c183c`）推进到 `v2.6.5`（`224ee6e2b7`）。记录本次"栈替换例外"（D6 干净重 fork：意图重放 + 后续 `git merge -s ours main` 接历史），此后恢复"只 merge release tag + rerere"。每条旧意图给显式处置：
+
+| 旧意图 | 处置 |
+| --- | --- |
+| ① core provider | 移植到 v2.6.5 `provider.ts` Modal→Neon 槽 + `provider/myopenbuild.ts`（createLocalProviderPlugin 兼容）|
+| ② ordering（cli/tui/cli-rs）| 移植 re-pin；app catalog `order.ts` 上游已删废弃 → 桌面排序 Phase 2 移植 Rune pickers |
+| ③-desktop identity | 上游已删废弃（Electron）→ Phase 2 Rune `win-install/product.rs`/`updater/config.rs` 重建 |
+| ③-CLI publish | 移植（name/bin/build/pack/turbo/updater 端点）|
+| ④ mounts | cli Bun + core api-skill 移植；Vite mounts 上游已删废弃；Rust transform Phase 2 新方案 |
+| ④ sweep | 变换形态——brand-check 对 v2.6.5 重derive |
+| ⑤ icons | 二进制/Electron-ui 表面 → Phase 2 Rune icons.ts 再生成（同一 master）|
+| ⑤ OAuth | 移植（oauth.ts/litellm.ts 三值）|
+| ⑥ install | 移植到上游新 base（CPU 检查/v1 分支重新决策）；ssh/wsl 移植到 `desktop/plugins/*.js` + CLI pair/ssh-askpass；Electron desktop-cli/app i18n 上游已删废弃 |
+| ⑦/⑨ release pipeline | Phase 4/5 重建（rune_update 契约见 `docs/fork/rune-feed-contract.md`）|
+| cli-rs fixtures | 变换形态——对 fork 构建再生成 |
+
+更新功能白名单段、`BINARY_ALLOWANCES` 计数（若 Task 1 新增）、已知 residual（`"OC | "` 前缀、tar 名 `opencode-image.tar`、dev-mode 上游品牌、lowercase 命令词、lexer 已知盲点）。剔除陈旧行 `plugin/src/gui/vite.ts` 挂载（main HEAD 实际不存在）。merge-surface 会计按 `git diff v2.6.5...HEAD` 重算。
+
+- [ ] **Step 2: 出口判据逐项核验**
+
+```powershell
+# 从仓库根
+bun run check                          # 判据 1：lint + typecheck 绿
+bun script/brand/check.ts              # 判据 2：品牌审计绿
+bun test script/brand/                 # 判据 2：shared + fuzz 绿
+# 定向测试（判据 3）
+# packages/core: bun test test/plugin/provider-myopenbuild.test.ts test/mcp/oauth.test.ts
+# packages/cli: bun test test/updater-install.test.ts test/auth-login-choices.test.ts test/auth.test.ts
+# packages/tui: bun test test/cli/cmd/tui/integration-options.test.ts test/cli/cmd/tui/model-options.test.ts test/component/dialog-update.test.tsx
+# packages/cli-rs: cargo test -p opencode-cli auth output; cargo test -p opencode-tui integration model system
+# 从 packages/cli-rs（判据 4）
+bun run check:drift
+# 判据 5/6
+git status --porcelain                 # 洁净
+git log --oneline -12                  # 每任务组 conventional commit
+```
+
+- [ ] **Step 3: 提交收尾 + 汇报**
+
+```powershell
+git add docs/fork/registry.md
+git commit -m "docs(fork): rewrite registry for v2.6.5 baseline with intent dispositions"
+```
+
+向用户汇报出口判据结果 + Phase 2 待办（Rune 桌面身份/品牌、rust.ts 生成器、桌面排序 pickers、icons Rune 表面、scheme/publisher/binary 进 Brand）。然后以本阶段产出为输入，用 writing-plans 写 Phase 2。
+
+**Merge checkpoint：** registry 是意图真源；每次上游 merge 后基线推进 + 逐组 reconcile + 重跑 brand check/check/定向测试。
+
+---
+
+## 建议 subagent 分组（DAG）
+
+- **Group A**：Task 1（foundation，必须最先，solo）
+- **Group B**：Tasks 2/3/4（provider/ordering/oauth，Task 1 后可并行；各自独立测试）
+- **Group C**：Tasks 5→6（CLI 身份 → 挂载/updater，顺序，共触 build.ts）
+- **Group D**：Task 7（install + 远程链）
+- **Group E**：Task 8（显示扫荡，结构性改动就位后）
+- **Group F**：Task 9（fixtures 再生成）
+- **Group G**：Task 10（registry + 出口）
+
+每组：fresh implementer（携带对应 Task 全文 + 设计第 2 节 + 探索结论）→ spec-compliance review（只读）→ 必要时 quality review。环境/机械步骤控制器可 inline 接管。
+
+## 风险与决策点
+
+1. **install 上游漂移**（Task 7）：v2.6.5 新增 CPU 检查 + v1 legacy 分支；fork unscoped 包名与 v1 分支交互须显式决策，不盲 merge。
+2. **build-node 内容标记**（Task 5/8 交叉）：`assertTextImportsInlined("You are an AI agent running in OpenCode")` 须与系统提示扫荡同步改 myopenbuild，否则 build-node 断。
+3. **provider-packages lint 子门**（Task 2）：`bun run lint` 含 core `provider-packages.ts --check`；新 provider 须满足，必要时登记。
+4. **brand check scope 重derive**（Task 1/8）：不盲抄 Electron 包列表；按 v2.6.5 实际树 glob 重derive，desktop TS scope 移除（Rust 属 Phase 2）。
+5. **测试 helper 兼容**（已核验）：provider 测试 helper 与 vllm 同构，可近乎原样重放；若上游改 helper 按 vllm 参照适配。
+6. **fixtures 全集**（Task 9）：v2.6.5 fixture 集远大于旧 fork，再生成须覆盖新增 auth.*/service.*/pair/plugin.* 等。
+7. **站点资产依赖**（Task 4）：OAuth logo_uri 须站点 serve `/web-app-manifest-512x512.png`（发版管线职责）。
+8. **fetch-cli 跨阶段耦合**（Task 5 Step 3b）：`fetch-cli.mjs` destName 改 `myopenbuild-cli[.exe]` 后，Phase 2 须对齐 Rust `updater/config.rs` `GUI_EXE_NAMES`/`EXCLUDED_SIBLING_BINARIES`（含 `opencode-cli`）与 spawn 名；Phase 1 出口不重建桌面，transient 不一致可接受但 Phase 2 必须闭合。
+
+## 探索证据存档
+
+三份 explore 报告 + 原始 diff 捕获 under `C:\Users\Administrator\AppData\Local\Temp\opencode\`：`fork-stat.txt`、`fork-names.txt`、`g1-provider.txt`、`g2-order.txt`、`g3-publish.txt`、`g4-brand.txt`、`g4c-sweep.txt`、`g56-oauth-install.txt`、`fixture-sample.txt`、`install-upstream.txt`、`current-landing.txt`、`survival*.txt`、`final-checks.txt`、`old-myopenbuild-provider.ts`、`old-myopenbuild-provider.test.ts`。implementer 需要原始 hunk 时取用。
