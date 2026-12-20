@@ -123,6 +123,7 @@ describe("binaryBrandLeaks", () => {
     ])
     expect(binaryBrandLeaks("title\x00OpenCode\x00done")).toEqual(["...title.OpenCode.done..."])
     expect(binaryBrandLeaks("\x00OpenCode accounts\x00")).toEqual(["....OpenCode accounts...."])
+    expect(binaryBrandLeaks("\x00OpenCode account is required\x00")).toEqual(["....OpenCode account is required...."])
   })
 })
 
