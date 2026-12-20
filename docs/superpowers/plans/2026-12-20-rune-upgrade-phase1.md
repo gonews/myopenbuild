@@ -46,6 +46,7 @@
   - 读中文日志/文档用显式 UTF-8（`[System.IO.File]::ReadAllLines` UTF8）或 read 工具；PS 5.1 控制台码页会乱码。
   - **`bun install` 必须加 `--registry https://registry.npmjs.org`**：本机 `~/.npmrc` 设 npmmirror，plain `bun install` 会用镜像 tarball URL 重写整个 lock（~1500 行）。用 npmjs.org registry 保最小 diff（仅 workspace 条目）。（Task 1 发现）
   - **测试从包目录跑，根 guard 阻止显式路径**：bunfig `[test] root="./do-not-run-tests-from-root"` 使 `bun test <path>` 从仓库根即使显式路径也失败。`script/brand` 测试须从 `script/brand` 目录跑 `bun test`（非根）。（Task 1 发现）
+  - **cli 包测试用 `--timeout 30000`**：packages/cli 规范 runner 是 `bun test --timeout 30000`（package.json test script）；默认 5000ms 下既有的 CLI-subprocess 测试（如 auth.test.ts `lists stored and environment connections`）在本 Windows 机临界 ~5s 会超时。非回归，跑 cli 测试门一律带 `--timeout 30000`。（Task 3 spec review 发现）
 - **功能白名单（永不改）**：`OPENCODE_*` 环境变量、`@opencode/*` 内部 workspace 名、Code Mode `opencode:///api`、集成 id（`opencode`/`opencode-go`）与 OpenCode Go/Zen/Console/Free 显示名、`opencode.ai` 服务 URL（含 winget `Anomaly.OpenCode`）、`.github/*`（Codeup 上 inert）、package.json vcs/repository 归属。
 - **品牌泄漏定义**：`LEAK_PATTERN = /\b(?<!Anomaly\.)OpenCode\b(?!\s+(?:Go|Zen|Console|Free|Browser Proxy)\b)/`——仅大写显示 token `OpenCode`；小写 opencode/URL/env/保留集成名不匹配。替换恒为 `OpenCode` → `myopenbuild`，且只改字符串字面量内部。
 - **fixtures 绝不手改**：cli-rs help/errors/commands/parity fixtures 一律 `bun run generate` + `bun run fixtures` 对品牌化 TS CLI 再生成。
@@ -250,7 +251,7 @@ git commit -m "feat(core): replay myopenbuild gateway provider with key-gated di
 
 ```powershell
 # 从 packages/cli
-bun test test/auth-login-choices.test.ts test/auth.test.ts
+bun test --timeout 30000 test/auth-login-choices.test.ts test/auth.test.ts
 # 从 packages/tui
 bun test test/cli/cmd/tui/integration-options.test.ts test/cli/cmd/tui/model-options.test.ts
 # 从 packages/cli-rs（cargo PATH 前置 ~/.cargo/bin）
@@ -355,7 +356,7 @@ git commit -m "feat(core): rebrand OAuth client metadata to myopenbuild"
 bun install   # 更新 lock：cli name/bin/brand dep
 # 从 packages/cli
 bun run script/build.ts --single --skip-install   # 或 bun run build；验证品牌化构建产出
-bun test test/debug-config.test.ts test/debug-paths.test.ts test/default-directory.test.ts test/login-alias.test.ts test/mcp-auth-choices.test.ts test/server-connection.test.ts
+bun test --timeout 30000 test/debug-config.test.ts test/debug-paths.test.ts test/default-directory.test.ts test/login-alias.test.ts test/mcp-auth-choices.test.ts test/server-connection.test.ts
 # 从仓库根
 bun run typecheck   # turbo myopenbuild#typecheck:tsc 入口须解析
 ```
@@ -424,7 +425,7 @@ wrap `api.md` + 每个 `api/<group>.md` 输出；`INDEX_HEADER "# OpenCode HTTP 
 
 ```powershell
 # 从 packages/cli
-bun test test/updater-install.test.ts
+bun test --timeout 30000 test/updater-install.test.ts
 bun run script/build.ts --single --skip-install
 # 从仓库根（品牌审计独立门）
 bun script/brand/check.ts --require-targets   # 对 cli dist 文本 + 二进制审计
@@ -490,7 +491,7 @@ CLI 侧 `pair.ts`（one-time link/QR/RemoteTunnel 显示串）、`ssh-askpass.ts
 
 ```powershell
 # 从 packages/cli
-bun test test/updater-install.test.ts   # retained-image + curl 断言
+bun test --timeout 30000 test/updater-install.test.ts   # retained-image + curl 断言
 bash -n install   # 语法检查（若本机有 bash；否则 pwsh 解析或 WSL）
 # 从 packages/desktop（Rune JS 插件无 cargo 测试，语法/品牌核对）
 bun script/brand/check.ts   # 远程链显示串
@@ -640,7 +641,7 @@ bun script/brand/check.ts              # 判据 2：品牌审计绿
 bun test script/brand/                 # 判据 2：shared + fuzz 绿
 # 定向测试（判据 3）
 # packages/core: bun test test/plugin/provider-myopenbuild.test.ts test/mcp/oauth.test.ts
-# packages/cli: bun test test/updater-install.test.ts test/auth-login-choices.test.ts test/auth.test.ts
+# packages/cli: bun test --timeout 30000 test/updater-install.test.ts test/auth-login-choices.test.ts test/auth.test.ts
 # packages/tui: bun test test/cli/cmd/tui/integration-options.test.ts test/cli/cmd/tui/model-options.test.ts test/component/dialog-update.test.tsx
 # packages/cli-rs: cargo test -p opencode-cli auth output; cargo test -p opencode-tui integration model system
 # 从 packages/cli-rs（判据 4）
