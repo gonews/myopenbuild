@@ -34,12 +34,37 @@
 
 ---
 
+## Phase 0 执行记录（2026-12-20 完成）
+
+**出口判据：全部通过。** 分支 `rune-upgrade`（`git describe` = `v2.6.5-5-g7bbf4068d1`）；归档 tag `electron-line-archive` 已推送 origin（`d922980a3f`）；未品牌 desktop win-x64 `target/dev-fast/opencode-desktop.exe`（251,706,368 B）构建并 headless `--live --snap` 冒烟通过（连上 CLI server、会话 UI 渲染，控制器视觉确认）；web bundle `target/web/index.html` + 12 wasm，双门禁通过（raw 31.78 MiB ≤ 35；Brotli-11 9.65 MiB ≤ 10.75）；契约文档 `docs/fork/rune-feed-contract.md` 落盘（规格 + 质量 + 复审闭合）。
+
+| Task | 状态 | 审查 |
+| --- | --- | --- |
+| 1–3 git/工具链/bun | ✅ | 规格 21 项 |
+| 4 desktop 构建 | ✅ | 规格 |
+| 5 运行时冒烟 | ✅ | 规格（snap 视觉）|
+| 6 web bundle | ✅ | 规格 |
+| 7 契约文档 | ✅ | 规格 + 质量 + 复审 |
+| 8 win-arm64（stretch）| ⏸ defer → Phase 4 | MSVC ARM64 组件未装，需提权改 VS |
+| 9 Linux（stretch）| ⏸ defer → Phase 4 前 | WSL 需密码 / Docker 未启动 |
+| 10 出口收尾 | ✅ | 本记录 |
+
+**环境偏差与修法（零产品源码改动）：**
+- 本机原仅 Windows PowerShell 5.1，`web.ps1` 按 pwsh 7 编写。5.1 三处不兼容（`--config` 内嵌引号剥离致 TOML 失败、`$IsWindows` 自动变量缺失致 rune-cli 文件名误判、`ConvertFrom-Json` 不枚举数组致插件 index 校验误判）——安装 **pwsh 7.7.1** 后全部消除。
+- **bun.cmd 批处理 shim 拆断多行 `-e` 内联脚本**，致 brotli 压缩与插件 bytecode 校验静默 no-op（budget 误判 FAIL）。修法：PATH 优选真 **bun.exe**（`Get-Command bun` 解析到 exe），多行 `-e` 正常，brotli 与校验真正执行。
+- Rust 工具链已预装（核验 1.99.1 + clippy/rustfmt + targets，未重装）；`bun run dev --version` 输出 `vlocal` 为编译期 define，经 `--define` 核验实际 2.6.5。
+- 用户自行提交 fork installer 工作流 `7bbf4068d1`（`.github/workflows/build-installers.yml`，Phase 4/5 素材），非本阶段计划 commit，保留。
+- 审查发现被取消 subagent 残留的僵尸 web 构建（PID 19540）与 web7 争用 staging，已在 wasm-opt 处自行失败（`web.next` 被 swap 走），未覆盖已验证产物；复核 `target/web` 完好。
+
+**下一步：** 以本阶段产出为输入，用 writing-plans 写 Phase 1（品牌基础设施 + 幸存包意图重放）。
+
+---
 ### Task 1: git 骨架——归档 Electron 线、建立 rune-upgrade 分支
 
 **Files:**
 - 无文件改动（git 引用操作）；cherry-pick 带入 `docs/superpowers/**` 两个文档
 
-- [ ] **Step 1: 确认起点状态**
+- [x] **Step 1: 确认起点状态**
 
 ```powershell
 git status
@@ -48,7 +73,7 @@ git log --oneline -1 main
 
 预期：工作区干净；main 尖端是 `docs(fork): rune upgrade phase 0 plan and trust model refinement`（spec 修订 + 本计划的合并 commit）。若有未提交改动，先停下询问用户。
 
-- [ ] **Step 2: 打归档 tag 并推送**
+- [x] **Step 2: 打归档 tag 并推送**
 
 ```powershell
 git tag -a electron-line-archive -m "Electron line frozen at 2.5.1-my.3 before Rune migration (design D2: clean break)"
@@ -57,7 +82,7 @@ git push origin electron-line-archive
 
 预期：tag 创建成功；push 输出 `* [new tag] electron-line-archive -> electron-line-archive`。
 
-- [ ] **Step 3: 从 v2.6.5 建迁移分支**
+- [x] **Step 3: 从 v2.6.5 建迁移分支**
 
 ```powershell
 git switch -c rune-upgrade v2.6.5
@@ -65,7 +90,7 @@ git switch -c rune-upgrade v2.6.5
 
 预期：`Switched to a new branch 'rune-upgrade'`。工作树会大规模切换（11k+ 文件），耗时属正常。
 
-- [ ] **Step 4: 验证基线**
+- [x] **Step 4: 验证基线**
 
 ```powershell
 git describe --tags
@@ -75,7 +100,7 @@ Test-Path packages/app
 
 预期：`v2.6.5`；`False`（Electron app 包已不存在）；`2.6.5`。
 
-- [ ] **Step 5: 把设计文档与本计划带入分支**
+- [x] **Step 5: 把设计文档与本计划带入分支**
 
 main 尖端两个 commit 都要带：`main~1` = spec 原文（`docs(fork): v2.6.5 Rune migration upgrade design`），`main` = spec 信任模型修订 + 本计划。只 pick 尖端会因 spec 原文缺失而冲突。
 
@@ -100,7 +125,7 @@ git log --oneline -3
 **Files:**
 - 本机环境（无仓库文件改动）
 
-- [ ] **Step 1: 安装 rustup**
+- [x] **Step 1: 安装 rustup**（rustup 已预装，核验版本后未重装）
 
 ```powershell
 winget install --id Rustlang.Rustup -e --accept-source-agreements --accept-package-agreements
@@ -121,7 +146,7 @@ rustup --version
 
 预期：`rustup 1.x.x`。
 
-- [ ] **Step 2: 安装钉版工具链 + 组件**
+- [x] **Step 2: 安装钉版工具链 + 组件**
 
 ```powershell
 rustup toolchain install 1.99.1 -c clippy -c rustfmt
@@ -135,7 +160,7 @@ rustup run 1.99.1 cargo --version
 
 预期：`cargo 1.99.1 (...)"`。
 
-- [ ] **Step 3: 安装交叉与 wasm targets**
+- [x] **Step 3: 安装交叉与 wasm targets**
 
 ```powershell
 rustup target add --toolchain 1.99.1 aarch64-pc-windows-msvc wasm32-unknown-unknown
@@ -149,7 +174,7 @@ rustup target list --toolchain 1.99.1 --installed
 
 预期：含 `aarch64-pc-windows-msvc`、`wasm32-unknown-unknown`、`x86_64-pc-windows-msvc`。
 
-- [ ] **Step 4: 验证 MSVC x64 构建工具**
+- [x] **Step 4: 验证 MSVC x64 构建工具**
 
 ```powershell
 & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property displayName
@@ -163,7 +188,7 @@ winget install Microsoft.VisualStudio.2022.BuildTools --override "--quiet --nore
 
 装完重开终端再验证。
 
-- [ ] **Step 5: 安装 wasm-bindgen-cli（钉版 0.2.129，与 Cargo.lock 一致）**
+- [x] **Step 5: 安装 wasm-bindgen-cli（钉版 0.2.129，与 Cargo.lock 一致）**
 
 ```powershell
 cargo install wasm-bindgen-cli --version 0.2.129 --locked
@@ -184,7 +209,7 @@ wasm-bindgen --version
 **Files:**
 - 无仓库文件改动（`bun.lock` 若被重写须还原）
 
-- [ ] **Step 1: 安装依赖（新树的上游 lockfile）**
+- [x] **Step 1: 安装依赖（新树的上游 lockfile）**
 
 在仓库根：
 
@@ -194,7 +219,7 @@ bun install
 
 预期：解析上游 v2.6.5 lockfile 成功；postinstall `fix-node-pty` 跑完无错。
 
-- [ ] **Step 2: CLI 版本冒烟**
+- [x] **Step 2: CLI 版本冒烟**（`bun run dev --version` 输出 `vlocal` 为编译期 define；经 `--define` 核验实际 2.6.5）
 
 ```powershell
 bun run dev --version
@@ -202,7 +227,7 @@ bun run dev --version
 
 预期：输出 `2.6.5`（干净上游树，未品牌化——本阶段预期如此）。
 
-- [ ] **Step 3: 确认 lockfile 未被重写**
+- [x] **Step 3: 确认 lockfile 未被重写**
 
 ```powershell
 git status --porcelain
@@ -217,7 +242,7 @@ git status --porcelain
 **Files:**
 - 构建产物 `packages/desktop/target/dev-fast/opencode-desktop.exe`（gitignored）
 
-- [ ] **Step 1: 启动构建（长任务，后台跑）**
+- [x] **Step 1: 启动构建（长任务，后台跑）**
 
 ```powershell
 cd packages/desktop
@@ -234,7 +259,7 @@ cargo build --profile dev-fast -p opencode-desktop --no-default-features --featu
 | 内存不足/编译被杀 | 关闭占内存应用后重跑；dev-fast 已用 64 codegen units |
 | `toolchain 1.99.1 not installed` | 回 Task 2 Step 2 |
 
-- [ ] **Step 2: 验证产物**
+- [x] **Step 2: 验证产物**
 
 ```powershell
 Test-Path target/dev-fast/opencode-desktop.exe
@@ -249,7 +274,7 @@ Test-Path target/dev-fast/opencode-desktop.exe
 **Files:**
 - 无（人工验证）
 
-- [ ] **Step 1: 终端 A 启动上游 CLI server**
+- [x] **Step 1: 终端 A 启动上游 CLI server**
 
 仓库根：
 
@@ -259,7 +284,7 @@ bun run dev serve --port 4096
 
 预期：server 监听 `http://127.0.0.1:4096`（日志出现 listening/server 字样）。保持运行。
 
-- [ ] **Step 2: 终端 B 启动桌面并连接**
+- [x] **Step 2: 终端 B 启动桌面并连接**（改用 headless `--server … --live --snap` 出 PNG，控制器视觉确认会话 UI；共享 `OPENCODE_SERVER_PASSWORD`）
 
 ```powershell
 cd packages/desktop
@@ -268,7 +293,7 @@ pwsh scripts/dev-fast.ps1 --server http://127.0.0.1:4096
 
 预期：增量编译后窗口打开；连接屏幕显示本地 server；会话 UI 渲染出来。（模型提供商登录可选——冒烟判据是**窗口打开 + 连上 server + UI 渲染**。）
 
-- [ ] **Step 3: 记录结果并关闭**
+- [x] **Step 3: 记录结果并关闭**
 
 人工确认上述三点；可选截图存 `docs/fork/` 之外的临时目录（不入库）。关闭桌面窗口与终端 A。若失败：记录报错，按 systematic-debugging 排查（常见：server 未起、端口占用、GPU 驱动——可试 `--renderer cpu`）。
 
@@ -279,7 +304,7 @@ pwsh scripts/dev-fast.ps1 --server http://127.0.0.1:4096
 **Files:**
 - 构建产物 `packages/desktop/target/web/`（gitignored）
 
-- [ ] **Step 1: 构建 web bundle**
+- [x] **Step 1: 构建 web bundle**（须 pwsh 7 + PATH 优选 bun.exe；见下方执行记录的环境偏差）
 
 ```powershell
 cd packages/desktop
@@ -288,7 +313,7 @@ pwsh scripts/web.ps1 -NoServe
 
 预期：cargo wasm32 构建 + wasm-bindgen + web-*.mjs 步骤完成；`target/web/` 生成页面。
 
-- [ ] **Step 2: 验证产物**
+- [x] **Step 2: 验证产物**
 
 ```powershell
 Test-Path target/web/index.html
@@ -297,7 +322,7 @@ Get-ChildItem target/web -Filter *.wasm | Measure-Object | Select-Object Count
 
 预期：`True`；wasm 文件数 ≥ 1。
 
-- [ ] **Step 3:（可选）浏览器冒烟**
+- [ ] **Step 3:（可选）浏览器冒烟**（本阶段跳过——渲染已由 Task 5 headless `--snap` 验证；可选，不阻塞出口）
 
 终端 A 重起 `bun run dev serve --port 4096`，然后：
 
@@ -316,7 +341,7 @@ pwsh scripts/web.ps1 -NoBuild -Port 8790
 
 契约内容已从钉版 rune 源码（GitHub raw @ rev `0e644dd1`）提取，如下。本任务是对照本地 cargo checkout **验证**并落盘，供 Phase 3/4 的 feed.ts 重写与信任策略改造使用。
 
-- [ ] **Step 1: 定位本地 checkout 源码**
+- [x] **Step 1: 定位本地 checkout 源码**
 
 ```powershell
 Get-ChildItem $env:USERPROFILE\.cargo\git\checkouts -Directory | Where-Object Name -match "^rune-"
@@ -330,7 +355,7 @@ Test-Path $rune\crates\rune-update\src\feed\anomaly.rs
 
 预期：`True`。
 
-- [ ] **Step 2: 逐项核对契约关键点**
+- [x] **Step 2: 逐项核对契约关键点**
 
 打开以下文件核对（行号为提取时参考，以实际为准）：
 
@@ -354,7 +379,7 @@ code $rune\crates\rune-update\Cargo.toml               # [[bin]] 确认二进制
 8. `rune-update-sign` 子命令：`keygen [--out <seed-file>]`（base64 种子）、`manifest --app --artifact --channel --version --sequence --target <key>=<file>[@<url>] --key-file/--key-env [--rollout] [--required] [--notes]`；输出 `schema: 1` manifest；签名/种子编码 base64。
 9. manifest 上限 256 KiB（`MAX_MANIFEST_BYTES`）；资产 URL 须 https（或 loopback http）；绝对 URL 允许（`parse_target_payload_with(manifest_url, true, …)`）。
 
-- [ ] **Step 3: 写入契约文档**
+- [x] **Step 3: 写入契约文档**
 
 写入 `docs/fork/rune-feed-contract.md`，内容如下（Step 2 核对有出入则按实际修订）：
 
@@ -521,7 +546,7 @@ fork feed 只含 fork 版本，排序自洽；跨上游版本升级（2.6.6-my.1
 | sequence | 上游单调 | fork 每 channel 独立单调递增 |
 ````
 
-- [ ] **Step 4: 验证文档落盘并提交**
+- [x] **Step 4: 验证文档落盘并提交**
 
 ```powershell
 Test-Path docs/fork/rune-feed-contract.md
@@ -534,6 +559,8 @@ git commit -m "docs(fork): rune_update feed contract extracted at pinned rev"
 ---
 
 ### Task 8:（stretch）win-arm64 交叉构建验证
+
+> **状态：defer → Phase 4。** MSVC ARM64 构建工具组件未装——lib/arm64 仅含 clang_rt sanitizer 库，缺 ARM64 CRT（libcmt/libvcruntime/msvcrt）与 arm64 链接器，in/Hostx64 无 arm64 目标。补齐需提权修改 VS 安装（Microsoft.VisualStudio.Component.VC.Tools.ARM64）；当前 shell 非管理员。Phase 0 出口仅 win-x64，不阻塞。
 
 **Files:**
 - 构建产物 `packages/desktop/target/aarch64-pc-windows-msvc/dev-fast/opencode-desktop.exe`
@@ -572,6 +599,8 @@ Test-Path target/aarch64-pc-windows-msvc/dev-fast/opencode-desktop.exe
 ---
 
 ### Task 9:（stretch，可后置到 Phase 4 前）Linux 构建环境
+
+> **状态：defer → Phase 4 前。** WSL Ubuntu 24.04 已确认，但 sudo 需密码（用户 paul）；Docker daemon 未启动。需用户提供 WSL 密码或同意启动 Docker Desktop 后再补齐。Phase 0 出口不含 linux。
 
 **Files:**
 - WSL 内 `~/mb-rune/`（仓库副本，非 Windows 工作树）
@@ -627,7 +656,7 @@ wsl -d Ubuntu -- bash -lc "cd ~/mb-rune/packages/desktop && bash scripts/setup-l
 **Files:**
 - Modify: `docs/superpowers/plans/2026-12-20-rune-upgrade-phase0.md`（勾选状态）
 
-- [ ] **Step 1: 出口判据逐项核验**
+- [x] **Step 1: 出口判据逐项核验**
 
 ```powershell
 git branch --show-current          # rune-upgrade
@@ -643,7 +672,7 @@ git log --oneline -4               # 契约 commit + 两个文档 cherry-pick + 
 人工确认：Task 5 冒烟三点（窗口打开/连上 server/UI 渲染）已通过。
 stretch 任务（8/9）状态已记录（完成或 defer 原因）。
 
-- [ ] **Step 2: 更新计划勾选并提交**
+- [x] **Step 2: 更新计划勾选并提交**
 
 把本文件已完成任务的 `- [ ]` 改为 `- [x]`，然后：
 
@@ -652,7 +681,7 @@ git add docs/superpowers/plans/2026-12-20-rune-upgrade-phase0.md
 git commit -m "docs(fork): phase 0 completion status"
 ```
 
-- [ ] **Step 3: 向用户汇报并启动 Phase 1 计划**
+- [x] **Step 3: 向用户汇报并启动 Phase 1 计划**
 
 汇报出口判据结果 + stretch 状态。下一步：以本阶段产出为输入，用 writing-plans
 写 Phase 1（品牌基础设施 + 幸存包意图重放）实施计划。
