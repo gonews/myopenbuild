@@ -1,0 +1,224 @@
+name: build-installers
+
+# Simplified three-platform desktop installer build that runs on standard GitHub-hosted
+# runners, so a fork can produce Windows / macOS / Linux installers without the official
+# release infrastructure (Blacksmith runners, signing secrets, npm/Docker/R2 publishing).
+#
+#   gh workflow run build-installers.yml
+#   gh workflow run build-installers.yml -f version=0.1.0 -f publish=true
+#
+# What it does per OS (x64 + arm64 each, six jobs in parallel):
+#   windows  apps/installer/scripts/package.ps1  -> setup.exe, .zip, .tar.zst
+#   macos    apps/desktop/scripts/build-app.sh   -> ad-hoc signed .app, zipped
+#   linux    apps/desktop/scripts/package-linux.sh -> AppImage, .deb, .rpm, .tar.zst
+#
+# Differences from the official release.yml pipeline:
+#   - No code signing or notarization: macOS apps are ad-hoc signed (Gatekeeper warns on
+#     first launch), Windows setups are unsigned (SmartScreen warns). Installers still work.
+#   - No PGO (OPENCODE_NO_PGO=1) and faster cargo profiles (release-thin / release-quick).
+#   - The bundled opencode-cli is downloaded from the official npm dev dist-tag by
+#     scripts/fetch-cli.mjs instead of being built from this checkout.
+#   - Linux browser/office engine SHA-256 pins resolve from the public opencode.ai/update
+#     feed, exactly like the official build; macOS/Windows use the compiled-in publisher
+#     trust defaults.
+#   - Artifacts are uploaded per job; with publish=true a single GitHub prerelease collects
+#     them all. Nothing is published to npm, Docker, winget, or the update feed.
+#
+# macOS x64 cross-compiles on the arm64 runner and Windows arm64 cross-compiles on the x64
+# runner (both supported by the packaging scripts); Linux builds natively per architecture.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to stamp (default 0.0.0-dev-<run number>)"
+        required: false
+        type: string
+        default: ""
+      publish:
+        description: "Also publish a GitHub prerelease with all installers"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-installers-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_INCREMENTAL: "0"
+  OPENCODE_RUNE_BUILD_CHANNEL: dev
+  OPENCODE_RUNE_VERSION: ${{ inputs.version || format('0.0.0-dev-{0}', github.run_number) }}
+  OPENCODE_NO_PGO: "1"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows, macos, linux]
+        arch: [x64, arm64]
+    runs-on: ${{ matrix.os == 'windows' && 'windows-latest' || matrix.os == 'macos' && 'macos-latest' || (matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest') }}
+    timeout-minutes: 180
+    steps:
+      - name: Check out desktop workspace and release scripts
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          sparse-checkout: |
+            /.github/release/
+            /packages/desktop/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Install Bun (fetch-cli.mjs and run-js.sh prefer it over node)
+        uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76 # v2.0.2
+
+      - name: Install Rust toolchain
+        working-directory: packages/desktop
+        env:
+          OS: ${{ matrix.os }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          rustup toolchain install
+          if [ "$OS-$ARCH" = macos-x64 ]; then rustup target add x86_64-apple-darwin; fi
+          if [ "$OS-$ARCH" = windows-arm64 ]; then rustup target add aarch64-pc-windows-msvc; fi
+
+      - name: Cache cargo build
+        uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
+        with:
+          workspaces: packages/desktop -> target
+          shared-key: ${{ matrix.os }}-${{ matrix.arch }}
+          cache-on-failure: true
+
+      - name: Stamp version
+        working-directory: packages/desktop
+        run: apps/desktop/scripts/set-crate-version.sh "$PWD" "$OPENCODE_RUNE_VERSION"
+
+      # ---- Linux ------------------------------------------------------------------------
+
+      - name: Cache zig toolchain and AppImage runtime
+        if: matrix.os == 'linux'
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~/.cache/seer
+            ~/.cache/opencode-rune
+          key: linux-runtime-${{ matrix.arch }}-${{ hashFiles('packages/desktop/scripts/setup-linux-zig-cc.sh', 'packages/desktop/apps/desktop/scripts/package-linux.sh') }}
+
+      - name: Install Linux build dependencies
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang cmake pkg-config nasm binutils zstd jq \
+            libfontconfig1-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libdbus-1-dev libudev-dev libssl-dev rpm squashfs-tools
+          bash packages/desktop/scripts/setup-linux-zig-cc.sh --glibc 2.31 --mode desktop
+
+      - name: Resolve Linux engine trust pins
+        if: matrix.os == 'linux'
+        working-directory: packages/desktop
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          pins=$(bash ../../.github/release/engine-feed.sh --resolve-linux-pins "$ARCH")
+          b_sha=$(sed -n 's/^browser_wrapper_sha256=//p' <<< "$pins")
+          c_sha=$(sed -n 's/^browser_cef_sha256=//p' <<< "$pins")
+          o_sha=$(sed -n 's/^office_sha256=//p' <<< "$pins")
+          for h in "$b_sha" "$c_sha" "$o_sha"; do [[ "$h" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Invalid Linux engine pin: $h" >&2; exit 1; }; done
+          {
+            echo "OPENCODE_BROWSER_ENGINE_TRUST=sha256:$b_sha"
+            echo "OPENCODE_BROWSER_CEF_TRUST=sha256:$c_sha"
+            echo "OPENCODE_OFFICE_ENGINE_TRUST=sha256:$o_sha"
+          } >> "$GITHUB_ENV"
+
+      - name: Build and package Linux desktop
+        if: matrix.os == 'linux'
+        working-directory: packages/desktop
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          cargo build --locked -p opencode-desktop --profile release-quick
+          mkdir -p "$RUNNER_TEMP/raw" "$RUNNER_TEMP/out"
+          OPENCODE_RUNE_MAX_GLIBC=2.31 OPENCODE_LINUX_REQUIRE_ZST=1 \
+            bash apps/desktop/scripts/package-linux.sh "target/release-quick/opencode-desktop" "$RUNNER_TEMP/raw"
+          stem="$RUNNER_TEMP/raw/OpenCode-Rune-$OPENCODE_RUNE_VERSION-linux-$ARCH"
+          if [ "$ARCH" = x64 ]; then
+            mv "$stem.AppImage" "$RUNNER_TEMP/out/opencode-desktop-linux-x86_64.AppImage"
+            mv "$stem.deb" "$RUNNER_TEMP/out/opencode-desktop-linux-amd64.deb"
+            mv "$stem.rpm" "$RUNNER_TEMP/out/opencode-desktop-linux-x86_64.rpm"
+            mv "$stem.tar.zst" "$RUNNER_TEMP/out/opencode-desktop-linux-x86_64.tar.zst"
+          else
+            mv "$stem.AppImage" "$RUNNER_TEMP/out/opencode-desktop-linux-arm64.AppImage"
+            mv "$stem.deb" "$RUNNER_TEMP/out/opencode-desktop-linux-arm64.deb"
+            mv "$stem.rpm" "$RUNNER_TEMP/out/opencode-desktop-linux-aarch64.rpm"
+            mv "$stem.tar.zst" "$RUNNER_TEMP/out/opencode-desktop-linux-arm64.tar.zst"
+          fi
+
+      # ---- macOS ------------------------------------------------------------------------
+
+      - name: Build and package macOS desktop
+        if: matrix.os == 'macos'
+        working-directory: packages/desktop
+        env:
+          ARCH: ${{ matrix.arch }}
+          OPENCODE_RUNE_TARGET: ${{ matrix.arch == 'x64' && 'x86_64-apple-darwin' || 'aarch64-apple-darwin' }}
+          OPENCODE_RUNE_PROFILE: release-thin
+        run: |
+          if [ "$ARCH" = x64 ]; then command -v nasm > /dev/null || brew install nasm; fi
+          mkdir -p "$RUNNER_TEMP/app" "$RUNNER_TEMP/out"
+          apps/desktop/scripts/build-app.sh "$RUNNER_TEMP/app"
+          if [ "$ARCH" = arm64 ]; then
+            OPENCODE_RUNE_SMOKE_HEADLESS=1 apps/desktop/scripts/smoke-app.sh "$RUNNER_TEMP/app/OpenCode Dev.app"
+          fi
+          /usr/bin/ditto -c -k --norsrc --keepParent "$RUNNER_TEMP/app/OpenCode Dev.app" \
+            "$RUNNER_TEMP/out/OpenCode-Rune-$OPENCODE_RUNE_VERSION-macos-$ARCH.zip"
+
+      # ---- Windows ----------------------------------------------------------------------
+
+      - name: Build and package Windows desktop
+        if: matrix.os == 'windows'
+        working-directory: packages/desktop
+        shell: pwsh
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          apps/installer/scripts/package.ps1 -Out "$env:RUNNER_TEMP/out" -Arch $env:ARCH -Profile release-thin -NoPgo
+
+      - name: Upload installers
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: installers-${{ matrix.os }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/out
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+  release:
+    if: inputs.publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all installers
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: installers-*
+          merge-multiple: true
+          path: installers
+
+      - name: Publish GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$OPENCODE_RUNE_VERSION" installers/* \
+            --repo "${{ github.repository }}" \
+            --prerelease \
+            --title "OpenCode Desktop $OPENCODE_RUNE_VERSION (unsigned)" \
+            --notes "Unsigned CI builds from ${{ github.sha }}. macOS: right-click -> Open on first launch (or xattr -dr com.apple.quarantine). Windows: expect a SmartScreen prompt. The bundled opencode-cli is the official npm dev build."
