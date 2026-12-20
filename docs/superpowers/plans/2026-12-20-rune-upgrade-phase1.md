@@ -44,6 +44,8 @@
   - 测试从包目录跑（`packages/core`、`packages/cli`、`packages/tui`、`packages/cli-rs`），**不可**从仓库根（guard `do-not-run-tests-from-root`）。
   - 长命令用 `Start-Process -RedirectStandardOutput/-RedirectStandardError` + 完成守望，不用 Tee 管道。
   - 读中文日志/文档用显式 UTF-8（`[System.IO.File]::ReadAllLines` UTF8）或 read 工具；PS 5.1 控制台码页会乱码。
+  - **`bun install` 必须加 `--registry https://registry.npmjs.org`**：本机 `~/.npmrc` 设 npmmirror，plain `bun install` 会用镜像 tarball URL 重写整个 lock（~1500 行）。用 npmjs.org registry 保最小 diff（仅 workspace 条目）。（Task 1 发现）
+  - **测试从包目录跑，根 guard 阻止显式路径**：bunfig `[test] root="./do-not-run-tests-from-root"` 使 `bun test <path>` 从仓库根即使显式路径也失败。`script/brand` 测试须从 `script/brand` 目录跑 `bun test`（非根）。（Task 1 发现）
 - **功能白名单（永不改）**：`OPENCODE_*` 环境变量、`@opencode/*` 内部 workspace 名、Code Mode `opencode:///api`、集成 id（`opencode`/`opencode-go`）与 OpenCode Go/Zen/Console/Free 显示名、`opencode.ai` 服务 URL（含 winget `Anomaly.OpenCode`）、`.github/*`（Codeup 上 inert）、package.json vcs/repository 归属。
 - **品牌泄漏定义**：`LEAK_PATTERN = /\b(?<!Anomaly\.)OpenCode\b(?!\s+(?:Go|Zen|Console|Free|Browser Proxy)\b)/`——仅大写显示 token `OpenCode`；小写 opencode/URL/env/保留集成名不匹配。替换恒为 `OpenCode` → `myopenbuild`，且只改字符串字面量内部。
 - **fixtures 绝不手改**：cli-rs help/errors/commands/parity fixtures 一律 `bun run generate` + `bun run fixtures` 对品牌化 TS CLI 再生成。
@@ -123,8 +125,8 @@ export type Brand = typeof Brand
 - [ ] **Step 3: 注册 workspace 并验证测试**
 
 ```powershell
-bun install   # 注册 @myopenbuild/brand workspace（packages/* 隐式），更新 bun.lock
-bun test script/brand/   # shared.test + shared.fuzz.test 必须绿
+bun install --registry https://registry.npmjs.org   # 注册 @myopenbuild/brand workspace，最小 lock diff（npmmirror 会重写整 lock）
+# 从 script/brand 目录跑（根 guard 阻止 bun test）：bun test   # shared.test + shared.fuzz.test 必须绿
 bun script/brand/check.ts   # 新鲜树扫描 ~0 文件，应 pass（非 --require-targets）
 ```
 
