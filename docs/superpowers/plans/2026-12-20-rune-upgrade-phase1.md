@@ -453,7 +453,7 @@ git commit -m "feat(cli): mount brand transform and point updater at myopenbuild
 
 **依赖：** Task 1（Brand）、Task 6（updater curl）
 
-**⚠️ 上游漂移决策点：** v2.6.5 `install` 新增 **CPU-feature 检查块**（SSE4.2/POPCNT/AVX，"OpenCode needs an x86-64 CPU…"，`opencode.ai/docs/troubleshooting` 链接）与 **v1 legacy 包逻辑**（`is_v1`、`opencode-$target` / `@opencode-ai/cli-$target` fallback）。旧 fork diff 删了 `@opencode-ai` fallback；在新 base 上须**重新决策** fork 的 unscoped `myopenbuild-cli-$target` 与上游新 v1 分支如何交互（不可盲 merge）。
+**⚠️ 上游漂移决策点（已预解除，见 Step 1 七条决策）：** v2.6.5 `install` 新增 **CPU-feature 检查块**（SSE4.2/POPCNT/AVX，"OpenCode needs an x86-64 CPU…"，`opencode.ai/docs/troubleshooting` 链接）与 **v1 legacy 包逻辑**（`is_v1`、`opencode-$target` / `@opencode-ai/cli-$target` fallback）。旧 fork diff 删了 `@opencode-ai` fallback；在新 base 上须**重新决策** fork 的 unscoped `myopenbuild-cli-$target` 与上游新 v1 分支如何交互（不可盲 merge）。
 
 - [ ] **Step 1: 读上游新 install + 旧 fork diff，定 v1 分支处置**
 
@@ -463,7 +463,14 @@ git diff d98c6c183c...main -- install   # fork 意图
 # 读当前 install（v2.6.5 新 base，含 CPU 检查 + v1 分支）
 ```
 
-决策：fork 用 unscoped `myopenbuild-cli-$target`，删 `package_scope`/`@opencode-ai` fallback；上游 v1 `is_v1` 分支对 fork 无意义（fork 无 v1 历史包）→ 移除或保留为 inert 须显式记录。CPU 检查块保留但品牌化（"myopenbuild needs an x86-64 CPU…"，docs 链接改 myopenbuild.com 或保留 opencode.ai/docs 功能 URL——按白名单决策）。
+决策（**控制器已预解除**，核验旧 fork diff 7387B + v2.6.5 新 base 全文）：
+1. **is_v1 分支（L237-244）移除**——fork 无 v1 历史包；该分支会装上游 `opencode-$target` tarball，其内 binary 名 `opencode` 与 fork `binary_name=$SOURCE_APP=myopenbuild` 不匹配 → **主动损坏而非 inert**，不可保留。registry 记录。
+2. **@opencode-ai 404 fallback（L246-250）移除**——旧 fork 意图；错误品牌上游包 fallback（且注释明言该包无 opencode binary）。is_v1 移除后其 gate 一并消失。
+3. **package_scope 机制（L198/202/208/235）移除**——旧 fork 意图：直接 `package_name="myopenbuild-cli-$target"`；metadata 只解析 version（删 `package` 字段解析与校验）。
+4. **CPU 检查块（L165-183）保留 + 品牌化**——功能性安全检查（Bun illegal instruction）。"OpenCode needs an x86-64 CPU"→"myopenbuild needs…"；注释 "Bun, which runs OpenCode"→"…myopenbuild"；troubleshooting 链接→`https://myopenbuild.com/docs/troubleshooting#illegal-instruction-at-startup`（与旧 fork docs rebrand 一致；**站点资产依赖**记 registry，与 OAuth logo 同桶，Phase 4/5 站点职责）。
+5. **INSTALL_DIR 保持 `$HOME/.opencode/bin`**（功能路径白名单）。
+6. 其余显示串照旧 fork diff：APP/SOURCE_APP、banner "myopenbuild Installer"、usage `myopenbuild.com/install`（非 /v2/）、metadata `myopenbuild.com/update/api/latest/cli/npm`、filename `myopenbuild-cli-$target-$version.tgz`、`opencode_path`→`installed_path`、tmp_dir `myopenbuild_install_$$`、**删 install_legacy_shim（opencode2）及其调用**、add_to_path 注释/消息、zshrc 注释、"includes free models"、"Run command"、docs `myopenbuild.com/docs`。
+7. 当前 base 已无 ASCII art banner（上游删除）——无需处理。
 
 - [ ] **Step 2: install 品牌化（新 base 上）**
 
