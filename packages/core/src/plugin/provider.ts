@@ -23,6 +23,7 @@ import { KongPlugin } from "./provider/kong.js"
 import { LiteLLMPlugin } from "./provider/litellm.js"
 import { LMStudioPlugin } from "./provider/lmstudio.js"
 import { ModalPlugin } from "./provider/modal.js"
+import { MyopenbuildKeyPlugin, MyopenbuildPlugin } from "./provider/myopenbuild.js"
 import { NeonPlugin } from "./provider/neon.js"
 import { OllamaPlugin } from "./provider/ollama.js"
 import { OpenAIPersistentRemindersPlugin, OpenAIPlugin } from "./provider/openai.js"
@@ -58,6 +59,8 @@ export const ProviderPlugins: PluginInternal.InternalPlugin[] = [
   LLMGatewayPlugin,
   LMStudioPlugin,
   ModalPlugin,
+  MyopenbuildPlugin,
+  MyopenbuildKeyPlugin,
   NeonPlugin,
   NvidiaPlugin,
   OllamaPlugin,
