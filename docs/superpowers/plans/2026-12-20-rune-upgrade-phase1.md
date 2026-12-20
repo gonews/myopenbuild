@@ -279,11 +279,11 @@ git commit -m "feat(cli): pin myopenbuild first in auth and model ordering"
 
 **依赖：** Task 1
 
-- [ ] **Step 1: 改测试断言（TDD）**
+- [x] **Step 1: 改测试断言（TDD）**
 
 `oauth.test.ts` 断言三值改为 myopenbuild。
 
-- [ ] **Step 2: oauth.ts 元数据块**
+- [x] **Step 2: oauth.ts 元数据块**
 
 `clientMetadata`（v2.6.5 ~L244-246）：
 
@@ -295,11 +295,11 @@ logo_uri: "https://myopenbuild.com/web-app-manifest-512x512.png",
 
 > **决策已解除（控制器核验旧 fork diff，870B）**：旧 fork 仅改 clientMetadata 三值；`CLIENT_METADATA_URL`（CIMD client_id URL，L38）与 `initialize` probe `clientInfo.name`（L676）**不改**——属 opencode.ai 服务 URL / 协议 token，功能白名单保留。其余 oauth 显示串归 Task 8 brand-check 扫荡。**站点须serve `/web-app-manifest-512x512.png`**（发版管线职责，registry 记录）。
 
-- [ ] **Step 3: litellm.ts**
+- [x] **Step 3: litellm.ts**
 
 动态注册 POST `client_name:"opencode"→"myopenbuild"`（v2.6.5 L435）；instructions "approve OpenCode"→"approve myopenbuild"（L456，亦属 Task 8 扫荡）。
 
-- [ ] **Step 4: 验证 + 提交**
+- [x] **Step 4: 验证 + 提交**
 
 ```powershell
 # 从 packages/core
@@ -518,7 +518,7 @@ git commit -m "feat(cli): rebrand install chain and port remote cli to rune plug
 - tui：`src/component/{dialog-update,error-component}.tsx`（**surgical**——源码级测试断言，只改特定行）
 - plugin-browser：`src/{machine,skill,tools}.ts`
 - cli-rs：`crates/cli/src/args.rs`、`crates/tui/src/dialogs/update.rs`、`crates/tui/src/features/title.rs`（Home/fallback title "myopenbuild"；**`"OC | "` 前缀保留** residual）
-- cli：`src/commands/{commands.ts,handlers/upgrade.ts}`
+- cli：`src/commands/{commands.ts,handlers/upgrade.ts}`、`src/acp/service.ts`（**控制器预检增补**：terminal-auth `command:"opencode"`→`"myopenbuild"`——v2.5.1 即存在、旧 fork 遗漏未改，rename 后指向不存在 binary；按「binary 名随 rename」原则外科补改，registry 记为 re-derive 改进。label "OpenCode Login" 属大写显示串随扫荡。`acp/agent.ts` `agent({name:"opencode"})` ACP 协议身份**保留**；standalone/server-connection basic-auth username "opencode" 协议凭据**保留**；Effect service keys "@opencode/cli/…" 内部标识**保留**）
 - 配套测试：core `test/{machine-frames,mcp/quirks,mcp/resilience,oauth-page,tool-websearch,plugin/provider/claude-agent/claude/tools}.test.ts`、tui `test/component/dialog-update.test.tsx`、cli-rs `crates/tui/tests/all/system.rs`
 
 **依赖：** Task 1（brand check）、Tasks 2-7（结构性改动先就位，扫荡见最终态）
@@ -639,7 +639,7 @@ git commit -m "test(cli-rs): regenerate fixtures against branded cli"
 | ⑦/⑨ release pipeline | Phase 4/5 重建（rune_update 契约见 `docs/fork/rune-feed-contract.md`）|
 | cli-rs fixtures | 变换形态——对 fork 构建再生成 |
 
-更新功能白名单段、`BINARY_ALLOWANCES` 计数（Task 1 新增 #23，共 23）、已知 residual（`"OC | "` 前缀、tar 名 `opencode-image.tar`、dev-mode 上游品牌、lowercase 命令词、lexer 已知盲点、provider 空串 apiKey 绕过 `=== undefined` gate、blanket tools:true、**TS↔Rust model picker 既有 parity 分歧**——TS sortModelOptions pin 3 provider+name 排序，Rust model.rs 11 POPULAR_PROVIDERS 无 name tiebreak（google/openai 序不同）；myopenbuild 两侧一致置顶，upstream-owned 非 fork 回归；model.rs:73 doc comment 引已死 app catalog order.ts 亦 upstream-owned）。剔除陈旧行 `plugin/src/gui/vite.ts` 挂载（main HEAD 实际不存在）。merge-surface 会计按 `git diff v2.6.5...HEAD` 重算。
+更新功能白名单段、`BINARY_ALLOWANCES` 计数（Task 1 新增 #23，共 23）、已知 residual（`"OC | "` 前缀、tar 名 `opencode-image.tar`、dev-mode 上游品牌、lowercase 命令词、lexer 已知盲点、provider 空串 apiKey 绕过 `=== undefined` gate、blanket tools:true、**TS↔Rust model picker 既有 parity 分歧**——TS sortModelOptions pin 3 provider+name 排序，Rust model.rs 11 POPULAR_PROVIDERS 无 name tiebreak（google/openai 序不同）；myopenbuild 两侧一致置顶，upstream-owned 非 fork 回归；model.rs:73 doc comment 引已死 app catalog order.ts 亦 upstream-owned；**协议/内部标识保留**：acp/agent.ts `agent({name:"opencode"})` ACP 身份、standalone/server-connection basic-auth username "opencode"、Effect service keys "@opencode/cli/…"；**re-derive 改进**：acp/service.ts terminal-auth command 词随 rename（旧 fork 遗漏，Task 8 补））。剔除陈旧行 `plugin/src/gui/vite.ts` 挂载（main HEAD 实际不存在）。merge-surface 会计按 `git diff v2.6.5...HEAD` 重算。
 
 - [ ] **Step 2: 出口判据逐项核验**
 
@@ -708,3 +708,5 @@ git commit -m "docs(fork): rewrite registry for v2.6.5 baseline with intent disp
 - **Task 1 跟进 ✅**（commit `2c8cf7f8cb`）：prose 负例 `"\x00OpenCode account is required\x00"` 补 pin（仍泄漏），58 pass/150 expects。Minor #2 闭合。
 - **Task 2 ✅**（commit `04480a5f51`，5 文件 +244）：provider/myopenbuild.ts + 测试与 main blob 字节一致（6353272…/e33acea…）；注册 Modal→Myopenbuild(factory)→MyopenbuildKey→Neon，OpencodePlugin/internal.ts 不动；dep 字母序、lock +1。门：3 pass/0 fail/11 expects + provider-packages --check exit 0 + rerun-each 5 随机序 15 pass。spec ✅（18 项证据）、quality Yes（生产激活路径 traced：plugin.ts 顺序激活 + state.ts 注册序 transform + integration.ts ensure() 重建，factory-before-key 不变量真实成立）。**Task 10 registry residual 须记**：空串 apiKey 绕过 `=== undefined` gate（探测无 bearer 收 401，继承 fork 行为，无害）；blanket tools:true（设计 residual）。未来覆盖建议（非本阶段）：default origin make() 路径、/connect connection credential 路径。
 - **Task 3 ✅**（commit `45c1f494bf`，11 文件 +59/−15）：7 处排序 pin（cli login/shared、tui dialog-integration/model-options、cli-rs auth/integration/model）+ 6 测试面 TDD red→green（mid-input 放置须 pin 才过）。门：cli 14 pass（--timeout 30000）、tui 15 pass、cargo cli auth 11 pass、cargo tui lib 12 + tests/all 76 pass/3 ignored（perf by design）、cargo fmt --check 绿。spec ✅、quality Yes（TS↔Rust 全序 parity 成立、stable sort 一致、fallback 语义保持、`// fork:` marker 可 grep）。适配：help rebrand hunk 留 Task 5；cargo 1.99 单 positional filter → `-- integration model`；PRIORITY 竖排（rustfmt max_width=120）。Minor #1（Rust load_integrations/POPULAR_PROVIDERS 缺正向覆盖）折入 Task 9；上游既有 model picker parity 分歧 + model.rs 陈旧 doc comment 记 Task 10 registry（upstream-owned）。环境教训：cli 测试须 --timeout 30000（既有 subprocess 测试本机临界 5s），已入执行约定并更新全部 cli 门命令。
+- **Task 4 ✅**（commit `6c07b64a79`，3 文件 8+/8−）：oauth.ts clientMetadata 三值 + litellm.ts client_name/instructions + oauth.test.ts 断言（TDD red 44/1→green 45 pass/133 expects）。白名单确认未动：CLIENT_METADATA_URL（opencode.ai/oauth/opencode/client.json）、clientInfo.name。litellm sanity 15 pass。spec ✅ 含轻量质量判定（字符串精确、断言 pin 真实 DCR payload、无越界扫荡）——机械任务按计划「必要时 quality review」条款免独立质量审。**Group B（2/3/4）闭合。**
+- **Task 5 预检（控制器）**：vite-host 消费者恰为计划 4 dev 文件；无其他 workspace 包依赖 @opencode/cli（改名封闭）；旧 fork commands.ts 改 fallback+description（归 Task 8）；**增补 Task 8**：acp/service.ts terminal-auth command 词随 rename（旧 fork 遗漏）；acp/agent.ts ACP name、basic-auth username、Effect service keys 保留（协议/内部标识）。Task 7 install 七条决策已预解除（is_v1 移除——非 inert 乃主动损坏；fallback/package_scope 移除；CPU 检查保留+品牌化；INSTALL_DIR 保持）。
