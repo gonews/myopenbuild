@@ -153,7 +153,7 @@ git commit -m "chore(brand): port brand infrastructure to v2.6.5 with re-derived
 
 **已核验兼容（可近乎原样重放）：** v2.6.5 `createLocalProviderPlugin({id,providerID,name,origin,stripPathSuffix?,discover,model})` → `make(origin?,interval?)` → `define` 签名未变；`ctx.integration.transform` + `editor.method.update` 仍在；测试 helper `PluginTestLayer`/`testEffect`/`eventually`/`Config.Test`/`Config.testLayer()`/`config.setEntries` 全部存在（参照 `packages/core/test/plugin/provider-vllm.test.ts`，与旧测试同构）。
 
-- [ ] **Step 1: 加 brand dep + 落盘 provider 源码**
+- [x] **Step 1: 加 brand dep + 落盘 provider 源码**
 
 `packages/core/package.json` dependencies 加 `"@myopenbuild/brand": "workspace:*"`。
 
@@ -166,7 +166,7 @@ git commit -m "chore(brand): port brand infrastructure to v2.6.5 with re-derived
 - `MyopenbuildPlugin = make(gatewayBaseURL)`（显式 origin，server/local-only 环境也保远程网关默认）。
 - `MyopenbuildKeyPlugin = define({id:"opencode.provider.myopenbuild.key", effect: Effect.fn(function*(ctx){ yield* ctx.integration.transform(editor => { editor.update(providerID, i => { i.name = "myopenbuild Console" }); editor.method.update({integrationID: providerID, method: {type:"key", label:"myopenbuild API key"}}) }) })})`。
 
-- [ ] **Step 2: 注册（顺序检查点）**
+- [x] **Step 2: 注册（顺序检查点）**
 
 `provider.ts`：import 按字母序插在 `modal.js`（L25）后、`neon.js`（L26）前：
 
@@ -185,7 +185,7 @@ array 插在 `ModalPlugin`（L60）后、`NeonPlugin`（L61）前，**factory �
 
 > 顺序承重：transform 按注册序应用，factory 在无 credential 连接时会移除 integration，key plugin 必须在其后重assert sign-in。`OpencodePlugin`（L64）保留不动（fork 新增 myopenbuild provider，不替换上游 opencode）；`internal.ts` 的 `guarded` set 无需改。
 
-- [ ] **Step 3: 落盘测试（TDD 断言）**
+- [x] **Step 3: 落盘测试（TDD 断言）**
 
 `provider-myopenbuild.test.ts` 照搬旧 fork（`git show main:packages/core/test/plugin/provider-myopenbuild.test.ts`），imports 与 vllm 测试同构。三用例断言：
 1. bearer discovery + key sign-in 保留：`registered.indexOf("opencode.provider.myopenbuild") < indexOf("...myopenbuild.key")`；`requests` 含 `{authorization:"Bearer secret", path:"/v1/models"}`；`providers.get(providerID)` = `{name:"myopenbuild Console", package:"@opencode/ai/providers/openai-compatible", settings:{baseURL:`${origin}/v1`, provider:"myopenbuild", apiKey:"secret"}, activation:"enabled"}`；model `capabilities:{tools:true,input:["text"],output:["text"]}`；integration `methods` 含 `{type:"key",label:"myopenbuild API key"}`。
@@ -194,7 +194,7 @@ array 插在 `ModalPlugin`（L60）后、`NeonPlugin`（L61）前，**factory �
 
 `addPlugin` 须同时跑 `make(origin,interval).effect(host)` 与 `MyopenbuildKeyPlugin.effect(host)`。
 
-- [ ] **Step 4: 验证**
+- [x] **Step 4: 验证**
 
 ```powershell
 # 从 packages/core
@@ -204,7 +204,7 @@ bun run script/provider-packages.ts --check   # lint 子门：新 provider 不�
 
 预期：三用例绿；provider-packages check 绿（myopenbuild 用既有 `@opencode/ai/providers/openai-compatible` package）。若 provider-packages.ts 枚举 provider ID 需登记，按其模式补 myopenbuild 条目。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```powershell
 git add packages/core/src/plugin/provider/myopenbuild.ts packages/core/src/plugin/provider.ts packages/core/package.json packages/core/test/plugin/provider-myopenbuild.test.ts bun.lock
@@ -695,3 +695,5 @@ git commit -m "docs(fork): rewrite registry for v2.6.5 baseline with intent disp
 ## 执行记录
 
 - **Task 1 ✅**（commit `64fd316470`，9 文件 +1223）：packages/brand + bun.ts + fuzz.test 与 main 字节一致；scope 重derive（FORK_SOURCE→ui|protocol|schema|cli|tui，I18N_FILE→+data；ui i18n 63 文件、data/app i18n 17）；check targets 仅留 cli dist；allowance #23 新增（musl 池 `"OpenCode account"`+可打印尾字节，整段覆盖、不过度放行，spec+quality 双审判定可接受）。门：bun install --registry npmjs 最小 lock +5；script/brand 目录 bun test 58 pass/0 fail/149 expects；brand check 13 files passed；--require-targets 反空洞验证过。spec review ✅、quality review Yes（无 Critical）。Important #1（usage.tsx 动态 plan 名反向过度替换）已记风险 #9 交 Task 6/8；Minor #2（prose 负例补 pin）由 implementer 跟进；Minor #3（Brand 陈旧注释）记风险 #10 交 Phase 2。环境教训（npmmirror registry、根 test guard）已入执行约定。
+- **Task 1 跟进 ✅**（commit `2c8cf7f8cb`）：prose 负例 `"\x00OpenCode account is required\x00"` 补 pin（仍泄漏），58 pass/150 expects。Minor #2 闭合。
+- **Task 2 ✅**（commit `04480a5f51`，5 文件 +244）：provider/myopenbuild.ts + 测试与 main blob 字节一致（6353272…/e33acea…）；注册 Modal→Myopenbuild(factory)→MyopenbuildKey→Neon，OpencodePlugin/internal.ts 不动；dep 字母序、lock +1。门：3 pass/0 fail/11 expects + provider-packages --check exit 0 + rerun-each 5 随机序 15 pass。spec ✅（18 项证据）、quality Yes（生产激活路径 traced：plugin.ts 顺序激活 + state.ts 注册序 transform + integration.ts ensure() 重建，factory-before-key 不变量真实成立）。**Task 10 registry residual 须记**：空串 apiKey 绕过 `=== undefined` gate（探测无 bearer 收 401，继承 fork 行为，无害）；blanket tools:true（设计 residual）。未来覆盖建议（非本阶段）：default origin make() 路径、/connect connection credential 路径。
