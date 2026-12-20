@@ -497,9 +497,9 @@ const signIns: ReadonlyArray<{
         const back = redirect()
         expect(server.state.registrations).toEqual([
           expect.objectContaining({
-            client_name: "opencode",
-            client_uri: "https://opencode.ai",
-            logo_uri: "https://opencode.ai/web-app-manifest-512x512.png",
+            client_name: "myopenbuild",
+            client_uri: "https://myopenbuild.com",
+            logo_uri: "https://myopenbuild.com/web-app-manifest-512x512.png",
             redirect_uris: [`http://127.0.0.1:${back.port}/callback`, `http://localhost:${back.port}/callback`],
           }),
         ])

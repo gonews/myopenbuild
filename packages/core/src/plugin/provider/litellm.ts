@@ -432,7 +432,7 @@ function signIn(http: HttpClient.HttpClient, app: App.Info, root: string | undef
     const redirect = `http://127.0.0.1:${port}/callback`
     const clientID = yield* post(http, app, contract.registration_endpoint, {
       json: {
-        client_name: "opencode",
+        client_name: "myopenbuild",
         redirect_uris: [redirect],
         grant_types: ["authorization_code", "refresh_token"],
         response_types: ["code"],
@@ -453,7 +453,7 @@ function signIn(http: HttpClient.HttpClient, app: App.Info, root: string | undef
         code_challenge_method: "S256",
         resource: contract.resource,
       }).toString()}`,
-      instructions: "Sign in to LiteLLM in your browser and approve OpenCode. This window will close automatically.",
+      instructions: "Sign in to LiteLLM in your browser and approve myopenbuild. This window will close automatically.",
       callback: Effect.gen(function* () {
         const received = yield* Deferred.await(callback)
         const respond = (error?: string) => OauthLoopback.answer(received.response, "LiteLLM", error)
