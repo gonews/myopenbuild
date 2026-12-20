@@ -28,7 +28,7 @@ opentui 0.9.13 → 0.9.18。
 | --- | --- | --- |
 | D1 | 产品路线 | **B：跟随上游迁移 Rune**。品牌/安装器/更新链/签名信任/sidecar 供给在新栈重建 |
 | D2 | 存量用户 | **干净断裂**。存量≈0（仅内部测试，npm/站点部署未完成）。Rune 版全新安装器发布，不做 Electron→Rune 自动更新桥；旧 Electron 线冻结归档 |
-| D3 | 签名与信任 | **先未签名、预留证书位**。信任策略可配置双模式（SHA-256 钉 / 发布者签名），两种模式均 fail-closed |
+| D3 | 签名与信任 | **先未签名、预留证书位**。信任策略可配置双模式：基础层为 fork 自有 Ed25519 manifest 签名（`SignatureMode::Required`，fail-closed）；OS 代码签名策略（Authenticode/公证）为可选层，有证书后启用 |
 | D4 | 首发范围 | **全量对齐**：① 网关提供商内置+首位 ② 全端品牌 ③ 自建更新源 ④ npm CLI 链 ⑤ 安装链 ⑥ Windows 安装器选目录 ⑦ 发版管线，全部在 Rune 栈重建后才首发 |
 | D5 | 平台范围 | **win x64/arm64 + linux 首发，mac 后补**（无 macOS 机器；feed 跳 mac 小节，runbook 先例） |
 | D6 | 执行机制 | **方案 2：干净重 fork**（registry 驱动意图重放 + `merge -s ours` 接历史）。否决原地 merge（冲突噪音易静默丢意图）与两段式（中间态无发布价值） |
@@ -119,12 +119,20 @@ feed.ts 重写 ──► /update/api/<channel>/desktop/myopenbuild   ← rune_up
               站点仓 public/ ──► 手工部署（同现行）
 ```
 
-- **早期必做功课**：从钉版 `anomalyco/rune` 的 `rune_update` 源码提取 manifest 精确
-  契约（targets/sha256/history 字段），feed.ts 按它重写。electron-updater
-  `latest*.yml` 兼容 feed **退役**（干净断裂）。
-- **信任双模式**（D3）：`features/updater` 信任策略可配置——未签名模式走 SHA-256 钉
-  （上游 Linux 已有此模式，扩展到 win/mac）；签名模式预留 fork 发布者/team 钉位。
-  两种模式都 fail-closed。
+- **契约已提取**（Phase 0 落盘 `docs/fork/rune-feed-contract.md`）：service base
+  `https://myopenbuild.com/update` 触发 unified API 协议；manifest URL
+  `/update/api/{latest|dev}/desktop/myopenbuild?current=<v>`（wire channel：stable→latest）；
+  manifest 字段 `channel/name/distribution/version/sequence/metadata.targets{url,size,sha256,signature,patches}`；
+  target key `windows-x64-zst` 优先、`windows-x64`（zip）回退；`sequence` 单调递增防回滚；
+  版本走 SemVer（`2.6.5-my.N` 为合法 prerelease 排序）。electron-updater `latest*.yml`
+  兼容 feed **退役**（干净断裂）。
+- **信任双模式**（D3，按 rune_update 源码细化）：信任锚是 **Ed25519 manifest 签名**
+  （`TrustPolicy.ed25519_public_keys` + `SignatureMode::Required`）——sha256 校验和始终验证，
+  但信任锚是签名而非裸钉。未签名模式：fork 自生成 Ed25519 密钥对（`rune-update-sign keygen`），
+  feed 用私钥签名、app 内嵌 fork 公钥，`WindowsPublisherPolicy`/`MacTeamPolicy` 置 Disabled；
+  签名模式：追加发布者/team 策略（证书位）。两种模式都 fail-closed。
+  签名工具：上游 `rune-update-sign` 二进制（keygen + 哈希产物 + 生成签名 manifest），
+  从钉版 rune crate 构建、由 release.ts 调用——script/mb 保持零依赖。
 - **sidecar 引擎供给**：**镜像上游已签名引擎到 OSS**（字节一致 → Anomaly 签名/钉
   照样验证通过），引擎 feed 由自建站点供给、URL 重写为 OSS 直链。理由：产品面向国内，
   CEF ~130MB 首开浏览器时从 opencode.ai 拉取体验不可接受；镜像同时满足"自建更新源"
@@ -228,6 +236,11 @@ feed.ts 重写 ──► /update/api/<channel>/desktop/myopenbuild   ← rune_up
   `apps/desktop/src/workspace/system/{dirs,install}.rs`。
 - 上游信任钉：Windows `Anomaly Innovations, Inc https://anoma.ly/`、
   macOS team `5NZ4Q7NXJ4`（引擎产物复用上游签名时保留）。
+- rune 钉版：`anomalyco/rune` rev `0e644dd1010392233fd88222abcb7eefeab5882f`；
+  feed/信任实现在 `crates/rune-update/`（`feed/anomaly.rs`、`feed/static_json.rs`、
+  `trust.rs`、`model.rs`、`ed25519.rs`）；签名工具 `rune-update-sign`
+  （`src/bin/rune_update_sign.rs`，keygen/manifest 两子命令，base64 种子）。
+  wasm-bindgen 钉版 0.2.129（Cargo.lock）。
 - 引擎：browser-engine（CEF ~127–142MB + wrapper ~1.8–4.4MB，18 targets）、
   office-engine（6 targets）；版本 `<cef>-<ENGINE_REVISION>`
   （`crates/browser-pane/src/installer.rs`）。
