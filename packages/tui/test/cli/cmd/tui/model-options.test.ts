@@ -37,15 +37,22 @@ describe("sortModelOptions", () => {
     expect(titles.slice(1)).toEqual(matches.map((item) => item.title).filter((title) => title !== "Claude Haiku Free"))
   })
 
-  test("orders OpenCode Go before Zen and other providers", () => {
+  test("orders myopenbuild and OpenCode Go before Zen and other providers", () => {
     const sorted = sortModelOptions([
       { providerID: "openai", providerName: "OpenAI", title: "GPT 5" },
       { providerID: "opencode", providerName: "OpenCode Zen", title: "Claude Sonnet 4" },
       { providerID: "anthropic", providerName: "Anthropic", title: "Claude Opus 4" },
       { providerID: "opencode-go", providerName: "OpenCode Go", title: "Kimi K3" },
+      { providerID: "myopenbuild", providerName: "myopenbuild Console", title: "GLM 5.3" },
     ])
 
-    expect(sorted.map((model) => model.title)).toEqual(["Kimi K3", "Claude Sonnet 4", "Claude Opus 4", "GPT 5"])
+    expect(sorted.map((model) => model.title)).toEqual([
+      "GLM 5.3",
+      "Kimi K3",
+      "Claude Sonnet 4",
+      "Claude Opus 4",
+      "GPT 5",
+    ])
   })
 
   test("keeps ungrouped results free-first regardless of OpenCode provider", () => {

@@ -15,12 +15,13 @@ export function request<A>(run: (signal: AbortSignal) => Promise<A>) {
   return Effect.tryPromise({ try: run, catch: (cause) => cause })
 }
 
+// myopenbuild first, then OpenCode Go; the rest keep the server's order.
+const integrationRank = (id: string) => (id === "myopenbuild" ? 0 : id === "opencode-go" ? 1 : 2)
+
 export const loadIntegrations = Effect.fn("cli.auth.integrations")(function* (client: OpenCodeClient) {
   yield* waitForPlugins(client, location.directory)
   return yield* request((signal) => client.integration.list({ location }, { signal })).pipe(
-    Effect.map((response) =>
-      response.data.toSorted((a, b) => Number(b.id === "opencode-go") - Number(a.id === "opencode-go")),
-    ),
+    Effect.map((response) => response.data.toSorted((a, b) => integrationRank(a.id) - integrationRank(b.id))),
   )
 })
 

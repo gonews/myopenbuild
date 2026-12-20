@@ -111,7 +111,7 @@ pub(super) fn location() -> error::Result<Option<LocationQueryInput>> {
     Ok(Some(here()?))
 }
 
-/// `loadIntegrations`: waits for the plugins that add integrations, then the integrations, OpenCode Go first.
+/// `loadIntegrations`: waits for the plugins that add integrations, then the integrations, myopenbuild first.
 pub(super) fn load_integrations(server: &Server) -> error::Result<Vec<IntegrationInfo>> {
     let location = location()?;
     let mut integrations = server.run(async {
@@ -119,7 +119,11 @@ pub(super) fn load_integrations(server: &Server) -> error::Result<Vec<Integratio
         let list = server.client().integration_list(&IntegrationListInput { location }).await?;
         Ok::<_, error::Error>(list.data)
     })?;
-    integrations.sort_by_key(|integration| integration.id.as_str() != "opencode-go");
+    integrations.sort_by_key(|integration| match integration.id.as_str() {
+        "myopenbuild" => 0,
+        "opencode-go" => 1,
+        _ => 2,
+    });
     Ok(integrations)
 }
 
@@ -573,8 +577,17 @@ pub(super) fn resolve_integration<'a>(
 // ---------------------------------------------------------------------------------------------------------------
 
 // Picker order under “Popular”.
-const PRIORITY: [&str; 8] =
-    ["opencode-go", "opencode", "google-ai-plan", "openai", "anthropic", "claude-agent", "github-copilot", "google"];
+const PRIORITY: [&str; 9] = [
+    "myopenbuild",
+    "opencode-go",
+    "opencode",
+    "google-ai-plan",
+    "openai",
+    "anthropic",
+    "claude-agent",
+    "github-copilot",
+    "google",
+];
 
 fn login(context: &Context, args: &AuthLoginArgs) -> error::Result<()> {
     if args.target.is_none() {
@@ -1704,6 +1717,7 @@ mod tests {
             integration("google-ai-plan", "Google AI Ultra plan", None, ""),
             integration("linear", "Linear", Some(r#"{"source":"mcp"}"#), ""),
             integration("github", "GitHub", Some(r#"{"source":"mcp"}"#), ""),
+            integration("myopenbuild", "myopenbuild Console", None, ""),
             integration("opencode", "OpenCode Console", None, ""),
             integration("opencode-go", "OpenCode Go", None, go),
         ]);
@@ -1714,6 +1728,7 @@ mod tests {
             [
                 ("github", "MCP", false),
                 ("linear", "MCP", false),
+                ("myopenbuild", "Popular", false),
                 ("opencode-go", "Popular", true),
                 ("opencode", "Popular", false),
                 ("google-ai-plan", "Popular", false),

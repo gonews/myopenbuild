@@ -77,7 +77,7 @@ describe.concurrent("auth command", () => {
     expect(requests.indexOf("/api/model/default")).toBeLessThan(requests.indexOf("/api/integration"))
   })
 
-  test("lists OpenCode Go before Zen and preserves the remaining integration order", async () => {
+  test("lists myopenbuild and OpenCode Go first and preserves the remaining integration order", async () => {
     using server = authServer((request, url) => {
       if (url.pathname === "/api/integration") {
         return Response.json(
@@ -85,6 +85,7 @@ describe.concurrent("auth command", () => {
             [
               { id: "opencode", name: "OpenCode Zen" },
               { id: "anthropic", name: "Anthropic" },
+              { id: "myopenbuild", name: "myopenbuild Console" },
               { id: "opencode-go", name: "OpenCode Go" },
             ].map((integration) => ({
               ...integration,
@@ -104,7 +105,7 @@ describe.concurrent("auth command", () => {
         .trim()
         .split("\n")
         .map((line) => line.split(/\s{2,}/)[0]),
-    ).toEqual(["OpenCode Go", "OpenCode Zen", "Anthropic"])
+    ).toEqual(["myopenbuild Console", "OpenCode Go", "OpenCode Zen", "Anthropic"])
   })
 
   test("runs command authentication without interactive input", async () => {

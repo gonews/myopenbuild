@@ -26,8 +26,17 @@ use crate::local::Local;
 use crate::prelude::*;
 
 /// `INTEGRATION_PRIORITY`: these come first, as "Popular".
-const PRIORITY: [&str; 8] =
-    ["opencode", "opencode-go", "google-ai-plan", "openai", "anthropic", "claude-agent", "github-copilot", "google"];
+const PRIORITY: [&str; 9] = [
+    "myopenbuild",
+    "opencode",
+    "opencode-go",
+    "google-ai-plan",
+    "openai",
+    "anthropic",
+    "claude-agent",
+    "github-copilot",
+    "google",
+];
 /// `LISTED_UNDER`: Claude Agent is its own integration and provider. Anthropic's row offers its sign-in and lists its
 /// account, since that is where people look for a Claude subscription.
 const LISTED_UNDER: [(&str, &str); 1] = [("claude-agent", "anthropic")];
@@ -1541,10 +1550,12 @@ mod tests {
                 integration("anthropic", "Anthropic", ""),
                 integration("google", "Google", ""),
                 integration("google-ai-plan", "Google AI Ultra plan", ""),
+                integration("myopenbuild", "myopenbuild Console", ""),
                 integration("opencode", "OpenCode Zen", ""),
                 integration("opencode-go", "OpenCode Go", go),
             ]),
             [
+                "myopenbuild",
                 "opencode",
                 "opencode-go",
                 "google-ai-plan",

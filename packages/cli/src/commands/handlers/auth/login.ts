@@ -19,6 +19,8 @@ import {
 } from "./shared"
 
 const integrationPriority = new Map([
+  // fork: myopenbuild pinned first without renumbering upstream entries
+  ["myopenbuild", -1],
   ["opencode-go", 0],
   ["opencode", 1],
   ["google-ai-plan", 2],

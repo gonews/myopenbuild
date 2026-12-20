@@ -73,6 +73,7 @@ struct Catalog {
 /// The provider order, copied from the desktop app's `popularProviders`
 /// (`packages/app/src/providers/catalog/order.ts`); other providers follow by name.
 const POPULAR_PROVIDERS: &[&str] = &[
+    "myopenbuild",
     "opencode-go",
     "opencode",
     "google-ai-plan",
