@@ -227,27 +227,27 @@ git commit -m "feat(core): replay myopenbuild gateway provider with key-gated di
 
 **意图：** myopenbuild 置顶。v2.6.5 上游数组仍 8  entry、opencode-go/opencode 领头 → 干净 re-pin。**桌面排序（`features/connect/view.rs` POPULAR / opencode-pickers）属 Phase 2，本阶段不动。**
 
-- [ ] **Step 1: 先改/补断言测试（TDD）**
+- [x] **Step 1: 先改/补断言测试（TDD）**
 
 各测试加 myopenbuild-first 断言（cli auth-login-choices/auth、tui integration-options/model-options、cli-rs auth.rs 单测 ~L1708-1747、integration/mod.rs 单测）。
 
-- [ ] **Step 2: cli 排序 pin**
+- [x] **Step 2: cli 排序 pin**
 
 `login.ts` `integrationPriority` Map prepend `["myopenbuild", -1]`（置顶不改其余编号）。
 `shared.ts` 新增 `integrationRank(id) = id==="myopenbuild"?0 : id==="opencode-go"?1 : 2`；`loadIntegrations` 改 `response.data.toSorted((a,b)=>integrationRank(a.id)-integrationRank(b.id))`（原仅 opencode-go）。`connectMethods` key-last 不变。
 
-- [ ] **Step 3: tui 排序 pin**
+- [x] **Step 3: tui 排序 pin**
 
 `dialog-integration.tsx` `INTEGRATION_PRIORITY` prepend `myopenbuild: -1`。
 `model-options.tsx` `sortModelOptions` 在 opencode-go 项前 prepend `Number(b.providerID==="myopenbuild")-Number(a.providerID==="myopenbuild")`。
 
-- [ ] **Step 4: cli-rs 排序 pin**
+- [x] **Step 4: cli-rs 排序 pin**
 
 `auth.rs`：`load_integrations` `sort_by_key` match `myopenbuild=>0, opencode-go=>1, _=>2`；`PRIORITY [&str;8]→[&str;9]` 头插 `"myopenbuild"`。
 `dialogs/integration/mod.rs`：`PRIORITY 8→9` 头插 `"myopenbuild"`。
 `dialogs/model.rs`：`POPULAR_PROVIDERS` prepend `"myopenbuild"`。
 
-- [ ] **Step 5: 验证**
+- [x] **Step 5: 验证**
 
 ```powershell
 # 从 packages/cli
@@ -261,7 +261,7 @@ cargo test -p opencode-tui -- integration model   # cargo 1.99 只收一个 posi
 
 > cli-rs 排序改动会影响 help/parity fixtures（Task 9 再生成）；本步只跑排序单测，fixture 字节比对留到 Task 9。
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```powershell
 git add packages/cli/src/commands/handlers/auth packages/cli/test packages/tui/src/component packages/tui/test packages/cli-rs/crates
@@ -569,6 +569,8 @@ git commit -m "feat(core): sweep residual display branding across surviving pack
 
 **原则：** 品牌改 TS CLI help/error 文本 + cli-rs 排序/品牌后，fixtures 须对**品牌化构建**再生成。v2.6.5 fixture 集远大于旧 4 help + 6 parity（新增 auth.*/service.*/pair/plugin.* 等）→ 再生成须覆盖全集。Rust 单独品牌化会在 `output.rs` 字节比对失败直到从品牌化 TS CLI 重录。
 
+> **Task 3 质量审查 Minor #1（折入本任务）**：Rust 侧 `auth.rs` `load_integrations` match 与 `model.rs` `POPULAR_PROVIDERS` 两处 pin 缺正向 myopenbuild-first 覆盖（现有 fixtures/tests 无 myopenbuild 行，仅回归保护）。再生成时给现有 tests/all 用例（如 `models.rs` `lists_every_provider_of_the_integration_just_connected`）经 `support::Fake` harness 加一条 myopenbuild provider/integration 行并断言其置顶。
+
 - [ ] **Step 1: 再生成 help/errors/commands fixtures**
 
 ```powershell
@@ -630,7 +632,7 @@ git commit -m "test(cli-rs): regenerate fixtures against branded cli"
 | ⑦/⑨ release pipeline | Phase 4/5 重建（rune_update 契约见 `docs/fork/rune-feed-contract.md`）|
 | cli-rs fixtures | 变换形态——对 fork 构建再生成 |
 
-更新功能白名单段、`BINARY_ALLOWANCES` 计数（若 Task 1 新增）、已知 residual（`"OC | "` 前缀、tar 名 `opencode-image.tar`、dev-mode 上游品牌、lowercase 命令词、lexer 已知盲点）。剔除陈旧行 `plugin/src/gui/vite.ts` 挂载（main HEAD 实际不存在）。merge-surface 会计按 `git diff v2.6.5...HEAD` 重算。
+更新功能白名单段、`BINARY_ALLOWANCES` 计数（Task 1 新增 #23，共 23）、已知 residual（`"OC | "` 前缀、tar 名 `opencode-image.tar`、dev-mode 上游品牌、lowercase 命令词、lexer 已知盲点、provider 空串 apiKey 绕过 `=== undefined` gate、blanket tools:true、**TS↔Rust model picker 既有 parity 分歧**——TS sortModelOptions pin 3 provider+name 排序，Rust model.rs 11 POPULAR_PROVIDERS 无 name tiebreak（google/openai 序不同）；myopenbuild 两侧一致置顶，upstream-owned 非 fork 回归；model.rs:73 doc comment 引已死 app catalog order.ts 亦 upstream-owned）。剔除陈旧行 `plugin/src/gui/vite.ts` 挂载（main HEAD 实际不存在）。merge-surface 会计按 `git diff v2.6.5...HEAD` 重算。
 
 - [ ] **Step 2: 出口判据逐项核验**
 
@@ -638,7 +640,7 @@ git commit -m "test(cli-rs): regenerate fixtures against branded cli"
 # 从仓库根
 bun run check                          # 判据 1：lint + typecheck 绿
 bun script/brand/check.ts              # 判据 2：品牌审计绿
-bun test script/brand/                 # 判据 2：shared + fuzz 绿
+# 判据 2：shared + fuzz 绿——从 script/brand 目录跑 bun test（根 guard 阻止显式路径）
 # 定向测试（判据 3）
 # packages/core: bun test test/plugin/provider-myopenbuild.test.ts test/mcp/oauth.test.ts
 # packages/cli: bun test --timeout 30000 test/updater-install.test.ts test/auth-login-choices.test.ts test/auth.test.ts
@@ -698,3 +700,4 @@ git commit -m "docs(fork): rewrite registry for v2.6.5 baseline with intent disp
 - **Task 1 ✅**（commit `64fd316470`，9 文件 +1223）：packages/brand + bun.ts + fuzz.test 与 main 字节一致；scope 重derive（FORK_SOURCE→ui|protocol|schema|cli|tui，I18N_FILE→+data；ui i18n 63 文件、data/app i18n 17）；check targets 仅留 cli dist；allowance #23 新增（musl 池 `"OpenCode account"`+可打印尾字节，整段覆盖、不过度放行，spec+quality 双审判定可接受）。门：bun install --registry npmjs 最小 lock +5；script/brand 目录 bun test 58 pass/0 fail/149 expects；brand check 13 files passed；--require-targets 反空洞验证过。spec review ✅、quality review Yes（无 Critical）。Important #1（usage.tsx 动态 plan 名反向过度替换）已记风险 #9 交 Task 6/8；Minor #2（prose 负例补 pin）由 implementer 跟进；Minor #3（Brand 陈旧注释）记风险 #10 交 Phase 2。环境教训（npmmirror registry、根 test guard）已入执行约定。
 - **Task 1 跟进 ✅**（commit `2c8cf7f8cb`）：prose 负例 `"\x00OpenCode account is required\x00"` 补 pin（仍泄漏），58 pass/150 expects。Minor #2 闭合。
 - **Task 2 ✅**（commit `04480a5f51`，5 文件 +244）：provider/myopenbuild.ts + 测试与 main blob 字节一致（6353272…/e33acea…）；注册 Modal→Myopenbuild(factory)→MyopenbuildKey→Neon，OpencodePlugin/internal.ts 不动；dep 字母序、lock +1。门：3 pass/0 fail/11 expects + provider-packages --check exit 0 + rerun-each 5 随机序 15 pass。spec ✅（18 项证据）、quality Yes（生产激活路径 traced：plugin.ts 顺序激活 + state.ts 注册序 transform + integration.ts ensure() 重建，factory-before-key 不变量真实成立）。**Task 10 registry residual 须记**：空串 apiKey 绕过 `=== undefined` gate（探测无 bearer 收 401，继承 fork 行为，无害）；blanket tools:true（设计 residual）。未来覆盖建议（非本阶段）：default origin make() 路径、/connect connection credential 路径。
+- **Task 3 ✅**（commit `45c1f494bf`，11 文件 +59/−15）：7 处排序 pin（cli login/shared、tui dialog-integration/model-options、cli-rs auth/integration/model）+ 6 测试面 TDD red→green（mid-input 放置须 pin 才过）。门：cli 14 pass（--timeout 30000）、tui 15 pass、cargo cli auth 11 pass、cargo tui lib 12 + tests/all 76 pass/3 ignored（perf by design）、cargo fmt --check 绿。spec ✅、quality Yes（TS↔Rust 全序 parity 成立、stable sort 一致、fallback 语义保持、`// fork:` marker 可 grep）。适配：help rebrand hunk 留 Task 5；cargo 1.99 单 positional filter → `-- integration model`；PRIORITY 竖排（rustfmt max_width=120）。Minor #1（Rust load_integrations/POPULAR_PROVIDERS 缺正向覆盖）折入 Task 9；上游既有 model picker parity 分歧 + model.rs 陈旧 doc comment 记 Task 10 registry（upstream-owned）。环境教训：cli 测试须 --timeout 30000（既有 subprocess 测试本机临界 5s），已入执行约定并更新全部 cli 门命令。
