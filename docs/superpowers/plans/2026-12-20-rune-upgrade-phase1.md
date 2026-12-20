@@ -255,7 +255,7 @@ bun test test/auth-login-choices.test.ts test/auth.test.ts
 bun test test/cli/cmd/tui/integration-options.test.ts test/cli/cmd/tui/model-options.test.ts
 # 从 packages/cli-rs（cargo PATH 前置 ~/.cargo/bin）
 cargo test -p opencode-cli auth   # 排序单测
-cargo test -p opencode-tui integration model
+cargo test -p opencode-tui -- integration model   # cargo 1.99 只收一个 positional TESTNAME；-- 后多 filter 由 libtest OR 匹配
 ```
 
 > cli-rs 排序改动会影响 help/parity fixtures（Task 9 再生成）；本步只跑排序单测，fixture 字节比对留到 Task 9。
