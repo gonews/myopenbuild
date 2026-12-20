@@ -1,0 +1,615 @@
+/**
+ * myopenbuild brand replacement: only display-name tokens inside string literals, never
+ * identifiers, URLs, or the kept upstream integration names (OpenCode Go/Zen/Console/Free).
+ *
+ * Two functional values are exempted so behavior never changes:
+ * - `Anomaly.OpenCode` (CLI updater.ts) is the winget package id.
+ * - `OpenCode Browser Proxy` is a proxy auth realm whose value is set by packages/plugin-browser,
+ *   which stays outside the transform scope; rebranding only the comparison side would break
+ *   the match.
+ */
+// A bare "OpenCode" outside string values is a brand leak: the product display name, kept
+// upstream integration names (OpenCode Go/Zen/Console/Free and the Browser Proxy realm), and
+// the winget id prefix excluded. Exported so check.ts, the binary audit, and the functional
+// value registry share one definition.
+export const LEAK_PATTERN = /\b(?<!Anomaly\.)OpenCode\b(?!\s+(?:Go|Zen|Console|Free|Browser Proxy)\b)/
+
+const REPLACEMENTS: ReadonlyArray<{ readonly pattern: RegExp; readonly to: string }> = [
+  { pattern: new RegExp(LEAK_PATTERN.source, "g"), to: "myopenbuild" },
+]
+
+// Registered functional values that are not display text: protocol tokens and wire values
+// owned by packages outside the transform scope. check.ts exempts exact literal-body matches;
+// the raw-text forms below (BINARY_ALLOWANCES) cover them inside compiled binaries.
+export const FUNCTIONAL_LITERALS: ReadonlySet<string> = new Set([
+  "Anomaly.OpenCode", // winget package id
+  "OpenCode Browser Proxy", // proxy auth realm set by out-of-scope plugin-browser
+  "X-OpenCode-Capabilities", // client protocol header
+  "OpenCode.make", // client Effect module tag
+  "OpenCode.create", // sdk Effect module tag
+  "@opencode/sdk/OpenCode", // sdk module path
+])
+
+// Registered functional and upstream contexts allowed to carry a bare OpenCode inside
+// compiled CLI binaries. Raw binary text cannot separate identifiers, comments, and minified
+// values, so each entry is anchored to the exact context it registers and must cover the
+// whole leak span (binaryBrandLeaks checks coverage, not just proximity): anything else that
+// matches LEAK_PATTERN fails the audit. The identifier entries cover the client SDK's
+// `OpenCode` module export — the alias, the export/destructure key, the export-name table,
+// and the JSC error template its minified destructuring can throw; the remaining entries are
+// core's functional wire values and the opencode.ai Console/Web Search provider strings,
+// which stay upstream like the provider file they come from.
+export const BINARY_ALLOWANCES: ReadonlyArray<RegExp> = [
+  // functional
+  /X-OpenCode-Capabilities/g, // client protocol header
+  /OpenCode\.make/g, // client Effect module tag
+  /OpenCode\.create/g, // sdk Effect module tag
+  /X-BILLING-INVOKE-ORIGIN":\s*"OpenCode"/g, // attribution origin header value
+  /"dynamic_agent_client",[\w$]+="OpenCode"/g, // chatgpt agent_name_hint value
+  /OpenCode mobile notifications v2/g, // push watcher crypto context
+  /OpenCode-User\/1\.0/g, // webfetch user agent
+  /ClientError[\s\S]{0,16}OpenCode[\s\S]{0,16}isConflictError/g, // export-name table
+  /as OpenCode[,}]/g, // export alias: `toH as OpenCode`
+  /\{OpenCode:/g, // identifier key: `{OpenCode:p}` / `{OpenCode:()=>toH}`
+  /Cannot destructure property 'OpenCode'/g, // JSC destructure error template
+  // upstream opencode.ai Console/Web Search provider (core provider/opencode.ts)
+  /label:\s*"OpenCode account"/g,
+  /name:\s*"OpenCode Web Search"/g,
+  /\.name\s*=\s*"OpenCode"/g, // integration.name = "OpenCode"
+  /name:\s*"OpenCode",\s*baseURL:\s*"https:\/\/opencode\.ai/g, // inference provider entry
+  /failed to load OpenCode provider config/g,
+  /Invalid OpenCode server URL: /g,
+  /OpenCode organization not found: /g,
+  /OpenCode web search request timed out/g,
+  /OpenCode web search returned provider /g,
+  // the same two display values stored in the binary's string constant pool, delimited by
+  // non-printable metadata bytes (the minified-code forms are the entries above)
+  /[^ -~]OpenCode account[^ -~]/g,
+  /[^ -~]OpenCode Web Search[^ -~]/g,
+  // the pool entry after the label can start with a printable length byte: entries are
+  // [u32 length | 0x80000000][u32 hash][bytes], so a following 32–126 byte string puts its
+  // length's low byte in [ -~] right after the label (observed in the linux-musl binaries:
+  // `OpenCode account` + 0x38 0x00 0x00 0x80). The trailing \x00\x00\x80 is the rest of that
+  // length field with the pool flag bit, so extended words like "OpenCode accounts" still fail.
+  /[^ -~]OpenCode account[ -~]\x00\x00\x80/g,
+]
+
+// Vite appends `?query` to module ids in dev; Bun hands the plain path to onLoad.
+const SUFFIX = "(?:[?#].*)?"
+
+// Translated UI data is keyed by directory: `i18n/` modules inside the scoped packages.
+// `packages/data/app/src/i18n` is an intentional member — the data app ships translated docs
+// routes even though the rest of its tree stays out of scope — so `data` joins the FORK_SOURCE
+// package set here. The guard means a future `i18n/` directory under an out-of-scope tree
+// (core, server, client, sdk, or the site under services/) can never silently enter scope.
+// Every module inside an i18n/ directory matches the directory rule, not just catalogs; a
+// file merely NAMED desktop-native.ts(x) outside an i18n/ directory matches nothing.
+const I18N_FILE = new RegExp(
+  `[\\\\/]packages[\\\\/](?:ui|protocol|schema|cli|tui|data)[\\\\/](?:.*[\\\\/])?i18n[\\\\/]`,
+  "i",
+)
+
+// Workspace trees whose display strings ship in built artifacts: the surviving TS packages
+// of v2.6.5. The Electron-era `app`/`gui-plugins`/`session-ui` trees are gone, and `desktop`
+// is now a Rust workspace whose branding is a separate phase, so none of them is scoped here.
+// Every package here was surveyed for functional OpenCode literals; only the winget id above
+// was found. Deliberately NOT scoped: `core` (never, per the fork's rule), `client`/`sdk`
+// (protocol tokens: X-OpenCode-Capabilities, OpenCode.make/create, @opencode/sdk/OpenCode),
+// and `plugin-browser` (server-side; also owns the Browser Proxy realm). JSON is included for
+// the ui theme files (oc-2.json's display `name`); vite serves JSON modules as JS.
+const FORK_SOURCE = new RegExp(
+  `[\\\\/]packages[\\\\/](?:ui|protocol|schema|cli|tui)[\\\\/]src[\\\\/].*\\.(?:tsx?|json)${SUFFIX}$`,
+  "i",
+)
+
+// The repository-root `install` script is deliberately upstream (its opencode.ai endpoints and
+// app ids stay untouched), but a build that embeds it through a `?raw` import ships its display
+// tokens inside a single string literal: Vite's core asset plugin turns that import into a
+// string before user normal-phase plugins run, so the transform rebrands its display tokens
+// (the "OpenCode Installer" banner) while URLs and lowercase identifiers pass through. No
+// v2.6.5 build embeds it today (the Electron desktop's desktop-cli.ts did); the rule stays so
+// a future raw embed is branded. The lookahead rejects paths inside the repo's other trees, so
+// only the root script — the one extensionless file of that name — matches; a future
+// `packages/*/install` or `services/*/install` can never be swept in accidentally.
+const RAW_INSTALL_FILE = new RegExp(
+  `^(?![^?#]*[\\\\/](?:packages|services|script|node_modules|\\.bun-cache)[\\\\/]).*[\\\\/]install${SUFFIX}$`,
+  "i",
+)
+
+export function brandFiles(path: string): boolean {
+  return I18N_FILE.test(path) || FORK_SOURCE.test(path) || RAW_INSTALL_FILE.test(path)
+}
+
+function replaceBrand(body: string): string {
+  return REPLACEMENTS.reduce((text, { pattern, to }) => replaceDecoded(text, pattern, to), body)
+}
+
+/**
+ * Plain-text variant for generated documents that are not source code (the API skill
+ * markdown rendered from the OpenAPI document): the same display-name replacements over
+ * the whole text. URLs and lowercase identifiers (`opencode.ai`, `opencode.json`) are
+ * case-sensitive non-matches, and the kept upstream integration names are excluded by
+ * the same pattern.
+ */
+export function transformBrandText(text: string): string {
+  return replaceBrand(text)
+}
+
+/**
+ * Bare leak spans in raw compiled-binary text, for the artifact audit. `raw` is the latin1
+ * decoding of the binary: its strings are ASCII, so LEAK_PATTERN applies to raw text, but
+ * identifiers and minified values are inseparable there — every registered context in
+ * BINARY_ALLOWANCES is anchored and must cover the whole leak span. Returns each surviving
+ * leak with printable context for reporting.
+ */
+export function binaryBrandLeaks(raw: string): string[] {
+  const leak = new RegExp(LEAK_PATTERN.source, "g")
+  const leaks: string[] = []
+  let match: RegExpExecArray | null
+  while ((match = leak.exec(raw)) !== null) {
+    const start = match.index
+    const end = start + match[0].length
+    if (coveredByAllowance(raw, start, end)) continue
+    const context = raw.slice(Math.max(0, start - 60), end + 60).replace(/[^\x20-\x7e]/g, ".")
+    leaks.push(`...${context}...`)
+    if (match[0].length === 0) leak.lastIndex++
+  }
+  return leaks
+}
+
+/** Whether a registered allowance's matched span contains the leak span [start, end). */
+function coveredByAllowance(raw: string, start: number, end: number): boolean {
+  const lo = Math.max(0, start - 160)
+  const hi = Math.min(raw.length, end + 160)
+  const window = raw.slice(lo, hi)
+  for (const pattern of BINARY_ALLOWANCES) {
+    pattern.lastIndex = 0
+    let match: RegExpExecArray | null
+    while ((match = pattern.exec(window)) !== null) {
+      const matchStart = lo + match.index
+      if (matchStart <= start && end <= matchStart + match[0].length) return true
+      if (match[0].length === 0) pattern.lastIndex++
+    }
+  }
+  return false
+}
+
+/**
+ * Word boundaries must be evaluated on decoded text: `\u2068OpenCode` decodes to a non-word
+ * character before the name while the raw hex digits read as word characters, and `\n` before
+ * the name behaves the same way. The body is decoded with a raw-offset map, matches are found
+ * on the decoded text, and the replacements are spliced back into the raw escape-preserving
+ * source so no escape is re-encoded or disturbed.
+ */
+function replaceDecoded(body: string, pattern: RegExp, to: string): string {
+  let decoded = ""
+  const rawStarts: number[] = []
+  const rawEnds: number[] = []
+  let raw = 0
+  while (raw < body.length) {
+    const escape = body[raw] === "\\" && raw + 1 < body.length ? decodeEscape(body, raw) : undefined
+    const value = escape ? escape.value : body[raw]!
+    const length = escape ? escape.length : 1
+    for (let k = 0; k < value.length; k++) {
+      rawStarts[decoded.length + k] = raw
+      rawEnds[decoded.length + k] = raw + length
+    }
+    decoded += value
+    raw += length
+  }
+
+  pattern.lastIndex = 0
+  const spans: Array<[number, number]> = []
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(decoded)) !== null) {
+    spans.push([match.index, match.index + match[0].length])
+    if (match[0].length === 0) pattern.lastIndex++
+  }
+  if (spans.length === 0) return body
+
+  let out = ""
+  let rawPos = 0
+  for (const [start, end] of spans) {
+    out += body.slice(rawPos, rawStarts[start]!) + to
+    rawPos = rawEnds[end - 1]!
+  }
+  return out + body.slice(rawPos)
+}
+
+/** The decoded value and raw length of the escape sequence starting at `raw`. */
+function decodeEscape(body: string, raw: number): { value: string; length: number } {
+  const c = body[raw + 1]!
+  if (c === "u" && body[raw + 2] === "{") {
+    const close = body.indexOf("}", raw + 3)
+    const hex = close === -1 ? "" : body.slice(raw + 3, close)
+    if (/^[0-9a-fA-F]+$/.test(hex)) {
+      const code = Number.parseInt(hex, 16)
+      return { value: String.fromCodePoint(code), length: close + 1 - raw }
+    }
+  }
+  if (c === "u" && /^[0-9a-fA-F]{4}$/.test(body.slice(raw + 2, raw + 6))) {
+    return { value: String.fromCharCode(Number.parseInt(body.slice(raw + 2, raw + 6), 16)), length: 6 }
+  }
+  if (c === "x" && /^[0-9a-fA-F]{2}$/.test(body.slice(raw + 2, raw + 4))) {
+    return { value: String.fromCharCode(Number.parseInt(body.slice(raw + 2, raw + 4), 16)), length: 4 }
+  }
+  if (c === "\n") return { value: "", length: 2 } // line continuation
+  const simple: Record<string, string> = { n: "\n", t: "\t", r: "\r", b: "\b", f: "\f", v: "\v", "0": "\0" }
+  if (c in simple) return { value: simple[c]!, length: 2 }
+  return { value: c, length: 2 }
+}
+
+// A `/` starts a regex literal unless the previous significant token can end an expression:
+// after an identifier, a number, or a closing quote/paren/bracket it is division. Keywords
+// like `return` and operators leave a regex legal. Comments are transparent.
+const REGEX_KEYWORDS = new Set([
+  "return",
+  "typeof",
+  "instanceof",
+  "in",
+  "of",
+  "new",
+  "delete",
+  "void",
+  "throw",
+  "case",
+  "do",
+  "else",
+  "yield",
+  "await",
+])
+const IDENTIFIER = /[A-Za-z0-9_$]/
+const REGEX_AFTER = new Set(["(", "[", "{", ";", ",", ":", "=", "!", "&", "|", "?", "+", "-", "*", "%", "^", "~", "<", ">"])
+
+/**
+ * Replace only inside string literals so identifiers, comments, and regex literals never
+ * change. Inside interpolated templates only the static text segments are rebranded:
+ * `${...}` expressions are code and pass through verbatim. The replacement text contains no
+ * quote, backtick, `${`, or backslash, so a rebranded segment can never corrupt a literal's
+ * structure.
+ */
+export function transformBrandSource(code: string): string {
+  const parts: string[] = []
+  let start = 0 // start of the not-yet-emitted verbatim run
+  let i = 0
+  let prevChar = "" // last significant (non-space, non-comment) character consumed
+  let prevWord = "" // identifier ending at prevChar, "" when it is not part of one
+
+  const keep = (end: number) => {
+    if (end > start) parts.push(code.slice(start, end))
+  }
+  // Flush the verbatim run before the literal, emit its replacement, and skip past it.
+  const emit = (end: number, replaced: string) => {
+    keep(i)
+    parts.push(replaced)
+    start = end
+    i = end
+  }
+
+  while (i < code.length) {
+    const c = code[i]
+
+    if (c === "/" && code[i + 1] === "/") {
+      i = code.indexOf("\n", i + 2)
+      if (i === -1) i = code.length
+      continue
+    }
+    if (c === "/" && code[i + 1] === "*") {
+      const close = code.indexOf("*/", i + 2)
+      i = close === -1 ? code.length : close + 2
+      continue
+    }
+
+    if (c === '"' || c === "'") {
+      const end = scanQuoted(code, i, c)
+      // An unterminated "string" (the scan hit a raw newline or EOF) is not a string literal:
+      // in raw TSX an apostrophe in JSX text (`you'll`) starts one. Leave the character
+      // verbatim — rebranding and closing it would corrupt the source.
+      if (code[end - 1] !== c) {
+        prevChar = c
+        prevWord = ""
+        i++
+        continue
+      }
+      const body = code.slice(i + 1, end - 1)
+      const replaced = replaceBrand(body)
+      if (replaced !== body) emit(end, c + replaced + c)
+      else i = end
+      prevChar = c
+      prevWord = ""
+      continue
+    }
+
+    if (c === "`") {
+      const end = scanTemplate(code, i)
+      const body = code.slice(i + 1, end - 1)
+      const replaced = replaceTemplateSegments(code, i, end)
+      if (replaced !== body) emit(end, "`" + replaced + "`")
+      else i = end
+      prevChar = "`"
+      prevWord = ""
+      continue
+    }
+
+    if (c === "/" && regexAllowed(prevChar, prevWord)) {
+      i = scanRegex(code, i)
+      prevChar = code[i - 1] ?? ""
+      prevWord = ""
+      continue
+    }
+
+    if (!/\s/.test(c)) {
+      prevChar = c
+      prevWord = IDENTIFIER.test(c) ? prevWord + c : ""
+    }
+    i++
+  }
+
+  keep(code.length)
+  return parts.length === 0 ? code : parts.join("")
+}
+
+function regexAllowed(prevChar: string, prevWord: string): boolean {
+  if (prevChar === "") return true
+  if (prevWord && REGEX_KEYWORDS.has(prevWord)) return true
+  return REGEX_AFTER.has(prevChar)
+}
+
+/** End index (exclusive) of the literal opened by `quote` at `start`, honoring escapes. */
+function scanQuoted(code: string, start: number, quote: string): number {
+  for (let i = start + 1; i < code.length; i++) {
+    if (code[i] === "\\") i++
+    else if (code[i] === quote) return i + 1
+    // A raw newline means the literal is unterminated (invalid syntax); stop rather than
+    // swallowing the rest of the file.
+    else if (code[i] === "\n") return i
+  }
+  return code.length
+}
+
+/**
+ * End index (exclusive) of the template literal opened at `start`. Interpolations are walked
+ * with brace depth so nested templates and strings inside them cannot end the scan early.
+ */
+function scanTemplate(code: string, start: number): number {
+  for (let i = start + 1; i < code.length; i++) {
+    const c = code[i]
+    if (c === "\\") i++
+    else if (c === "`") return i + 1
+    else if (c === "$" && code[i + 1] === "{") i = scanInterpolationEnd(code, i + 1) - 1
+  }
+  return code.length
+}
+
+/**
+ * Index just past the `}` that closes the interpolation whose `{` sits at `open` (depth 1).
+ * Nested braces, strings, templates, comments, and regex literals inside the expression cannot
+ * end it early — a regex body may contain quotes and braces (`` `'${s.replace(/'/g, `'"'"'`)}'` ``),
+ * so an unrecognized `/` would cascade into phantom strings and corrupt the output. A regex
+ * containing an unbalanced `}` can still end the scan early — a known, graceful miss: the scan
+ * merely splits the expression there, and segment replacement (inert text) never corrupts the
+ * result.
+ */
+function scanInterpolationEnd(code: string, open: number): number {
+  let depth = 1
+  let prevChar = "" // last significant character inside the expression; "" at expression start
+  let prevWord = "" // identifier ending at prevChar, "" when it is not part of one
+  for (let i = open + 1; i < code.length; i++) {
+    const c = code[i]
+    if (c === "\\") i++
+    else if (c === "{") {
+      depth++
+      prevChar = c
+      prevWord = ""
+    } else if (c === "}") {
+      depth--
+      if (depth === 0) return i + 1
+      prevChar = c
+      prevWord = ""
+    } else if (c === '"' || c === "'") {
+      i = scanQuoted(code, i, c) - 1
+      prevChar = c
+      prevWord = ""
+    } else if (c === "`") {
+      i = scanTemplate(code, i) - 1
+      prevChar = "`"
+      prevWord = ""
+    } else if (c === "/" && code[i + 1] === "/") {
+      const newline = code.indexOf("\n", i + 2)
+      i = (newline === -1 ? code.length : newline) - 1
+    } else if (c === "/" && code[i + 1] === "*") {
+      const close = code.indexOf("*/", i + 2)
+      i = (close === -1 ? code.length : close + 2) - 1
+    } else if (c === "/" && regexAllowed(prevChar, prevWord)) {
+      i = scanRegex(code, i) - 1
+      prevChar = code[i] ?? ""
+      prevWord = ""
+    } else if (!/\s/.test(c)) {
+      prevChar = c
+      prevWord = IDENTIFIER.test(c) ? prevWord + c : ""
+    }
+  }
+  return code.length
+}
+
+/**
+ * Rebrand the static text segments of the template literal spanning (start, end): each
+ * segment is the text between the opening backtick (or a closing `}`) and the next `${` or
+ * the closing backtick. `${...}` expressions — including nested templates inside them — pass
+ * through verbatim. The replacement text contains no backtick, `${`, or backslash, so a
+ * rebranded segment cannot change the template's structure.
+ */
+function replaceTemplateSegments(code: string, start: number, end: number): string {
+  const parts: string[] = []
+  let segStart = start + 1
+  let i = start + 1
+  while (i < end - 1) {
+    const c = code[i]
+    if (c === "\\") {
+      i += 2
+      continue
+    }
+    if (c === "$" && code[i + 1] === "{") {
+      parts.push(replaceBrand(code.slice(segStart, i)))
+      const exprEnd = scanInterpolationEnd(code, i + 1)
+      parts.push(code.slice(i, exprEnd))
+      i = segStart = exprEnd
+      continue
+    }
+    i++
+  }
+  parts.push(replaceBrand(code.slice(segStart, end - 1)))
+  return parts.join("")
+}
+
+/** End index (exclusive) of the regex literal starting at `start`, honoring classes/escapes. */
+function scanRegex(code: string, start: number): number {
+  let inClass = false
+  for (let i = start + 1; i < code.length; i++) {
+    const c = code[i]
+    if (c === "\\") i++
+    else if (c === "\n") return i // regexes cannot span lines
+    else if (inClass) {
+      if (c === "]") inClass = false
+    } else if (c === "[") inClass = true
+    else if (c === "/") {
+      i++
+      while (i < code.length && /[a-z]/i.test(code[i]!)) i++
+      return i
+    }
+  }
+  return code.length
+}
+
+/**
+ * String-literal bodies for artifact audits: quoted strings, template static text, and
+ * strings inside template interpolations. Minified bundles keep literal contents intact, so
+ * a leak scan over these bodies sees exactly the text that can reach users, without tripping
+ * on identifiers or comments the way a raw-text regex does.
+ */
+export function literalBodies(code: string): string[] {
+  const bodies: string[] = []
+
+  // Walk a `${...}` interpolation's balanced braces, collecting nested strings and templates.
+  // Regex literals (whose bodies can contain quotes) and comments are skipped so they cannot
+  // derail the brace depth or yield garbage bodies.
+  const scanInterpolation = (start: number): number => {
+    let depth = 1
+    let prevChar = "" // last significant character inside the expression; "" at expression start
+    let prevWord = ""
+    let j = start
+    while (j < code.length) {
+      const c = code[j]
+      if (c === "\\") j++
+      else if (c === "{") {
+        depth++
+        prevChar = c
+        prevWord = ""
+      } else if (c === "}") {
+        depth--
+        if (depth === 0) return j + 1
+        prevChar = c
+        prevWord = ""
+      } else if (c === '"' || c === "'") {
+        const end = scanQuoted(code, j, c)
+        // Only a properly terminated literal contributes a body (apostrophes in JSX-derived
+        // text cannot appear here, but unterminated input must not yield a garbage body).
+        if (code[end - 1] === c) {
+          bodies.push(code.slice(j + 1, end - 1))
+          j = end - 1
+          prevChar = c
+          prevWord = ""
+        }
+      } else if (c === "`") {
+        j = scanTemplateBodies(j) - 1
+        prevChar = "`"
+        prevWord = ""
+      } else if (c === "/" && code[j + 1] === "/") {
+        const newline = code.indexOf("\n", j + 2)
+        j = (newline === -1 ? code.length : newline) - 1
+      } else if (c === "/" && code[j + 1] === "*") {
+        const close = code.indexOf("*/", j + 2)
+        j = (close === -1 ? code.length : close + 2) - 1
+      } else if (c === "/" && regexAllowed(prevChar, prevWord)) {
+        j = scanRegex(code, j) - 1
+        prevChar = code[j] ?? ""
+        prevWord = ""
+      } else if (!/\s/.test(c)) {
+        prevChar = c
+        prevWord = IDENTIFIER.test(c) ? prevWord + c : ""
+      }
+      j++
+    }
+    return j
+  }
+
+  const scanTemplateBodies = (start: number): number => {
+    let segment = ""
+    let j = start + 1
+    while (j < code.length) {
+      const c = code[j]
+      if (c === "\\") {
+        segment += code.slice(j, j + 2)
+        j += 2
+        continue
+      }
+      if (c === "`") {
+        if (segment) bodies.push(segment)
+        return j + 1
+      }
+      if (c === "$" && code[j + 1] === "{") {
+        if (segment) bodies.push(segment)
+        segment = ""
+        j = scanInterpolation(j + 2)
+        continue
+      }
+      segment += c
+      j++
+    }
+    if (segment) bodies.push(segment)
+    return j
+  }
+
+  let i = 0
+  let prevChar = ""
+  let prevWord = ""
+  while (i < code.length) {
+    const c = code[i]
+    if (c === "/" && code[i + 1] === "/") {
+      i = code.indexOf("\n", i + 2)
+      if (i === -1) i = code.length
+      continue
+    }
+    if (c === "/" && code[i + 1] === "*") {
+      const close = code.indexOf("*/", i + 2)
+      i = close === -1 ? code.length : close + 2
+      continue
+    }
+    if (c === '"' || c === "'") {
+      const end = scanQuoted(code, i, c)
+      bodies.push(code.slice(i + 1, end - 1))
+      i = end
+      prevChar = c
+      prevWord = ""
+      continue
+    }
+    if (c === "`") {
+      i = scanTemplateBodies(i)
+      prevChar = "`"
+      prevWord = ""
+      continue
+    }
+    if (c === "/" && regexAllowed(prevChar, prevWord)) {
+      i = scanRegex(code, i)
+      prevChar = code[i - 1] ?? ""
+      prevWord = ""
+      continue
+    }
+    if (!/\s/.test(c)) {
+      prevChar = c
+      prevWord = IDENTIFIER.test(c) ? prevWord + c : ""
+    }
+    i++
+  }
+  return bodies
+}

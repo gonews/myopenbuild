@@ -1,0 +1,201 @@
+import { describe, expect, test } from "bun:test"
+import { binaryBrandLeaks, brandFiles, literalBodies, transformBrandSource, transformBrandText } from "./shared"
+
+describe("transformBrandSource", () => {
+  test("replaces the product name inside string literals only", () => {
+    expect(transformBrandSource(`const a = "OpenCode is great"; const OpenCode = 1; // OpenCode note`))
+      .toBe(`const a = "myopenbuild is great"; const OpenCode = 1; // OpenCode note`)
+  })
+  test("keeps upstream integration display names", () => {
+    expect(transformBrandSource(`"Connect OpenCode Go" + "OpenCode Zen" + "OpenCode Console" + "OpenCode Free"`))
+      .toBe(`"Connect OpenCode Go" + "OpenCode Zen" + "OpenCode Console" + "OpenCode Free"`)
+  })
+  test("keeps URLs and lowercase identifiers", () => {
+    expect(transformBrandSource(`"see https://opencode.ai/docs" + "opencode-go" + 'opencode'`))
+      .toBe(`"see https://opencode.ai/docs" + "opencode-go" + 'opencode'`)
+  })
+  test("rebrands static segments of interpolated templates, leaving expressions verbatim", () => {
+    expect(transformBrandSource("`OpenCode ${id}`")).toBe("`myopenbuild ${id}`")
+    expect(transformBrandSource("`OpenCode ${id} v${v} by OpenCode`")).toBe("`myopenbuild ${id} v${v} by myopenbuild`")
+    expect(transformBrandSource("`a ${x} uses OpenCode here`")).toBe("`a ${x} uses myopenbuild here`")
+  })
+  test("keeps upstream names inside template static segments", () => {
+    expect(transformBrandSource("`a ${x} OpenCode Go`")).toBe("`a ${x} OpenCode Go`")
+  })
+  test("leaves string literals inside template expressions verbatim", () => {
+    expect(transformBrandSource("`x ${label(\"OpenCode\")} y`")).toBe("`x ${label(\"OpenCode\")} y`")
+  })
+  test("an escaped interpolation marker stays static text", () => {
+    expect(transformBrandSource("`a \\${notinterp} OpenCode`")).toBe("`a \\${notinterp} myopenbuild`")
+  })
+  test("replaces inside plain template literals without interpolation", () => {
+    expect(transformBrandSource("`OpenCode is great`")).toBe("`myopenbuild is great`")
+  })
+  test("keeps regex literals containing quotes from derailing the scan", () => {
+    expect(transformBrandSource(`const re = /["']/g; const s = "Use OpenCode"`))
+      .toBe(`const re = /["']/g; const s = "Use myopenbuild"`)
+  })
+  test("a quoted regex with a nested template in one interpolation stays intact (wsl shellEscape)", () => {
+    expect(transformBrandSource("const f = (v: string) => `'${v.replace(/'/g, `'\"'\"'`)}'`; const s = 'OpenCode'"))
+      .toBe("const f = (v: string) => `'${v.replace(/'/g, `'\"'\"'`)}'`; const s = 'myopenbuild'")
+  })
+  test("literalBodies survives a quoted regex with a nested template in an interpolation", () => {
+    expect(literalBodies("const f = (v: string) => `'${v.replace(/'/g, `'\"'\"'`)}'`"))
+      .toEqual(["'", `'\"'\"'`, "'"])
+  })
+  test("treats a slash after an identifier as division, not a regex", () => {
+    expect(transformBrandSource(`const x = width / 2; const s = "OpenCode"`))
+      .toBe(`const x = width / 2; const s = "myopenbuild"`)
+  })
+  test("handles escaped quotes inside literals", () => {
+    expect(transformBrandSource(String.raw`const s = "OpenCode \" quoted"; const t = 'OpenCode'`))
+      .toBe(String.raw`const s = "myopenbuild \" quoted"; const t = 'myopenbuild'`)
+  })
+  test("apostrophes in comments do not open strings", () => {
+    expect(transformBrandSource(`// don't panic\nconst s = "OpenCode is great"`))
+      .toBe(`// don't panic\nconst s = "myopenbuild is great"`)
+  })
+  test("leaves nested templates inside expressions verbatim", () => {
+    expect(transformBrandSource("`a ${`OpenCode ${x}`} b`")).toBe("`a ${`OpenCode ${x}`} b`")
+  })
+  test("regex after a keyword is not division", () => {
+    expect(transformBrandSource(`return /["']+/g.test(s); const s = "OpenCode"`))
+      .toBe(`return /["']+/g.test(s); const s = "myopenbuild"`)
+  })
+  test("word boundaries see through escape sequences", () => {
+    expect(transformBrandSource(String.raw`"\u2068OpenCode\u2069 is great" + "say \nOpenCode now"`))
+      .toBe(String.raw`"\u2068myopenbuild\u2069 is great" + "say \nmyopenbuild now"`)
+  })
+  test("keeps the winget package id and the proxy auth realm", () => {
+    expect(transformBrandSource(`winget --id Anomaly.OpenCode; realm = "OpenCode Browser Proxy"`))
+      .toBe(`winget --id Anomaly.OpenCode; realm = "OpenCode Browser Proxy"`)
+  })
+  test("an apostrophe in JSX text never opens a string", () => {
+    const raw = `An update is available. After installing, you'll be prompted to restart OpenCode.\n`
+    expect(transformBrandSource(raw)).toBe(raw)
+  })
+  test("rebrands display strings around the exempted values", () => {
+    expect(transformBrandSource(`"The OpenCode installer" + "OpenCode is already up to date"`))
+      .toBe(`"The myopenbuild installer" + "myopenbuild is already up to date"`)
+  })
+})
+
+describe("literalBodies", () => {
+  test("collects quoted strings, template text, and strings inside interpolations", () => {
+    expect(literalBodies(`a = "OpenCode"; b = \`x \${"y"} · OpenCode\`; c = 'z'`))
+      .toEqual(["OpenCode", "x ", "y", " · OpenCode", "z"])
+  })
+  test("skips identifiers, comments, and regex literals", () => {
+    expect(literalBodies(`const OpenCode = 1; // "OpenCode" note; const re = /["']OpenCode/`)).toEqual([])
+  })
+})
+
+describe("binaryBrandLeaks", () => {
+  test("registered functional and upstream contexts carry no leak", () => {
+    const raw = [
+      "\x00\x01ClientError\x02toH as OpenCode,gj as isConflictError\x03",
+      'a.set("X-OpenCode-Capabilities","experimental-media-uri")',
+      '"X-BILLING-INVOKE-ORIGIN":"OpenCode"},userWins:["X-BILLING-INVOKE-ORIGIN"]',
+      'var ZL="dynamic_agent_client",e8="OpenCode",Us="https://auth.openai.com"',
+      'var dl="OpenCode mobile notifications v2"',
+      'fb="Mozilla/5.0; compatible; OpenCode-User/1.0; +https://opencode.ai"',
+      "Cannot destructure property 'OpenCode' from null or undefined value",
+      'winget --id Anomaly.OpenCode --exact',
+      'let{OpenCode:p}=await import("chunk.js")',
+      "U(toH,{OpenCode:()=>toH,make:()=>of})",
+      'label:"OpenCode account",form:[{key:"server"}]',
+      "ve=(xe,Ze)=>({id:xe,name:\"OpenCode Web Search\",execute:1})",
+      'xe.update("opencode",(Ze)=>{Ze.name="OpenCode"})',
+      'Lq=No({id:"opencode",name:"OpenCode",baseURL:"https://opencode.ai/inference/openai/v1"})',
+      '"failed to load OpenCode provider config"',
+      "Error(`Invalid OpenCode server URL: ${x}`)",
+      "Error(`OpenCode organization not found: ${x}`)",
+      'Error("OpenCode web search request timed out")',
+      "Error(`OpenCode web search returned provider ${x}`)",
+      '"OpenCode Console connection changed"',
+      "\x00OpenCode account8\x00\x00\x80",
+    ].join("\n")
+    expect(binaryBrandLeaks(raw)).toEqual([])
+  })
+  test("a new bare occurrence is reported, even beside registered contexts", () => {
+    expect(binaryBrandLeaks('name:"OpenCode Web Search"; s="Welcome to OpenCode!"')).toEqual([
+      '...name:"OpenCode Web Search"; s="Welcome to OpenCode!"...',
+    ])
+    expect(binaryBrandLeaks("title\x00OpenCode\x00done")).toEqual(["...title.OpenCode.done..."])
+    expect(binaryBrandLeaks("\x00OpenCode accounts\x00")).toEqual(["....OpenCode accounts...."])
+  })
+})
+
+describe("transformBrandText", () => {
+  test("rebrands display names in plain document text", () => {
+    expect(transformBrandText("# OpenCode HTTP API\n\nOpaque to OpenCode. Child sessions inherit.")).toBe(
+      "# myopenbuild HTTP API\n\nOpaque to myopenbuild. Child sessions inherit.",
+    )
+  })
+  test("keeps upstream names, URLs, and lowercase or uppercase identifiers", () => {
+    const text =
+      "Use OpenCode Go, see https://opencode.ai/docs, edit `opencode.json`, set OPENCODE_CLI_CONFIG_CONTENT, run `opencode mcp add`."
+    expect(transformBrandText(text)).toBe(text)
+  })
+})
+
+describe("brandFiles", () => {
+  test("matches i18n modules and the surviving fork client/ui sources", () => {
+    expect(brandFiles("D:/x/packages/ui/src/i18n/en.ts")).toBe(true)
+    expect(brandFiles("D:/x/packages/data/app/src/i18n/en.ts")).toBe(true)
+    expect(brandFiles("D:/x/packages/tui/src/component/dialog-update.tsx")).toBe(true)
+    expect(brandFiles("D:/x/packages/cli/src/commands/commands.ts")).toBe(true)
+    expect(brandFiles("D:/x/packages/ui/src/theme/context.tsx")).toBe(true)
+    expect(brandFiles("D:/x/packages/protocol/src/groups/session.ts")).toBe(true)
+    expect(brandFiles("D:/x/packages/schema/src/config/flag.ts")).toBe(true)
+    expect(brandFiles("D:/x/packages/ui/src/theme/themes/oc-2.json")).toBe(true)
+    expect(brandFiles("D:/repo/install?raw")).toBe(true)
+    expect(brandFiles("D:\\repo\\install")).toBe(true)
+  })
+  test("matches windows separators and vite query suffixes", () => {
+    expect(brandFiles("D:\\x\\packages\\ui\\src\\i18n\\en.ts")).toBe(true)
+    expect(brandFiles("D:\\x\\packages\\tui\\src\\component\\dialog-update.tsx")).toBe(true)
+    expect(brandFiles("D:/x/packages/tui/src/component/dialog-update.tsx?t=123")).toBe(true)
+    expect(brandFiles("D:/x/packages/data/app/src/i18n/en.ts?raw")).toBe(true)
+  })
+  test("never matches core, the unscoped packages, or unrelated files", () => {
+    expect(brandFiles("D:/x/packages/core/src/plugin/provider/opencode.ts")).toBe(false)
+    expect(brandFiles("D:/x/packages/client/src/promise/media.ts")).toBe(false)
+    expect(brandFiles("D:/x/packages/sdk/src/internal/effect.ts")).toBe(false)
+    expect(brandFiles("D:/x/packages/plugin-browser/src/proxy.ts")).toBe(false)
+    expect(brandFiles("D:/x/packages/plugin/src/runtime.ts")).toBe(false)
+    expect(brandFiles("D:/x/packages/ui/public/oc-theme-preload.js")).toBe(false)
+    expect(brandFiles("D:/x/packages/ui/manifest.json")).toBe(false)
+    expect(brandFiles("D:/x/install.sh")).toBe(false)
+    expect(brandFiles("D:/x/packages/cli/script/install.ts")).toBe(false)
+  })
+  test("the retired Electron-era trees and the Rune desktop stay out of scope", () => {
+    expect(brandFiles("D:/x/packages/app/src/runtime/i18n/en.ts")).toBe(false)
+    expect(brandFiles("D:/x/packages/app/src/servers/connect/screen.tsx")).toBe(false)
+    expect(brandFiles("D:/x/packages/gui-plugins/src/browser/network.ts")).toBe(false)
+    expect(brandFiles("D:/x/packages/gui-plugins/src/updater/i18n/en.ts")).toBe(false)
+    expect(brandFiles("D:/x/packages/session-ui/src/tools/context-group-label.ts")).toBe(false)
+    expect(brandFiles("D:/x/packages/desktop/src/main/storage/migration.ts")).toBe(false)
+    expect(brandFiles("D:/x/packages/desktop/crates/opencode-i18n/sync.ts")).toBe(false)
+  })
+  test("an i18n directory never enters scope from an out-of-scope tree", () => {
+    expect(brandFiles("D:/x/packages/core/src/whatever/i18n/en.ts")).toBe(false)
+    expect(brandFiles("D:/x/packages/server/src/i18n/en.ts")).toBe(false)
+    expect(brandFiles("D:/x/packages/client/src/i18n/en.ts")).toBe(false)
+    expect(brandFiles("D:/x/packages/sdk/src/i18n/en.ts")).toBe(false)
+    expect(brandFiles("D:/x/services/site/src/i18n/en.ts")).toBe(false)
+    expect(brandFiles("D:/x/services/site/src/docs/i18n/en.ts")).toBe(false)
+  })
+  test("the i18n directory rule matches any module inside it; the name alone matches nothing", () => {
+    expect(brandFiles("D:/x/packages/core/src/x/desktop-native.ts")).toBe(false)
+    expect(brandFiles("D:/x/packages/core/src/x/desktop-native.tsx")).toBe(false)
+    expect(brandFiles("D:/x/packages/plugin/src/desktop-native.ts")).toBe(false)
+    expect(brandFiles("D:/x/desktop-native.ts")).toBe(false)
+    expect(brandFiles("D:/x/packages/ui/src/i18n/desktop-native.ts")).toBe(true)
+  })
+  test("only the repository-root install script matches the raw-asset scope", () => {
+    expect(brandFiles("D:/x/packages/foo/install")).toBe(false)
+    expect(brandFiles("D:/x/services/site/install")).toBe(false)
+    expect(brandFiles("D:/x/script/install")).toBe(false)
+  })
+})
