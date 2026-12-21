@@ -10,6 +10,7 @@ import { testRender } from "@opentui/solid"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
+import { fileURLToPath } from "node:url"
 import type { JSX } from "solid-js"
 import { DialogAgent } from "../../../tui/src/component/dialog-agent"
 import { DialogGoUpsell } from "../../../tui/src/component/dialog-go-upsell"
@@ -148,7 +149,7 @@ export const preferences = {
   variant: {},
 }
 
-const out = (name: string) => new URL(`../fixtures/E.16/${name}`, import.meta.url).pathname
+const out = (name: string) => fileURLToPath(new URL(`../fixtures/E.16/${name}`, import.meta.url))
 await Bun.write(out("server.json"), JSON.stringify({ routes: server, preferences }, null, 2) + "\n")
 
 type Setup = Awaited<ReturnType<typeof testRender>>

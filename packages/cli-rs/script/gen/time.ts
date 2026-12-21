@@ -13,6 +13,8 @@
 // - `days n`: the UTC year, month, day and weekday of `n * 86_400_000`.
 // - `wall y m d h:mm=ms...`: `new Date(y, m - 1, d, h, mm).getTime()` for each time of one date, as stats takes
 //   local midnights.
+import { fileURLToPath } from "node:url"
+
 const zones = ["UTC", "America/New_York", "Australia/Lord_Howe", "Asia/Kathmandu", "America/Havana"]
 
 if (process.argv[2] === "--zone") {
@@ -20,7 +22,7 @@ if (process.argv[2] === "--zone") {
   process.exit(0)
 }
 
-const file = new URL("../../crates/util/fixtures/time.tsv", import.meta.url).pathname
+const file = fileURLToPath(new URL("../../crates/util/fixtures/time.tsv", import.meta.url))
 const sections = zones.map((zone) => {
   const proc = Bun.spawnSync(["bun", "run", import.meta.path, "--zone", zone], {
     env: { ...process.env, TZ: zone },

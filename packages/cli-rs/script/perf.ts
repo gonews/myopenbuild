@@ -16,8 +16,9 @@
 // including the malloc peak of the scenarios that sample it (OpenTUI's native memory with Rust's). Wall and CPU time,
 // and the bytes still held at the end (`kept`, `malloc kept`), are printed for information only.
 import os from "node:os"
+import { fileURLToPath } from "node:url"
 
-const root = new URL("..", import.meta.url).pathname
+const root = fileURLToPath(new URL("..", import.meta.url))
 const args = process.argv.slice(2)
 
 type Record = {

@@ -3,6 +3,7 @@
 // scripted server. Each case records the requests the client sent, what `prepare` saw, and the result or error.
 // Writes parity/fixtures/F.8/session-target.json; crates/store/tests/all/target_oracle.rs serves the same routes to the
 // Rust port and compares.
+import { fileURLToPath } from "node:url"
 import { OpenCode } from "@opencode/client/promise"
 import { records } from "../lib/records"
 import {
@@ -350,7 +351,7 @@ const modelResults = models.map((value) => {
   }
 })
 
-const file = new URL("../fixtures/F.8/session-target.json", import.meta.url).pathname
+const file = fileURLToPath(new URL("../fixtures/F.8/session-target.json", import.meta.url))
 await Bun.write(
   file,
   records({ targets: targetResults, worktrees: worktreeResults, models: modelResults }, [
