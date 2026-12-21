@@ -23,7 +23,7 @@ pub use saved::{catalog as saved_catalog, gutters as saved_gutters, list as save
 #[cfg(windows)]
 pub use boot::warm_gpu_if_asked;
 
-/// Base address of the PE image this code is linked into (the exe, or `opencode-desktop.dll` in
+/// Base address of the PE image this code is linked into (the exe, or `myopenbuild-desktop.dll` in
 /// packaged thin-launcher builds).
 #[cfg(target_os = "windows")]
 #[allow(unsafe_code)]

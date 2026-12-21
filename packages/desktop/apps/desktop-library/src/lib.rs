@@ -1,4 +1,4 @@
-//! OpenCode (Rune) as a library, for a packaged Windows build: `opencode-desktop.exe` there is
+//! myopenbuild as a library, for a packaged Windows build: `myopenbuild-desktop.exe` there is
 //! the thin exe of `apps/desktop-thin`, which loads this library from beside itself and calls
 //! [`opencode_desktop_run`]. Why, with the numbers: `apps/desktop-thin/src/main.rs`.
 //!
@@ -10,7 +10,7 @@
 /// Counts each thread's allocations for the frame diagnostics and the benchmarks, over the
 /// Windows system heap (`SegmentHeap` via `<heapType>SegmentHeap</heapType>` in
 /// `apps/desktop/assets/windows/app.manifest`, merged in #2685 and embedded by
-/// `apps/desktop-thin/build.rs` into the host `opencode-desktop.exe` that loads this DLL, so the
+/// `apps/desktop-thin/build.rs` into the host `myopenbuild-desktop.exe` that loads this DLL, so the
 /// process heap is `SegmentHeap`, `sig=0xddeeddee` — matching `apps/desktop/src/main.rs`).
 ///
 /// Escape hatch: re-add `mimalloc` in `apps/desktop-library/Cargo.toml` (and `apps/desktop/Cargo.toml`)

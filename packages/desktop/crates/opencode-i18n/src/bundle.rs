@@ -48,7 +48,7 @@ fn find_i18n_dir() -> Option<PathBuf> {
             return Some(bundle_dir);
         }
         // Holds for `target/[<triple>/]<profile>/i18n` (`dev-fast`, `cargo run`), thin exe +
-        // `opencode-desktop.dll`, one-file exe, portable zips, and Linux installs: `current_exe()`
+        // `myopenbuild-desktop.dll`, one-file exe, portable zips, and Linux installs: `current_exe()`
         // returns the host executable's path beside `i18n/`.
         let beside = exe_dir.join("i18n");
         if beside.is_dir() {

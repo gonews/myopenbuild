@@ -49,7 +49,7 @@ fn main() -> io::Result<()> {
     // Windows, macOS, and Linux, keep English embedded in the binary and ship every other language
     // as `<id>.txt` and `<id>.spans` (`src/bundle.rs`): on macOS XProtect reads every byte of a
     // new exe before launch, on Windows it trims ~8 MiB of unused `.rdata` from
-    // `opencode-desktop.dll`, and in `dev-fast` it strips ~8 MiB of static locale `.rodata` from
+    // `myopenbuild-desktop.dll`, and in `dev-fast` it strips ~8 MiB of static locale `.rodata` from
     // every relink without enabling `apps/desktop`'s macOS font-bundle `cfg(bundle_assets)`. The
     // files go beside the binary (`target/[<triple>/]<profile>/i18n`), where both the packaging
     // scripts and local `cargo run` launches pick them up.

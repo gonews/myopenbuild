@@ -49,14 +49,14 @@ pub fn warm_gpu_if_asked() {
     std::process::exit(code);
 }
 
-/// `opencode-desktop --version`: the version and the release channel it was built for.
+/// `myopenbuild-desktop --version`: the version and the release channel it was built for.
 /// On Linux, when `RUNE_STAGE_WARM=1` or `OPENCODE_STAGE_WARM=1` is also set by background
 /// update staging, `rune::handoff::stage_warm_linux_on_version_if_asked` prints and flushes the
 /// banner and warms fontconfig and headless GPU caches under a hard 3 s `_exit(0)` watchdog.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn print_version_if_asked() {
     if std::env::args().nth(1).as_deref() == Some("--version") {
-        let banner = format!("opencode-rune {} ({})", crate::updater::build_version(), crate::updater::build_channel());
+        let banner = format!("{} {} ({})", opencode_brand::VERSION_BANNER_PREFIX, crate::updater::build_version(), crate::updater::build_channel());
         #[cfg(target_os = "linux")]
         rune::handoff::stage_warm_linux_on_version_if_asked(&banner);
         // A reader that went away (a GUI-subsystem exe captured by a shell that stopped waiting) is
