@@ -255,6 +255,18 @@ cli.rs L411–415 hardcoded upstream share slugs become dead candidates after T5
 cleanup → LINUX_PACKAGE_NAME*); service.rs L203 comment + `opencode-rune:` log prefixes
 (mod.rs L709/cli.rs L369) sweep with T8.
 
+#### T4 updater identity constants — `1045d44720`
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `features/updater/src/config.rs` | DEFAULT_SERVICE_URL/TEAM_BUNDLE_ID/HELPER_PREFIX/GUI_EXE_NAMES (4 items incl dev cargo name `opencode-desktop`)/NIX tag/user_agent/app_slug/build_feed app name from brand or fork values | **Trust pins NOT touched** (MAC_SIGNING_TEAM/TrustPolicy/is_unified_service = Phase 3); upstream identity churn: re-derive from Brand, keep trust pins until Phase 3 |
+| `features/updater/src/config_os.rs` | linux package/wm_class/url_scheme from brand; stage+banner prefix myopenbuild; X-MyOpenBuild-Managed/Prefix (upstream rune-update reads via cfg — config-driven, both sides covered); legacy_stage_slug MyOpenBuild; legacy_desktop_prefix_keys stays empty (clean break: never claim old OpenCode .desktop files) | Upstream xdg/env marker churn: keep cfg-driven fork markers; forbidden_data_dirs/sentinels/env KEEP |
+| `features/updater/src/{windows,lib}.rs` | POLICY_KEY SOFTWARE\Policies\myopenbuild; DEFAULT_BUILD display names from brand | EXPECTED_PUBLISHER untouched (Phase 3) |
+| `apps/desktop-thin/src/main.rs` | HELPER_PREFIXES lockstep with HELPER_PREFIX (rune-update-helper- kept) | LIBRARY rename = T5; keep prefixes lockstep with config.rs |
+
+Perf harness lockstep for T5: `perf/helpers/run-update-restart.ts` L229 receipt app + L238
+simulated helper name, `perf/helpers/variant.ts` L255 helper-prefix filter (reviewer-assigned).
+
 ## Functional whitelist (KEEP — never sweep)
 
 Deliberately not rebranded; renaming would break behavior or upstream merges:
@@ -505,9 +517,11 @@ fileURLToPath infra adaptation — not added logic.
   HOMEPAGE, `myopenbuild://` scheme, appId `cn.myopenbuild.desktop*`, display names)~~ **done T2
   `cb0acd1ca8`+`4550c112fc`** (clean break: migration machinery removed, coexistence guards kept);
   staged binary rename `opencode-desktop.exe/dll` → `myopenbuild-desktop.*` pending T5.
-- Updater identity: `features/updater/src/config.rs` (feed URL, TEAM_BUNDLE_ID,
-  `GUI_EXE_NAMES`, trust policy) — T4; CLI naming coupling portion **closed T3 `749f35962d`**
-  (EXCLUDED_SIBLING_BINARIES first entry + extra_warm_binaries + config_os version file).
+- ~~Updater identity: `features/updater/src/config.rs` (feed URL, TEAM_BUNDLE_ID,
+  `GUI_EXE_NAMES`, trust policy)~~ **identity done T4 `1045d44720`** (service URL/bundle ids/
+  GUI_EXE_NAMES four items/helper prefix/linux names/X- headers/POLICY_KEY/display names/thin
+  prefixes); **trust pins (MAC_SIGNING_TEAM/EXPECTED_PUBLISHER/ACCEPTED_PUBLISHERS/TrustPolicy)
+  + is_unified_service/feed rewrite stay Phase 3**. CLI coupling closed T3.
 - Desktop ordering: `opencode-pickers` crate / `features/connect` `POPULAR` (②'s desktop port).
 - Icons: `icons.ts` Rune exe-resource/web-asset surfaces from the same master
   (`packages/desktop/icons/app-icon.png`, kept on `main`).

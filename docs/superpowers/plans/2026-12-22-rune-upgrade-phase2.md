@@ -474,10 +474,10 @@ bundled CLI 不可见、静默回落系统 opencode。本任务原子闭合。
 **目标**：设计 L86；P2.4/P2.5/P2.6。**不动信任策略/feed 协议重写**。
 
 **Steps:**
-- [ ] config.rs：DEFAULT_SERVICE_URL/TEAM_BUNDLE_ID/GUI_EXE_NAMES/HELPER_PREFIX/NIX tag/user_agent/app_slug/build_feed（加 brand 依赖；TrustPolicy 与 is_unified_service 不动）
-- [ ] config_os.rs：linux_package_name/wm_class/url_scheme/banner 前缀/X- 头写读双方/legacy_stage_slug
-- [ ] windows.rs POLICY_KEY + lib.rs 显示名 + desktop-thin HELPER_PREFIXES 锁步
-- [ ] 验证（构建 + 定向 grep 信任钉 KEEP 对照 + X- 头落点全查）与提交 + 控制器记账
+- [x] config.rs：DEFAULT_SERVICE_URL/TEAM_BUNDLE_ID/GUI_EXE_NAMES/HELPER_PREFIX/NIX tag/user_agent/app_slug/build_feed（加 brand 依赖；TrustPolicy 与 is_unified_service 不动）
+- [x] config_os.rs：linux_package_name/wm_class/url_scheme/banner 前缀/X- 头写读双方/legacy_stage_slug
+- [x] windows.rs POLICY_KEY + lib.rs 显示名 + desktop-thin HELPER_PREFIXES 锁步
+- [x] 验证（构建 + 定向 grep 信任钉 KEEP 对照 + X- 头落点全查）与提交 + 控制器记账
 
 ### 落点（现值已预核）
 
@@ -565,6 +565,9 @@ bundled CLI 不可见、静默回落系统 opencode。本任务原子闭合。
 - `strobe.json` L12–14 / `perf/helpers/variant.ts` L34/L236–237 / `perf/pre-release.ts`
   L28/L929–936/L981–985：**逐个区分** cargo 输出名（KEEP）vs staged/产物名（改）；
   产物 stem 引用改 `myopenbuild-…`；注释 L6 同步。
+  **T4 review 追加锁步项**：`perf/helpers/run-update-restart.ts` L229 receipt `app:"OpenCode Dev"`
+  → brand 显示名、L238 模拟 helper 名 `opencode-update-helper-{pid}.exe` → `myopenbuild-update-helper-`
+  前缀；`perf/helpers/variant.ts` L255 helper 前缀过滤同步（与 HELPER_PREFIXES 锁步）。
 - `.github/workflows/build-installers.yml`（fork-added Phase 0 工作流，可编辑）：
   L146–160 Linux 产物名 `opencode-desktop-linux-*` → `myopenbuild-desktop-linux-*`；
   其余 workflow 引用 staged 名处同步（上游 `.github/workflows/*` 惰性树**不动**，registry L245–248）。
@@ -1178,3 +1181,24 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
 - **residual 归属更正**：desktop-thin LIBRARY=T5、HELPER_PREFIXES=T4（implementer 误标 T2 遗留）；
   package-linux/build-app/validate-app 脚本 opencode-cli 引用 = T5 计划内。
 - **registry**：fetch-cli destName ↔ Rust 命名耦合 transient 标记闭合；T3 surgical 子节已登记。
+
+### Task 4 — APPROVE（spec review A1–D16 全 PASS，无修复项）
+
+- **Commit**：`1045d44720` feat(desktop): rebrand updater identity constants（5 文件 +44/−42）。
+- **验证（双份）**：cargo build -p opencode-desktop / -p opencode-desktop-thin exit 0（updater/thin 零警告）；
+  brand check **347→338**（config.rs −2、config_os −3、lib.rs −3、windows.rs −1；updater 四文件泄漏 0，
+  组内唯一残留 = desktop-thin L290 MessageBox "OpenCode" 留 T8）；bun test 76 pass；
+  信任钉 diff 零改动证明（MAC_SIGNING_TEAM/EXPECTED_PUBLISHER/ACCEPTED_PUBLISHERS/TrustPolicy/
+  is_unified_service/LEGACY_ENV_PREFIX）；opencode.ai 仅剩 dual-protocol doc + is_unified_service。
+- **X- 头读点闭环（reviewer 钉版核实）**：rune-update linux/xdg.rs 写读全经 cfg.managed_desktop_marker/
+  desktop_prefix_key（+legacy_* 表），linux/env.rs 经 RUNE_UPDATE_* env 传 supervisor——改 config_os
+  两处字符串即覆盖写读双方；上游无硬编码 X-OpenCode-Managed/Prefix 读点（仅 doc 示例）。
+- **legacy_desktop_prefix_keys 空值正确**：干净断裂下加旧 X-OpenCode-Prefix 迁移键反而会让 updater
+  认领/覆写旧 OpenCode .desktop 文件；空值 + fork wm_class 使旧文件被视为 unmanaged 拒绝覆写（期望行为）。
+- **5 条偏离全接受**：注释随手术更新；build_feed 单行手动换行（超 100 列，未整文件 rustfmt）；
+  legacy 迁移键未加；transient 横幅不一致保留（T5 闭合）。
+- **T5 跟进项（reviewer 归属裁定）**：perf/helpers/run-update-restart.ts L229 receipt app:"OpenCode Dev"
+  （T2 起即失配）+ L238 模拟 helper 名 opencode-update-helper-{pid}.exe（T4 后不再被 HELPER_PREFIXES
+  识别，但 harness 硬链接使 refresh 为 same_file no-op，apply 热路径不受阻）+ variant.ts L255
+  helper 前缀过滤——**T5 落点清单显式纳入**（同 harness 族锁步）。
+- **registry**：T4 surgical 子节已登记；Phase 3 pending 信任钉/feed 重写留待明确。
