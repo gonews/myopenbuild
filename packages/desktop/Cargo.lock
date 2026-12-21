@@ -1694,6 +1694,7 @@ dependencies = [
  "browser-policy",
  "harness-log",
  "net-trust",
+ "opencode-brand",
  "opencode-i18n",
  "opencode-kernel",
  "opencode-platform",

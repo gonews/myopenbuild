@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Downloads the official myopenbuild-cli-<os>-<cpu> binary and writes myopenbuild-cli[.exe] plus
-// myopenbuild-cli.version into --dest. The staged names are the CLI bundling contract; the desktop
-// Rust side (sidecar spawn, GUI_EXE_NAMES, EXCLUDED_SIBLING_BINARIES) aligns with them in Phase 2.
+// myopenbuild-cli.version into --dest. The staged names are the CLI bundling contract, closed
+// against the desktop Rust side: sidecar/cli.rs resolves and stages these exact names, and the
+// updater excludes and pre-warms them (EXCLUDED_SIBLING_BINARIES, extra_warm_binaries).
 //
 // Usage:
 //   node scripts/fetch-cli.mjs --target <target> --dest <dir> [--channel <ch>] [--version <ver>] [--wait-seconds <sec>]

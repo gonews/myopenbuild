@@ -91,12 +91,22 @@ export const BINARY_ALLOWANCES: ReadonlyArray<RegExp> = [
 export const RUST_FILE_ALLOWANCES: ReadonlyArray<{ file: RegExp; literal: string }> = [
   // Upstream coexistence reads: browser-pane imports the official profile's keychain item;
   // browser-engine keeps the official CEF keychain service name; the engine installers stage
-  // the official bundle names; the sidecar keeps the official Desktop fallback path segment.
+  // the official bundle names; the sidecar keeps the official Desktop app/install directory names.
   { file: /browser-pane[\\/]src[\\/]/, literal: "OpenCode Safe Storage" }, // official Electron/CEF keychain item
   { file: /browser-engine[\\/]src[\\/]/, literal: "OpenCode Browser Safe Storage" }, // official CEF keychain service
   { file: /(browser-pane|office)[\\/]src[\\/]/, literal: "OpenCode Browser Engine.app" }, // official engine bundle name
   { file: /(browser-pane|office)[\\/]src[\\/]/, literal: "OpenCode Office Engine.app" }, // official engine bundle name
-  { file: /sidecar[\\/]cli\.rs$/, literal: "OpenCode" }, // official Desktop fallback path segment (refine once the sweep verifies the real literal)
+  // Verified against find_official_app_cli in sidecar/cli.rs: the official Desktop bundle names
+  // (macOS), Programs install directories (Windows), and /opt install directories (Linux).
+  { file: /sidecar[\\/]cli\.rs$/, literal: "OpenCode.app" }, // official macOS app bundle
+  { file: /sidecar[\\/]cli\.rs$/, literal: "OpenCode Beta.app" }, // official macOS app bundle
+  { file: /sidecar[\\/]cli\.rs$/, literal: "OpenCode Dev.app" }, // official macOS app bundle
+  { file: /sidecar[\\/]cli\.rs$/, literal: "OpenCode" }, // official Windows Programs install directory
+  { file: /sidecar[\\/]cli\.rs$/, literal: "OpenCode Beta" }, // official Windows Programs install directory
+  { file: /sidecar[\\/]cli\.rs$/, literal: "OpenCode Dev" }, // official Windows Programs install directory
+  { file: /sidecar[\\/]cli\.rs$/, literal: "/opt/OpenCode" }, // official Linux install directory
+  { file: /sidecar[\\/]cli\.rs$/, literal: "/opt/OpenCode Beta" }, // official Linux install directory
+  { file: /sidecar[\\/]cli\.rs$/, literal: "/opt/OpenCode Dev" }, // official Linux install directory
   { file: /net-trust[\\/]src[\\/]sidecar[\\/]mod\.rs$/, literal: "OpenCode" }, // SIDECAR_USER_AGENT upstream compatibility
   { file: /browser[\\/]github_pr\.rs$/, literal: "OpenCode" }, // same upstream user agent
   { file: /connect[\\/]src[\\/]unpaid\.rs$/, literal: "OpenCode" }, // kept integration display name (registry allowlist)

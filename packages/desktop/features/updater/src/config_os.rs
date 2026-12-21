@@ -277,7 +277,7 @@ pub(crate) fn build_linux_config(
     }
     linux.desktop_prefix_key = "X-OpenCode-Prefix".to_owned();
     linux.extra_share_files = vec![
-        format!("{pkg}/opencode-cli.version"),
+        format!("{pkg}/{}", opencode_brand::CLI_VERSION_FILE),
         format!("{pkg}/apparmor-profile"),
     ];
     linux

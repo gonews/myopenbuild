@@ -38,7 +38,7 @@ pub(crate) const GUI_EXE_NAMES: &[&str] = &[
 ];
 
 pub(crate) const EXCLUDED_SIBLING_BINARIES: &[&str] = &[
-    "opencode-cli",
+    opencode_brand::CLI_NAME,
     "opencode-pty",
     "opencode-browser-engine",
     "opencode-office-engine",
@@ -292,11 +292,11 @@ pub(crate) fn build_updater_config() -> RuneUpdaterConfig {
     }
     #[cfg(target_os = "macos")]
     {
-        cfg.extra_warm_binaries = vec!["Contents/Resources/opencode-cli".to_owned()];
+        cfg.extra_warm_binaries = vec![format!("Contents/Resources/{}", opencode_brand::CLI_NAME)];
     }
     #[cfg(target_os = "linux")]
     {
-        cfg.extra_warm_binaries = vec![format!("share/{}/opencode-cli", linux_package_name())];
+        cfg.extra_warm_binaries = vec![format!("share/{}/{}", linux_package_name(), opencode_brand::CLI_NAME)];
     }
 
     let mac_team = {

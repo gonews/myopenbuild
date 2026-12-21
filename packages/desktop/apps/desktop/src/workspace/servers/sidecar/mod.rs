@@ -6,7 +6,7 @@
 //! - On launch, probes service.json for an already-running compatible service; if found, adopts
 //!   it immediately and verifies/upgrades it in the background.
 //! - If none is running (or the registered service is dead/incompatible), spawns
-//!   opencode serve --service detached via service::ensure and waits for it to register and
+//!   myopenbuild serve --service detached via service::ensure and waits for it to register and
 //!   answer /api/info.
 //! - Every window shares the single in-flight connect/reconnect attempt and moves automatically
 //!   whenever Effect::Publish reports a new origin or password.
@@ -192,9 +192,10 @@ pub fn reconnect_with_tokens() -> Result<(Server, (u64, u64)), String> {
     request(true)
 }
 
-/// Resolves the OpenCode CLI command and service environment identically to [`ensure_service`]:
-/// bundled/staged `opencode-cli` first, then login-shell `PATH`, standard install locations, and
-/// official Desktop's CLI (mirroring official Desktop's `ctx.cli` in
+/// Resolves the myopenbuild CLI command and service environment identically to [`ensure_service`]:
+/// bundled/staged `myopenbuild-cli` first, then login-shell `PATH` and standard install locations
+/// (fork names before the upstream opencode coexistence fallback), and official Desktop's CLI
+/// (mirroring official Desktop's `ctx.cli` in
 /// `packages/gui-plugins/src/pairing/main.ts:76-81`).
 pub fn resolve_cli_command() -> (Option<Vec<String>>, BTreeMap<String, String>) {
     let (_, isolated) = server_flags();
@@ -213,7 +214,7 @@ pub fn cached_cli_command() -> Option<Vec<String>> {
 
 /// Non-blocking CLI version lookup for `Server.Version()` when the local sidecar's `/api/info`
 /// probe has not settled yet: uses the cached resolved CLI version or a cached read of the
-/// bundled `opencode-cli.version` without spawning `--version` on the UI thread.
+/// bundled `myopenbuild-cli.version` without spawning `--version` on the UI thread.
 pub fn cached_cli_version() -> Option<String> {
     let (reuse, isolated) = server_flags();
     if reuse {
