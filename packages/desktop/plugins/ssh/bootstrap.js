@@ -5,7 +5,7 @@
 const command = require("./command");
 const decode = require("./decode");
 
-const TARBALL_RE = /^https:\/\/registry\.npmjs\.org\/@opencode\/cli-[A-Za-z0-9-]+\/-\/cli-[A-Za-z0-9.+-]+\.tgz$/;
+const TARBALL_RE = /^https:\/\/registry\.npmjs\.org\/myopenbuild-cli-[A-Za-z0-9-]+\/-\/myopenbuild-cli-[A-Za-z0-9.+-]+\.tgz$/;
 const EXIT_CODE_RE = /^\{"exitCode":(?:-?\d+|null)\}$/;
 
 function safeExitDetail(detail) {
