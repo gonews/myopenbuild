@@ -61,13 +61,13 @@ impl Service {
         let terminal_auth = client.and_then(|client| client.get("_meta")).and_then(|meta| meta.get("terminal-auth"))
             == Some(&Value::Bool(true));
         let auth = json_object! {
-            "description": "Run `opencode auth login` in the terminal",
-            "name": "Login with opencode",
+            "description": "Run `myopenbuild auth login` in the terminal",
+            "name": "Login with myopenbuild",
             "id": AUTH_METHOD_ID,
             "type"?: terminal.then_some("terminal"),
             "args"?: terminal.then_some(["--login"]),
             "_meta"?: terminal_auth.then(|| json!({
-                "terminal-auth": { "command": "opencode", "args": ["auth", "login"], "label": "OpenCode Login" },
+                "terminal-auth": { "command": "myopenbuild", "args": ["auth", "login"], "label": "myopenbuild Login" },
             })),
         };
         json!({

@@ -205,7 +205,7 @@ impl Run<'_> {
         }
         if !self.pool.owns(info.pid) && stop::running(info.pid) {
             return Err(Error(format!(
-                "Background service at {} (pid {}) is not responding. Stop it with `opencode service stop`, or pass --server.",
+                "Background service at {} (pid {}) is not responding. Stop it with `myopenbuild service stop`, or pass --server.",
                 info.url, info.pid
             )));
         }

@@ -44,7 +44,7 @@ const INTERRUPTED: &str = "Interrupted; nothing was changed";
 pub fn run(_context: &Context, args: &UpgradeArgs) -> error::Result<()> {
     if args.method.is_some() {
         bail!(
-            "opencode-native updates from its own releases and takes no --method; `opencode upgrade --method` updates \
+            "opencode-native updates from its own releases and takes no --method; `myopenbuild upgrade --method` updates \
              a separate TypeScript install"
         );
     }

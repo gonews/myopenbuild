@@ -824,8 +824,8 @@ fn update_dialog_matches_typescript_through_an_install() {
     assert!(updater.checks.borrow().is_empty());
 
     app.press("enter");
-    wait_for(&app, "Installing OpenCode 2.0.28");
-    assert_dialog(&app, "E.18b/update-installing", "Updating OpenCode");
+    wait_for(&app, "Installing myopenbuild 2.0.28");
+    assert_dialog(&app, "E.18b/update-installing", "Updating myopenbuild");
     assert_eq!(updater.finish_apply(Ok(())), "2.0.28");
     wait_for(&app, "Update successful");
     assert_dialog(&app, "E.18b/update-installed", "Update");
@@ -881,7 +881,7 @@ fn update_checks_show_their_result_as_typescript() {
     update_notification::open(&tui, update_notification::Origin::Manual);
     wait_for(&app, "Checking");
     updater.finish_check(Ok(Some(update_notification::Check::Unavailable(
-        "OpenCode was installed with Homebrew. Run `brew upgrade opencode` to update.".to_owned(),
+        "myopenbuild was installed with Homebrew. Run `brew upgrade opencode` to update.".to_owned(),
     ))));
     wait_for(&app, "Homebrew");
     assert_dialog(&app, "E.18b/update-unavailable", "Update");

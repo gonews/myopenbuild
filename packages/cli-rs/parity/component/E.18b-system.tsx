@@ -237,7 +237,7 @@ await render("E.18b/update-failed", update({ type: "failed", message: "npm exite
 await render("E.18b/update-current", update(undefined), updated)
 await render(
   "E.18b/update-unavailable",
-  update(undefined, async () => "OpenCode was installed with Homebrew. Run `brew upgrade opencode` to update."),
+  update(undefined, async () => "myopenbuild was installed with Homebrew. Run `brew upgrade opencode` to update."),
   (f) => f.includes("Homebrew"),
 )
 await render(

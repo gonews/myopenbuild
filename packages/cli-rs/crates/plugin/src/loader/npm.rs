@@ -17,7 +17,7 @@ pub struct Package {
 /// nothing.
 pub fn missing(spec: &str) -> String {
     format!(
-        "not in opencode's package cache, and opencode-native installs nothing: run `opencode-native plugin add {spec}`"
+        "not in myopenbuild's package cache, and opencode-native installs nothing: run `opencode-native plugin add {spec}`"
     )
 }
 

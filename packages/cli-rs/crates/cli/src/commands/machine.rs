@@ -233,7 +233,7 @@ async fn client(context: &Context) -> error::Result<Connected> {
         bail!("--standalone starts a server for this command only; a machine needs one that keeps running.");
     }
     if context.server.server.is_none() && Local::from_env()?.config().read()?.disabled == Some(true) {
-        bail!("Managing machines requires the background service; run `opencode service unset disabled` first.");
+        bail!("Managing machines requires the background service; run `myopenbuild service unset disabled` first.");
     }
     connect(context).await
 }
@@ -360,7 +360,7 @@ fn details(status: &MachineStatus) -> Option<String> {
                 if reason.worker < reason.server {
                     "update opencode-worker on that machine"
                 } else {
-                    "update OpenCode on this server"
+                    "update myopenbuild on this server"
                 }
             )),
             MachineRefusal::ProtocolError(_) => Some(
@@ -607,7 +607,7 @@ mod tests {
                 "laptop  offline",
                 "worker  unpaired",
                 "pro     incompatible  worker speaks protocol 2, this server needs 3; update opencode-worker on that machine",
-                "newer   incompatible  worker speaks protocol 4, this server needs 3; update OpenCode on this server",
+                "newer   incompatible  worker speaks protocol 4, this server needs 3; update myopenbuild on this server",
                 "bad     incompatible  worker sent a first message this server can't read; update opencode-worker on that machine",
             ]
             .join("\n")

@@ -204,7 +204,7 @@ fn upgrade_runs_no_opencode() {
         assert_eq!(ran, [false, false], "an opencode ran for {args:?}");
         output
     };
-    let method = "Error: opencode-native updates from its own releases and takes no --method; `opencode upgrade \
+    let method = "Error: opencode-native updates from its own releases and takes no --method; `myopenbuild upgrade \
                   --method` updates a separate TypeScript install\n";
     let source = "Error: This opencode-native is a development build (local); rebuild it to update it\n";
     let rows: [(&Path, &[&str], bool, bool, &str); 4] = [
