@@ -284,6 +284,12 @@ breaks parsing); cli.rs L411–415 dead share-slug candidates cleanup (implement
 dirs, a combination no packaging produces); variant.ts L33 PREFERRED_MAC_BINARIES upstream
 names + L234 inaccurate exclusion comment.
 
+#### T6 popular providers — `b59ad4f19e`
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `crates/opencode-pickers/src/host/models.rs`, `features/connect/src/view.rs` | POPULAR prepend myopenbuild (11 items, both sites lockstep; upstream ids/order kept) | Upstream POPULAR/order.ts churn: keep myopenbuild first, re-derive upstream order; tagline/Go-hiding/FEATURED stay upstream |
+
 ## Functional whitelist (KEEP — never sweep)
 
 Deliberately not rebranded; renaming would break behavior or upstream merges:
@@ -540,7 +546,9 @@ fileURLToPath infra adaptation — not added logic.
   GUI_EXE_NAMES four items/helper prefix/linux names/X- headers/POLICY_KEY/display names/thin
   prefixes); **trust pins (MAC_SIGNING_TEAM/EXPECTED_PUBLISHER/ACCEPTED_PUBLISHERS/TrustPolicy)
   + is_unified_service/feed rewrite stay Phase 3**. CLI coupling closed T3.
-- Desktop ordering: `opencode-pickers` crate / `features/connect` `POPULAR` (②'s desktop port).
+- ~~Desktop ordering: `opencode-pickers` crate / `features/connect` `POPULAR` (②'s desktop port).~~
+  **done T6 `b59ad4f19e`** (both POPULAR arrays prepend myopenbuild, 11 items lockstep;
+  upstream ids/order kept; tagline/Go-hiding/FEATURED untouched).
 - Icons: `icons.ts` Rune exe-resource/web-asset surfaces from the same master
   (`packages/desktop/icons/app-icon.png`, kept on `main`).
 - **Installer directory selection** (my.3 alignment, net-new Rust development):

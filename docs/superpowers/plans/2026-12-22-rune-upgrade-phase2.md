@@ -602,9 +602,9 @@ bundled CLI 不可见、静默回落系统 opencode。本任务原子闭合。
 **目标**：设计 L91；先例 = cli-rs `crates/tui/src/dialogs/model.rs` L75–87（prepend，保留上游 id）。
 
 **Steps:**
-- [ ] opencode-pickers/host/models.rs POPULAR 11 项（prepend myopenbuild）+ 注释
-- [ ] features/connect/view.rs POPULAR 11 项 + 注释（opencode-go 隐藏逻辑不动）
-- [ ] 验证（构建 + fixture 目视首位/排序不崩）与提交
+- [x] opencode-pickers/host/models.rs POPULAR 11 项（prepend myopenbuild）+ 注释
+- [x] features/connect/view.rs POPULAR 11 项 + 注释（opencode-go 隐藏逻辑不动）
+- [x] 验证（构建 + fixture 目视首位/排序不崩）与提交
 
 ### 落点（现值已预核）
 
@@ -1229,3 +1229,15 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
 - **纪律注记**：implementer"开工时树上已有 13 个未提交改动"之说无法从 git 验证（未提交态不留痕），
   reviewer 逐 hunk 读完 30 文件 diff 确认全部为任务改动、无外来混入。
 - **registry**：T5 surgical 子节已登记；staged 二进制改名 pending 标记闭合。
+
+### Task 6 — APPROVE（小任务，控制器 inline spec 验证，修复轮先例）
+
+- **Commit**：`b59ad4f19e` feat(desktop): pin myopenbuild first in popular providers（2 文件 +4/−2）。
+- **验证**：控制器读全量 diff（两处同款 11 项 prepend，fork 注释 + 上游 order.ts parity 引用保留，
+  tagline/opencode-go 隐藏逻辑/FEATURED 不在 diff 内）；独立重跑 cargo build exit 0（0.94s）+
+  brand check 338 不变（339 行=头+338）；树洁净无 tag。
+- **implementer 核序证据**：cmp_provider_rank/popular_rank 均 POPULAR.iter().position() 语义，
+  myopenbuild=0 确定性首位；搜索路径不用 POPULAR（上游行为不变）；Console 重组数据驱动不影响。
+  内置 fixture 提供商集（anthropic/openai/google/opencode）不含 myopenbuild → 按预案记录
+  "排序逻辑不崩"：隔离启动（RUNE_DIRS_ROOT scratch + ISOLATED_SERVER）40s 存活未崩，杀后无残留。
+- **registry**：Desktop ordering pending 标记闭合；T6 surgical 点已登记。
