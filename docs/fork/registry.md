@@ -225,6 +225,20 @@ Red baseline at T1: 370 leaks / 259 files (.rs 158/59 files, locales 190, plugin
 html 1, webmanifest 1) — `D:\tmp\p2-t1-red-baseline.txt` + counts. Expected-red arc: sweeps T7–T9
 burn it down; exit gate T13 zero.
 
+#### T2 win-install identity + clean break + data dirs — `cb0acd1ca8` + `4550c112fc` + `62925b665f` (+fixes `cef1d01c06` + `7810050725`)
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `crates/win-install/src/{product,lib}.rs` + `Cargo.toml` | Identity from brand crate (EXE/DLL/PUBLISHER/HOMEPAGE/SCHEME/APP_ID*/BETA_ID/LINUX_PACKAGE_NAME*); to_spec app artifact `myopenbuild/desktop`, accepted `["desktop"]`, no allowed_existing_exes; folder rule kept | Upstream identity churn: re-derive from Brand, keep folder rule (stable/dev folder=id) |
+| `crates/win-install/src/win/{electron,location,mod}.rs` | **D2 clean break: Electron migration machinery removed** (CHANNELS/InstallMode/ReplaceElectron/AdoptLegacyRune/hand-back/retire-legacy); kept `is_shared` guard + `running/close_for_install` + `owned_by_other_channel` (fork family predicate) | **Upstream churn in this area NOT adopted** — fork deliberately diverged; never re-import migration paths (they would hijack upstream `opencode://` and target upstream Electron installs) |
+| `apps/installer/src/install.rs` + `apps/desktop/.../system/install.rs` | receipt/finish calls dropped; uninstall temp copy `myopenbuild-uninstall-{pid}.exe`; folder_of slug `myopenbuild`; uninstall display strings swept | Upstream installer changes: keep no-receipt flow + fork slug |
+| `apps/desktop/.../system/dirs.rs`, `plugin_host/runtime/sources.rs`, `surfaces/glitch/split.rs`, `features/updater/src/config_os.rs` (forbidden_data_dirs only), `features/export-logs/src/redact/paths.rs` | Data dirs keyed by fork slug `myopenbuild` (+.debug/.stable/.beta/.pr-N); plugin sibling scan + glitch scratch keyed too; forbidden list keeps upstream rune-opencode* protection AND adds fork family | Upstream adds data dirs: keep fork slug keying + both families in forbidden/redact lists; `official()`/`engine()` coexistence reads untouched |
+| `script/brand/{shared,shared.test}.ts` | electron.rs exe-name allowances converged (deleted with CHANNELS); precision test synced to live entries | Allowances converge with sweeps; test must track allowance table |
+
+Brand check 370→356 (win-install group 12→0). Residuals for sweeps: opencode-storage import
+comments + plugin-spec writing-a-plugin.md data-dir description still say rune-opencode
+(lowercase — LEAK_PATTERN does not catch; explicit grep needed).
+
 ## Functional whitelist (KEEP — never sweep)
 
 Deliberately not rebranded; renaming would break behavior or upstream merges:
@@ -470,9 +484,10 @@ fileURLToPath infra adaptation — not added logic.
   scope extends to the Rust workspace (source + build artifacts)~~ **done T1 `598933cf21`+`88573c1468`**
   (source scan live, red baseline 370; `RUST_BINARY_ALLOWANCES` re-derived for Rune functional
   strings at exit T13).
-- Windows install identity: `crates/win-install/src/product.rs` (exe/dll names, PUBLISHER,
-  HOMEPAGE, `myopenbuild://` scheme, appId `cn.myopenbuild.desktop*`, display names);
-  binary rename `opencode-desktop.exe/dll` → `myopenbuild-desktop.*`.
+- ~~Windows install identity: `crates/win-install/src/product.rs` (exe/dll names, PUBLISHER,
+  HOMEPAGE, `myopenbuild://` scheme, appId `cn.myopenbuild.desktop*`, display names)~~ **done T2
+  `cb0acd1ca8`+`4550c112fc`** (clean break: migration machinery removed, coexistence guards kept);
+  staged binary rename `opencode-desktop.exe/dll` → `myopenbuild-desktop.*` pending T5.
 - Updater identity: `features/updater/src/config.rs` (feed URL, TEAM_BUNDLE_ID,
   `GUI_EXE_NAMES`, trust policy) — **closes the fetch-cli destName coupling**.
 - Desktop ordering: `opencode-pickers` crate / `features/connect` `POPULAR` (②'s desktop port).
@@ -480,7 +495,9 @@ fileURLToPath infra adaptation — not added logic.
   (`packages/desktop/icons/app-icon.png`, kept on `main`).
 - **Installer directory selection** (my.3 alignment, net-new Rust development):
   `apps/installer/src/pages.rs` directory page + win-install support; default stays user-level.
-- Data dirs: appId-keyed (`dirs.rs`/`install.rs`); `~/.opencode` functional dir unchanged.
+- ~~Data dirs: appId-keyed (`dirs.rs`/`install.rs`); `~/.opencode` functional dir unchanged.~~
+  **done T2 `62925b665f`+`7810050725`** (slug `myopenbuild` family; plugin sibling scan + glitch
+  scratch keyed; forbidden/redact lists keep upstream protection + fork family).
 - Display sweep: `opencode-i18n` (64 locales) + features crates; wordmark/splash assets;
   egg removal per my.2; web UI (`apps/web` WASM) same treatment.
 - Desktop plugin display boundary: `plugins/{ssh,wsl}` UI strings/locales display values/

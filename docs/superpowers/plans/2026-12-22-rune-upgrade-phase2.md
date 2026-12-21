@@ -311,10 +311,10 @@ pub const CHANGELOG_URL: &str = "https://myopenbuild.com/changelog.json";
 **目标**：设计 L85/L87 + P2.1/P2.3。安装身份全换 fork；迁移机制移除；共存守卫保留。
 
 **Steps:**
-- [ ] 2a product.rs 身份常量改从 brand crate 读（加依赖 + 重导出 + folder 规则保持）
-- [ ] 2b 干净断裂移除（electron.rs/location.rs/mod.rs/install.rs/卸载 install.rs/lib.rs 导出）
-- [ ] 2c 数据目录 appId 键控（dirs.rs/config_os forbidden/paths.rs redact + apps/desktop 加 brand 依赖）
-- [ ] 验证（全链构建 + 定向 grep + 泄漏计较红基线下降 + --version 启动不崩）与提交（3 commits）+ 控制器记账
+- [x] 2a product.rs 身份常量改从 brand crate 读（加依赖 + 重导出 + folder 规则保持）
+- [x] 2b 干净断裂移除（electron.rs/location.rs/mod.rs/install.rs/卸载 install.rs/lib.rs 导出）
+- [x] 2c 数据目录 appId 键控（dirs.rs/config_os forbidden/paths.rs redact + apps/desktop 加 brand 依赖）
+- [x] 验证（全链构建 + 定向 grep + 泄漏计较红基线下降 + --version 启动不崩）与提交（3 commits）+ 控制器记账
 
 ### 2a. `crates/win-install/src/product.rs`（现值已预核）
 
@@ -1125,3 +1125,28 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
   首边界 `(?:^|[\\/])` 修正（Glob 返回 cwd 相对路径，首版 .rs 静默跳过——基线有效性关键修复，已加回归用例）；
   binaryBrandLeaks 加性 extraAllowances 参数；check.ts 存量 else-if 链最小扩展；同步门用 PATH bun。
 - **registry**：Phase 2 surgical 子节已登记（crates/brand 生成物纪律 + workspace members + Brand 新字段）。
+
+### Task 2 — APPROVE（spec review NEEDS-FIX → 修复轮 → 控制器 inline 验证闭合）
+
+- **Commits**：`cb0acd1ca8` feat(desktop): rebrand windows install identity to myopenbuild；
+  `4550c112fc` refactor(desktop): drop electron migration machinery for clean break（9 文件 +88/−922）；
+  `62925b665f` feat(desktop): key data dirs by the fork app id；
+  修复轮 `cef1d01c06` fix(brand): sync allowance precision test with electron exemption removal、
+  `7810050725` fix(desktop): key plugin sibling scan and glitch scratch by fork slug。
+- **验证**：cargo build -p opencode-rune-setup / -p opencode-desktop exit 0（首全量 8m，11 条既有警告均在未触碰文件）；
+  `cargo run -- --version` = `opencode-rune 0.0.1 (local)`（旧横幅预期，T5 改）；
+  定向 grep 迁移符号全 workspace 0 残留；brand check **370→356**（win-install 组 12→0 + 卸载显示串 2）；
+  修复后 bun test 76 pass 0 fail（控制器独立重跑）+ 增量构建 exit 0（控制器独立重跑）。
+- **spec review 必修 2 项（已修）**：①shared.test.ts 豁免断言未随豁免删除同步（75/1）→改用现存
+  unpaid.rs 条目 + electron.rs 收敛负断言；②sources.rs:294 插件兄弟扫描硬编码 rune-opencode 与
+  新基座脱节→键控 DATA_DIR_SLUG（干净断裂不保留旧目录读取，加意图注释）。
+  附带：glitch split.rs scratch slug + 失实注释、4 文件 trailing newline。
+- **7 条偏离全接受**：commit 1 暂留旧常量至 commit 2 同删（编译中间态）；shared_dir/is_regular_dir/
+  entry_at/link_name 删（调用方全删，is_shared 纯文件名检查不依赖它们）；overlaps_path 保留
+  （owned_by_other_channel 依赖）；running/close_for_install 去恒 None old_exe 参数；
+  default_name local→PRODUCT_NAME_DEV（沿用现值结构）；register 透传裁定：ru::register 返回
+  Result<(),String> 无动作清单→Ok(Vec::new()) 保留签名（注释说明）。
+- **residual（后续扫荡）**：opencode-storage native/import/mod.rs:39 + native/mod.rs:53 失实注释（T8）；
+  plugin-spec docs/writing-a-plugin.md:216 数据目录失实描述（T9，再生成或扫荡）；
+  小写 rune-opencode 残留不被 LEAK_PATTERN 捕获——扫荡须显式 grep。
+- **registry**：T2 surgical 子节已登记（迁移机制移除 = D2 落地；上游该区域 churn 不采纳）。
