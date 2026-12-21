@@ -117,7 +117,7 @@ divergence (no name tiebreak in Rust) is upstream-owned — see residuals.
 | `packages/cli/script/service-smoke.ts` | Smoke test binary name | Cosmetic |
 | `packages/cli/dev/{entry,refresh,route.tsx,tui}.ts` | Dev-server imports follow the rename | Keep wiring (dev mode shows upstream brand — known residual) |
 | `packages/cli/Dockerfile` | Image ships `myopenbuild` binary | Keep myopenbuild bin paths (`opencode-image.tar` output name kept — whitelist) |
-| `packages/cli/src/commands/commands.ts` | L73 root-name fallback `myopenbuild` (source-run exception, controller-approved) + Task 8 command descriptions ×5 | **Upstream changes the fallback or descriptions: keep myopenbuild; note the auth.test.ts USAGE residual below** |
+| `packages/cli/src/commands/commands.ts` | L73 root-name fallback `myopenbuild` (source-run exception, controller-approved) + Task 8 command descriptions ×5 | **Upstream changes the fallback or descriptions: keep myopenbuild; auth.test.ts/mini.test.ts USAGE assertions synced in Task 10 (`cddef46665`, see residuals)** |
 | `packages/desktop/scripts/fetch-cli.mjs` | Downloads branded `myopenbuild-cli-*` subpackages; destName `myopenbuild-cli[.exe]` | **Phase 2 must close the coupling with Rust `updater/config.rs` `GUI_EXE_NAMES`/`EXCLUDED_SIBLING_BINARIES` (still `opencode-cli`) and spawn names** (commented at the code site) |
 | `turbo.json` | `myopenbuild#typecheck:tsc` entry tracks the renamed cli package | Upstream adds package entries: the `myopenbuild` entry must keep tracking the cli package name |
 | `packages/cli/test/{debug-config,debug-paths,default-directory,login-alias,mcp-auth-choices,server-connection}.test.ts` | Assert paths/identity | Upstream rewrites: re-apply myopenbuild expectations |
@@ -384,14 +384,21 @@ Authoritative source: the plan's 执行记录 (`docs/superpowers/plans/2026-12-2
 - CLI/TUI dev mode shows upstream brand (`bun run dev` runs from source; transform is
   build-time only). Lowercase command words outside surgical files pass through.
 
-**Task 10 exit verification — newly surfaced (controller decision pending)**
-- `packages/cli/test/auth.test.ts` L32/35/40 assert upstream USAGE strings
+**Task 10 exit verification — surfaced, resolved by controller ruling**
+- `packages/cli/test/auth.test.ts` L32/35/40 asserted upstream USAGE strings
   (`opencode auth list/login/logout [flags]`), but Task 5's controller-approved L73 fallback
   rename makes in-process source-run `renderHelp` emit `myopenbuild auth …`. **Latent since
   Task 5** (no gate between Task 5 and Task 10 ran this file: Task 8's cli gate was a 7-file
-  targeted subset), surfaced by the Task 10 targeted gate. No source changed in Task 10 —
-  resolution options: update the three assertions to myopenbuild (consistent with the other
-  six identity tests), or pin a test-time define (consistent with the fixture define ruling).
+  targeted subset), surfaced by the Task 10 targeted gate. **Resolved in `cddef46665`**:
+  controller ruled option (a) — bun tests run from source without the build define, so the
+  fallback is the shipped TS binary's real behavior; the fixture define=opencode ruling
+  governs Rust-spec parity recordings only, not TS unit tests. The full-suite sweep found
+  one more same-class miss: `test/mini.test.ts` L132 (`Run OpenCode with a message` →
+  `Run myopenbuild with a message`, Task 8's swept commands.ts description) — fixed in the
+  same commit. Full cli suite after fixes: 497 pass / 18 skip / 1 fail (environmental below).
+- `test/mini-config.test.ts` L13 uses Unix-only `mktemp` via Bun.$ — fails at setup on
+  Windows (environmental, upstream-owned test infra; the file has no identity assertions).
+  Not fixed; Linux CI is the authority.
 - cargo-tui targeted gate (`integration model system`) red only on
   `system_commands::toggles` — the registered `\\?\` Windows-environmental failure above
   (117 pass otherwise); Linux CI is the authority for that assertion.
