@@ -687,28 +687,28 @@ git commit -m "feat(core): sweep residual display branding across surviving pack
 
 > **Task 9 执行中计划修正（控制器决策，BINDING）——录制环境 + moving-master 选择性采纳**：
 > - **Windows 录制环境污染确证**：本机 `bun run fixtures` 全集重录产生远超品牌的环境损伤（U.4b×26 tree-sitter 高亮丢失、P.3/C.3 CRLF、F.8 Windows 路径、E.10a 24h locale、E.11a 选区漂移）。**用户裁定路径 A：WSL Ubuntu 干净 Linux 再生成**（否决路径 B 外科手改 fixture）。WSL 环境控制器去风险：bun 1.5.0 经 npm 免 sudo、bun ICU 默认 en-US（12h 无需 locale-gen）、web-tree-sitter WASM 免编译、grammar 缓存自 Windows 复制（PARITY_GRAMMAR_CACHE）、TZ=UTC、fixtures.ts 纯 TS 无需 cargo。
-> - **v2.6.5 committed fixtures 非完全源码可复现（moving-master 陈旧，上游所有）**：WSL 干净重录 delta 含 73 个 .app.json 新增 `GET /api/experimental/flag` 请求（客户端 #66469 晚于 2026-11-22 录制 #63477）、E.11a 选区/E.12 tab 序/P.1 status 行漂移、P.2 CJK 宽度（WSL 环境性）。**修正「再生成须覆盖全集」为选择性采纳**：只 copy-back 严格 branding-only 文件（CLI 6 + E.14×4 + E.15a×2 + E.15b×1 + rs-theme-colors×3 + E.18b×9 + U.5×1 ≈26）；其余留 HEAD——fork 不采纳上游 moving-master churn（clean re-fork + merge-surface 会计）。drift.ts 本就只覆盖 script/gen+P-ORACLE（app/component fixtures 上游无 drift 门），选择性采纳不违 drift 门。「绝不手改 fixture」原则保持（采纳文件全部机器录制）。
+> - **v2.6.5 committed fixtures 非完全源码可复现（moving-master 陈旧，上游所有）**：WSL 干净重录 delta 含 73 个 .app.json 新增 `GET /api/experimental/flag` 请求（客户端 #66469 晚于 2026-11-22 录制 #63477）、E.11a 选区/E.12 tab 序/P.1 status 行漂移、P.2 CJK 宽度（WSL 环境性）。**修正「再生成须覆盖全集」为选择性采纳**：只 copy-back 严格 branding-only 文件（CLI 6 + E.14×4 + E.15a×2 + E.15b×1 + rs-theme-colors×3 + E.18b×8 + U.5×1 =25，另 counter.json 1 文件 Windows 重录，累计 26）；其余留 HEAD——fork 不采纳上游 moving-master churn（clean re-fork + merge-surface 会计）。drift.ts 本就只覆盖 script/gen+P-ORACLE（app/component fixtures 上游无 drift 门），选择性采纳不违 drift 门。「绝不手改 fixture」原则保持（采纳文件全部机器录制）。
 > - **E.14/sidebar + rs-theme-colors light-sidebar 内容分歧**：TS 即使 new-designs:true 仍渲染 MCP-auth-at-top（WSL 重录与 committed 布局字节一致），Rust 渲染 new-designs Context/tokens → 疑似 pre-existing 上游 TS↔Rust 结构漂移（非品牌）。**v2.6.5 基线对照实验裁定**（worktree 224ee6e2b7 跑 app::scenarios）：基线红=上游所有记 registry residual（Task 8「1203 绿」计数复核）；基线绿=fork 引入须查。E.15a/E.15b 纯 footer 品牌陈旧由 regen 消解。
 > - **counter.json 冻结轨迹无 TS 录制器**（parity:machines 不写它——交接误称纠正）：经临时 env-gated dump（OPENCODE_TWIN_OUT，仿 OPENCODE_SMOKE_OUT 惯例）从真实 Rust 测试行为重录，branding-only 验证后移除临时码（commit cc3b8eb36b）。
 > - **dialog-pair.tsx L71 = Task 8 漏扫 fixture 耦合源**（预检误分类 pair.rs 为直接自包含；E.18b 渲染真实 DialogPair 组件确证）→ 扫荡 commit c13b376457；Rust dialogs/pair.rs L139 + cli pair.rs L137/203 按 plan L601/L602 正确不动。
 > - **组合 drift 门（跨环境）**：WSL check:drift 预期仅 plugin-schema.ts 失败（无 cc/cargo，生成 crates/plugin-abi/schema/v2.json 品牌无关协议面）+ P.2 若 locale 不可修；**Windows 侧 plugin-schema.ts 独跑已验证 v2.json 字节不变（143 definitions exit 0）**。两环境合计=完整 drift 覆盖。
 > - **git 状态注**：本地 rune-upgrade 跟踪 github/rune-upgrade ahead 23/behind 1——远端多出 d84b6b41d2 乃 Task 5 amend 前旧版（中途取消前推送）。按「分支不推」不动；未来推分支须 force-push 覆盖（公开动作，先经用户确认）。
 
-- [ ] **Step 1: 再生成 help/errors/commands fixtures**
+- [x] **Step 1: 再生成 help/errors/commands fixtures**
 
 ```powershell
 # 从 packages/cli-rs
 bun run generate   # script/generate.ts 跑所有 script/gen/*：cli-output.ts（TS CLI help+usage-error）、commands.ts（命令树）
 ```
 
-- [ ] **Step 2: 再生成 parity fixtures**
+- [x] **Step 2: 再生成 parity fixtures**
 
 ```powershell
 # 从 packages/cli-rs
 bun run fixtures   # parity/fixtures.ts 跑 oracle/component/scenarios，写 parity/fixtures/<step>/
 ```
 
-- [ ] **Step 3: drift 门 + Rust 字节比对**
+- [x] **Step 3: drift 门 + Rust 字节比对**
 
 ```powershell
 # 从 packages/cli-rs
@@ -719,7 +719,7 @@ cargo test -p opencode-tui system   # parity dialog 文本/span
 
 预期：check:drift 绿（再生成后无漂移）；output.rs/system.rs 字节比对绿。USAGE 命令词在 Rust spec 保持 `opencode`（binary 名未改 Rust spec）——DESCRIPTION/arg 串品牌化，commands.json `"name":"opencode"` 保留（**经生成期 `--define OPENCODE_CLI_NAME='"opencode"'` 实现，非 source fallback——见上方 Blocker 2 解除；TS dev/build fallback 仍 myopenbuild**）。
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ```powershell
 git add packages/cli-rs/crates/cli/tests/fixtures packages/cli-rs/parity
@@ -842,3 +842,4 @@ git commit -m "docs(fork): rewrite registry for v2.6.5 baseline with intent disp
 - **Task 8 跟进 ✅**（commit `8e13a6fb1c`，1 文件 1+/1−，无 amend）：notify.rs L12 DEFAULT_TITLE "OpenCode"→"myopenbuild"（spec 漏扫修复，推理反转纠正：源 KEEP under transform ≠ 产品 parity for untransformed Rust）。门：cargo -p opencode-tui --lib **135 pass/0 fail**（含 3 notify inline 测试）；grep parity 零 DEFAULT_TITLE/fallback 引用（E.19a attention.pty.ts session title 恒 "Fix the parser"，fallback 永不 exercised，OT1998 已记 non-empty-title 行为，无需 deviation 文件）；L261/267 normalize_text 任意 fallback 参数不动；DEFAULT_TITLE 仅 L98 title=None fallback 引用自包含。grammar nit 照 controller 决策保留 residual 不修。**Task 8 ✅ 闭合（Group E 完成）。**
 - **Task 9 预检阻塞解除（控制器）**：implementer NEEDS_CONTEXT 升级两阻塞（尝试 question 两次被 server restart 中止，按指示 in-report 升级；诊断非破坏，55 regen 文件已 git restore 还原洁净树 HEAD 4ebb718adb 零提交）。控制器独立读 commands.ts L73 + client.ts command()/sandbox 确证：**Blocker 2** USAGE/root-name 真实设计矛盾（Task 5 L73 fallback myopenbuild vs fixture 未 transform 源生成 → USAGE myopenbuild，Rust spec opencode；sandbox env OPENCODE_CLI_NAME 是 process.env TS 不读仅 Rust 读；计划 L706 前提与 Task 5 矛盾，旧 fork fixture build 派生）→ **批准选项 (a) 生成期 --define OPENCODE_CLI_NAME='"opencode"'** 全 TS-CLI fixture spawn（client.ts+gen drivers），保全所有 binding 决策+源码可复现+实现 sandbox 既定意图；否决 b/c/d。**Blocker 1** Windows URL.pathname（标准 URL spec 非 Bun bug，upstream Linux-centric，~35 infra 文件）→ **批准 fileURLToPath 机械修复**（Linux 字节一致，必需环境适配记 registry）。commit 结构 infra A/B + 纯 regen C + Minor #1 D 分离。计划 Task 9 原则段+L706 已写入 BINDING 解除块。**implementer 续行中。**
 - **Task 9 进行中（Windows 收尾三提交 + WSL 再生成）**：infra A/B 已落（fileURLToPath ~35 文件 + `628b9bd177` 生成期 define）。Windows 全集重录环境污染 → 用户裁定路径 A（WSL）。Windows implementer 收尾三提交：**`631c3d7c3f`** Minor #1 正向排序覆盖（models.rs +28/−6，support::Fake myopenbuild 行追加末尾断言置顶，红/绿双证明；auth.rs 已有 login_choices 正向覆盖无需改）；**`c13b376457`** dialog-pair.tsx L71 漏扫修复（1 行，Rust pair.rs 按 binding 不动，无 bun pin）；**`cc3b8eb36b`** counter.json 重录（临时 OPENCODE_TWIN_OUT dump，delta 恰 4 行 footer 屏幕文本+品牌词换行，plugin 段/reads/writes/steps 字节一致，临时码全移除，counter+title 6 测试绿）。Job 3 分类：app::scenarios fixture-backed，4 失败场景（E.15a/E.15b 纯 footer 品牌陈旧；E.14/rs-theme-colors 品牌+内容+color），10 条陈旧录制清单交 WSL。**WSL 线**：clone 同步 cc3b8eb36b、Linux 依赖 986 包免 sudo、34 WASM grammar 缓存验证（U.4b 高亮修复确证）、CLI fixtures branding-only 与 Windows 尝试字节一致、TZ=UTC；E.11a/palette-session-id ctrl+p 打不开（隔离，committed fixture 保留）。**WSL STOP 发现 moving-master 陈旧**（73 .app.json flag 请求/E.10a/E.11a/P.2 CJK/E.12/P.1 非品牌 delta；E.14 TS 重录布局与 committed 字节一致=MCP-auth-at-top，new-designs 分歧为真实 TS↔Rust 漂移疑似上游所有）→ **控制器裁定选择性采纳**（BINDING 修正块已写入 Task 9）：仅 ~26 branding-only 文件 copy-back，余留 HEAD；基线对照实验（224ee6e2b7 worktree app::scenarios）并行裁定 E.14 归属。**Windows plugin-schema.ts 独跑 exit 0（143 definitions）v2.json 字节不变**（phantom stat refresh 后树洁净）——组合 drift 门 Windows 半边闭合。机器教训更正：本机 cargo 在 rustup toolchain bin（.cargo\bin 不存在）。
+- **Task 9 ✅ 闭合（Group F）**：提交链 `64d4612b4b`（infra A fileURLToPath 39 文件 +93/−46）→ `628b9bd177`（infra B 生成期 define 4 文件）→ `631c3d7c3f`（Minor #1 models.rs +28/−6）→ `c13b376457`（pair 漏扫 1 行）→ `cc3b8eb36b`（counter.json 重录 +4/−4）→ **`8dd1c92bb9`（纯 regen 25 fixture +78/−78，零源文件）**。WSL 干净再生成（用户路径 A）：clone 同步、bun 1.5.0 npm 免 sudo、34 WASM grammar 缓存（U.4b 高亮修复）、TZ=UTC、93 pass/1 fail（E.11a/palette-session-id ctrl+p 隔离）/1 skip；25 文件逐文件 branding-only 验证 + SHA-256 字节一致 copy-back。**最终门（控制器 + spec 独立重跑）**：12 transient-red 全绿；tui 1211/5（spec 1210/6 差=prompt::history 已知 flake 隔离 2×绿）/22 ignored；cli 135+13、tui-ui 54+81、service 43、acp 22+66 绿；5 环境性失败签名与 Task 8 基线一致。**组合 drift 门**：WSL check:drift 仅 plugin-schema 失败（无 cc），drift-skip 31 生成器/oracle exit 0（P.3 502 cases 复现 committed）；Windows plugin-schema 独跑 143 definitions v2.json 字节不变。**基线对照实验（决定性）**：pristine v2.6.5 app::scenarios **95/95 绿** + plugin_twins 3/3；fork-HEAD（regen 前）91/4 复现；**单串 revert-proof 95/95 绿**确证因果：Task 8 sidebar_footer.rs Getting-started 卡文本扫荡 → 帧不匹配 → settle() 烧满 10s deadline → MCP-auth toast 5s TTL（ui/src/toast.rs:11）中途过期 → overlay 消失 = 「内容漂移」（Context/tokens 暴露，基线 Rust 同样渲染只是被 toast 覆盖）+ 189 color-only cells（toast-bg→sidebar-bg，themes.json 字节一致非主题漂移）。**结构漂移/flag-gate/new-designs 假设全部否决**；E.15a/b 同卡文本 59 cells（Q01 allowance 外）。E.14 spec 稳定性 4 连绿。Task 8「扫荡前绿」计数成立；预期 transient 由 regen 消解，无需 deviation。**spec review PASS_WITH_MINOR**（8 binding 全验：commit scope/对称性程序化逆替换+span 完整性/保护集累计 diff 恰 26 文件/USAGE+name=opencode+define 全 spawn 路径/Minor #1 正向构造红证明/counter 4 screen 字段+临时代码零残留/独立门/ hygiene 无 push tag）。**5 Minor 处置**：①prompt::history flake 接受（已追踪）；②OPENCODE_TWIN_OUT 文档 2 处历史提及合法（代码零残留）接受；③E.18b×9→×8 文档计数已修；④**live parity wrapper 无 define（D.1/bin/opencode:4、acp/opencode-ts:5、acp/run.ts:72）= 块外 latent 观察**，D.1 输出 name-insensitive 无失败，记 registry 可选未来 uniformity 改进不修；⑤单次不可复现 silent death（重跑绿）记录不行动除非复现。**Task 10 registry 须记（Task 9 新增）**：moving-master 陈旧清单（73 .app.json flag 请求 #66469 晚于 #63477 录制、E.10a 仅 flag 行、E.11a 选区 #71012/#67779、E.12 tab 序 #67281、P.1 mask、compat.js churn——上游所有 fork 不采纳，未来 merge 随上游更新）；P.2 CJK WSL 环境性（locale 实验无效，width 16→8，不采纳）；E.14 transient 机制（settle×toast TTL）+ 基线绿 + revert-proof；WSL 再生成环境配方（bun npm 免 sudo/grammar 缓存/TZ=UTC/无 cc→plugin-schema Windows 侧验证）；组合 drift 门先例；选择性采纳裁定；github/rune-upgrade behind 1（d84b6b41d2 pre-amend Task 5，未来 force-push 须用户确认）；E.11a/palette-session-id + P.8/select-search WSL 输入时序隔离（committed fixture 保留）；live parity define uniformity 观察。**Group F 完成。**
