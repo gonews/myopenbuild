@@ -3,9 +3,14 @@
 // Writes the `opencode` skill's API reference (`skill://opencode/api.md` and `api/<group>.md`) from the protocol's
 // OpenAPI document. Protocol's `bun run generate` runs it after writing openapi.json; `bun run generate:api-skill` from
 // packages/core runs it alone. test/opencode-api-skill.test.ts fails when the files are stale.
+//
+// The rendered markdown runs through the brand transform on its way out, so schema
+// descriptions carried over from openapi.json — whose checked-in copy stays upstream,
+// like the protocol sources it is generated from — ship rebranded.
 
 import fs from "node:fs/promises"
 import path from "node:path"
+import { transformBrandText } from "../../../script/brand/shared"
 
 type Schema = {
   readonly $ref?: string
@@ -102,7 +107,7 @@ const SHOWN = [
 ]
 
 const INDEX_HEADER = [
-  "# OpenCode HTTP API",
+  "# myopenbuild HTTP API",
   "",
   'Call any endpoint below from Code Mode with `fetch("opencode:///api/...")`. Each group\'s file lists its parameters, bodies and responses.',
   "",
@@ -161,8 +166,8 @@ export async function render(): Promise<Record<string, string>> {
     ]),
   ]
   return {
-    "api.md": `${index.join("\n").trimEnd()}\n`,
-    ...Object.fromEntries(rendered.map(([name, , content]) => [`api/${name}.md`, content])),
+    "api.md": transformBrandText(`${index.join("\n").trimEnd()}\n`),
+    ...Object.fromEntries(rendered.map(([name, , content]) => [`api/${name}.md`, transformBrandText(content)])),
   }
 }
 

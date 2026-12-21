@@ -15,6 +15,7 @@ import { verifyArtifact, verifySimulationGraph } from "./verify-artifact"
 import { resolveOpencodePty } from "./opencode-pty"
 import { resolveRipgrep } from "./ripgrep"
 import { NativeArch } from "../../../script/native-arch"
+import { brandTransform } from "../../../script/brand/bun"
 import { bundledModelsSnapshot, modelsSnapshotPlugin } from "../../core/script/models-snapshot"
 
 const dir = path.resolve(import.meta.dirname, "..")
@@ -206,6 +207,9 @@ export default { path: file, sha256: ${JSON.stringify(ripgrep.sha256)} }`
     tsconfig: "./tsconfig.json",
     plugins: [
       appAssetsPlugin,
+      // Registered before the solid plugin: Bun's onLoad is first-match-wins, so the brand
+      // plugin must claim in-scope .tsx files first and run the solid transform itself.
+      brandTransform(),
       solidPlugin,
       parcelWatcherPlugin,
       irohBindingPlugin,

@@ -25,6 +25,7 @@ export const FUNCTIONAL_LITERALS: ReadonlySet<string> = new Set([
   "Anomaly.OpenCode", // winget package id
   "OpenCode Browser Proxy", // proxy auth realm set by out-of-scope plugin-browser
   "X-OpenCode-Capabilities", // client protocol header
+  "X-OpenCode-Directory", // server Vary response header name
   "OpenCode.make", // client Effect module tag
   "OpenCode.create", // sdk Effect module tag
   "@opencode/sdk/OpenCode", // sdk module path
@@ -42,6 +43,7 @@ export const FUNCTIONAL_LITERALS: ReadonlySet<string> = new Set([
 export const BINARY_ALLOWANCES: ReadonlyArray<RegExp> = [
   // functional
   /X-OpenCode-Capabilities/g, // client protocol header
+  /X-OpenCode-Directory/g, // server Vary response header name (middleware/etag.ts)
   /OpenCode\.make/g, // client Effect module tag
   /OpenCode\.create/g, // sdk Effect module tag
   /X-BILLING-INVOKE-ORIGIN":\s*"OpenCode"/g, // attribution origin header value
@@ -62,6 +64,7 @@ export const BINARY_ALLOWANCES: ReadonlyArray<RegExp> = [
   /OpenCode organization not found: /g,
   /OpenCode web search request timed out/g,
   /OpenCode web search returned provider /g,
+  /OpenCode Web Search requires payment \(HTTP 402\)/g, // upstream web search service 402 message
   // the same two display values stored in the binary's string constant pool, delimited by
   // non-printable metadata bytes (the minified-code forms are the entries above)
   /[^ -~]OpenCode account[^ -~]/g,
@@ -72,6 +75,10 @@ export const BINARY_ALLOWANCES: ReadonlyArray<RegExp> = [
   // `OpenCode account` + 0x38 0x00 0x00 0x80). The trailing \x00\x00\x80 is the rest of that
   // length field with the pool flag bit, so extended words like "OpenCode accounts" still fail.
   /[^ -~]OpenCode account[ -~]\x00\x00\x80/g,
+  // the provider display name's pool entry sits directly before the provider id entry:
+  // "OpenCode" then the next entry's 8-byte length field, hash, and the id "opencode"
+  // (observed in the windows-x64 binary; the minified-code forms are the entries above).
+  /OpenCode\x08\x00\x00\x80[\s\S]{4}opencode/g,
 ]
 
 // Vite appends `?query` to module ids in dev; Bun hands the plain path to onLoad.

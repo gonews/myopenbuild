@@ -114,6 +114,10 @@ describe("binaryBrandLeaks", () => {
       "Error(`OpenCode web search returned provider ${x}`)",
       '"OpenCode Console connection changed"',
       "\x00OpenCode account8\x00\x00\x80",
+      'xP=["Accept-Encoding","Authorization","X-OpenCode-Directory"]',
+      "\x14\x00\x00\x80\x91\xa3\x90\x00X-OpenCode-Directory",
+      'g4="OpenCode Web Search requires payment (HTTP 402). Check workspace credits"',
+      "OpenCode\x08\x00\x00\x80\x73\x41\x4c\x00opencode",
     ].join("\n")
     expect(binaryBrandLeaks(raw)).toEqual([])
   })
@@ -124,6 +128,14 @@ describe("binaryBrandLeaks", () => {
     expect(binaryBrandLeaks("title\x00OpenCode\x00done")).toEqual(["...title.OpenCode.done..."])
     expect(binaryBrandLeaks("\x00OpenCode accounts\x00")).toEqual(["....OpenCode accounts...."])
     expect(binaryBrandLeaks("\x00OpenCode account is required\x00")).toEqual(["....OpenCode account is required...."])
+    expect(binaryBrandLeaks('title:l.title||"OpenCode"')).toEqual(['...title:l.title||"OpenCode"...'])
+    expect(binaryBrandLeaks("OpenCode\x08\x00\x00\x80\x73\x41\x4c\x00somethin")).toEqual([
+      "...OpenCode....sAL.somethin...",
+    ])
+    expect(binaryBrandLeaks("X-OpenCode-Other")).toEqual(["...X-OpenCode-Other..."])
+    expect(binaryBrandLeaks("OpenCode Web Search requires authentication (HTTP 401)")).toEqual([
+      "...OpenCode Web Search requires authentication (HTTP 401)...",
+    ])
   })
 })
 

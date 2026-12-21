@@ -22,7 +22,7 @@ function fixture(
   }) => Partial<AppProcess.RunResult> & {
     error?: AppProcess.AppProcessError
   } = () => ({}),
-  name = "@opencode/cli",
+  name = "myopenbuild",
   failCleanup = false,
   releasePackage = name,
   formula?: string,
@@ -42,13 +42,13 @@ function fixture(
       ? yield* executableOverride(root, path.join(root, "home"))
       : formula
         ? path.join(root, "Cellar", formula, "2.0.20", "bin", "opencode")
-        : path.join(modules, ...name.split("/"), "bin", "opencode")
+        : path.join(modules, ...name.split("/"), "bin", "myopenbuild")
     yield* fs.makeDirectory(path.dirname(executable), { recursive: true })
     yield* fs.writeFileString(executable, "binary")
     if (!formula && !executableOverride)
       yield* fs.writeFileString(
         path.join(modules, ...name.split("/"), "package.json"),
-        JSON.stringify({ name, bin: { opencode: "bin/opencode" } }),
+        JSON.stringify({ name, bin: { myopenbuild: "bin/myopenbuild" } }),
       )
     const requests: string[] = []
     // The updater uses global fetch; scope this replacement to each install test.
@@ -130,7 +130,7 @@ function fixture(
               // Successful installs replace the running copy, which the updater verifies afterwards.
               const installed = args.find((arg) => arg.startsWith(`${name}@`))?.slice(name.length + 1)
               if (!formula && !executableOverride && installed && (result.exitCode ?? 0) === 0)
-                writeFileSync(manifest, JSON.stringify({ name, version: installed, bin: { opencode: "bin/opencode" } }))
+                writeFileSync(manifest, JSON.stringify({ name, version: installed, bin: { myopenbuild: "bin/myopenbuild" } }))
               return Effect.succeed({
                 command: command.command,
                 exitCode: 0,
@@ -163,17 +163,17 @@ const installs = [
       "install",
       "--global",
       ...prefixArgs,
-      "--allow-scripts=@opencode/cli",
+      "--allow-scripts=myopenbuild",
       "--force",
-      "@opencode/cli@2.3.4-beta.1",
+      "myopenbuild@2.3.4-beta.1",
     ],
   },
   {
     method: "pnpm",
-    command: () => ["pnpm", "add", "--global", "--allow-build=@opencode/cli", "@opencode/cli@2.3.4-beta.1"],
+    command: () => ["pnpm", "add", "--global", "--allow-build=myopenbuild", "myopenbuild@2.3.4-beta.1"],
   },
-  { method: "yarn", command: () => ["yarn", "global", "add", "@opencode/cli@2.3.4-beta.1"] },
-  { method: "vp", command: () => ["vp", "update", "-g", "@opencode/cli@2.3.4-beta.1"] },
+  { method: "yarn", command: () => ["yarn", "global", "add", "myopenbuild@2.3.4-beta.1"] },
+  { method: "vp", command: () => ["vp", "update", "-g", "myopenbuild@2.3.4-beta.1"] },
 ] as const
 
 installs.forEach(({ method, command }) => {
@@ -190,9 +190,9 @@ installs.forEach(({ method, command }) => {
 const installed = (directory: string[], npm = false) =>
   fixture(
     () => ({}),
-    "@opencode/cli",
+    "myopenbuild",
     false,
-    "@opencode/cli",
+    "myopenbuild",
     undefined,
     (root) =>
       Effect.gen(function* () {
@@ -201,16 +201,16 @@ const installed = (directory: string[], npm = false) =>
         yield* fs.makeDirectory(pkg, { recursive: true })
         yield* fs.writeFileString(
           path.join(pkg, "package.json"),
-          JSON.stringify({ name: "@opencode/cli", version: "2.2.7", bin: { opencode: "bin/opencode" } }),
+          JSON.stringify({ name: "myopenbuild", version: "2.2.7", bin: { myopenbuild: "bin/myopenbuild" } }),
         )
         if (npm) {
           yield* fs.makeDirectory(path.join(root, "bin"), { recursive: true })
           yield* fs.writeFileString(path.join(root, "bin", "npm"), "npm")
         }
-        return path.join(pkg, "bin", "opencode")
+        return path.join(pkg, "bin", "myopenbuild")
       }),
   )
-const npmGlobal = ["lib", "node_modules", "@opencode", "cli"]
+const npmGlobal = ["lib", "node_modules", "myopenbuild"]
 
 // Version managers such as fnm give each Node install its own prefix, while the npm on PATH may belong to another one.
 unix("npm runs from the prefix that owns the running binary with that prefix's node first on PATH", () =>
@@ -222,7 +222,7 @@ unix("npm runs from the prefix that owns the running binary with that prefix's n
     const removal = test.updater.removal("npm")
     if (!removal) return yield* Effect.die("Expected npm removal command")
     yield* removal.run
-    expect(test.commands[0]).toEqual([npm, "list", "-g", "--depth=0", "--prefix", test.prefix, "@opencode/cli"])
+    expect(test.commands[0]).toEqual([npm, "list", "-g", "--depth=0", "--prefix", test.prefix, "myopenbuild"])
     expect(test.commands.slice(5).map((command) => command.slice(0, 5))).toEqual([
       [npm, "install", "--global", "--prefix", test.prefix],
       [npm, "uninstall", "--global", "--prefix", test.prefix],
@@ -242,9 +242,9 @@ unix("npm runs from the prefix that owns the running binary with that prefix's n
 
 unix("npm only derives a prefix when the running package is that prefix's global package", () =>
   Effect.gen(function* () {
-    const test = yield* installed(["lib", "node_modules", "wrapper", "node_modules", "@opencode", "cli"], true)
+    const test = yield* installed(["lib", "node_modules", "wrapper", "node_modules", "myopenbuild"], true)
     yield* test.updater.method()
-    expect(test.commands[0]).toEqual(["npm", "list", "-g", "--depth=0", "@opencode/cli"])
+    expect(test.commands[0]).toEqual(["npm", "list", "-g", "--depth=0", "myopenbuild"])
     expect(test.paths[0]).toBeUndefined()
   }),
 )
@@ -265,20 +265,20 @@ const managers = [
   {
     name: "Volta",
     label: "~/.volta",
-    directory: [".volta", "tools", "image", "packages", "@opencode", "cli", ...npmGlobal],
-    command: "volta install @opencode/cli",
+    directory: [".volta", "tools", "image", "packages", "myopenbuild", ...npmGlobal],
+    command: "volta install myopenbuild",
   },
   {
     name: "Volta",
     label: "custom VOLTA_HOME",
-    directory: ["volta-home", "tools", "image", "packages", "@opencode", "cli", ...npmGlobal],
-    command: "volta install @opencode/cli",
+    directory: ["volta-home", "tools", "image", "packages", "myopenbuild", ...npmGlobal],
+    command: "volta install myopenbuild",
   },
   {
     name: "mise",
     label: "mise npm backend",
-    directory: ["mise", "installs", "npm-opencode-cli", "2.2.7", ...npmGlobal],
-    command: "mise use -g npm:@opencode/cli",
+    directory: ["mise", "installs", "npm-myopenbuild", "2.2.7", ...npmGlobal],
+    command: "mise use -g npm:myopenbuild",
   },
 ] as const
 
@@ -289,16 +289,16 @@ managers.forEach((manager) => {
       expect(yield* test.updater.method()).toBeUndefined()
       const latest = yield* test.updater.managed()
       const pinned = yield* test.updater.managed("v2.2.6")
-      expect(latest?.title).toBe(`OpenCode is managed by ${manager.name}`)
+      expect(latest?.title).toBe(`myopenbuild is managed by ${manager.name}`)
       expect(latest?.command).toBe(`${manager.command}@2.3.4`)
       expect(pinned?.command).toBe(`${manager.command}@2.2.6`)
       const applied = yield* test.updater.apply("2.3.4").pipe(Effect.flip)
-      expect(applied.message).toBe(`OpenCode is managed by ${manager.name}. Update it with ${manager.command}@2.3.4`)
+      expect(applied.message).toBe(`myopenbuild is managed by ${manager.name}. Update it with ${manager.command}@2.3.4`)
       // An explicit --method keeps its existing command, and the version check reports the untouched copy.
       const explicit = yield* test.updater.upgrade("npm", "2.3.4").pipe(Effect.flip)
       expect(explicit.message).toContain("is still version 2.2.7")
       expect(test.commands).toEqual([
-        ["npm", "install", "--global", "--allow-scripts=@opencode/cli", "--force", "@opencode/cli@2.3.4"],
+        ["npm", "install", "--global", "--allow-scripts=myopenbuild", "--force", "myopenbuild@2.3.4"],
       ])
     }),
   )
@@ -319,9 +319,9 @@ managers.forEach((manager) => {
 
 it.live("vp force-installs a renamed V2 package that replaces the existing binary owner", () =>
   Effect.gen(function* () {
-    const test = yield* fixture(() => ({}), "@opencode/cli", false, "@opencode/cli-node")
+    const test = yield* fixture(() => ({}), "myopenbuild", false, "myopenbuild-node")
     yield* test.updater.upgrade("vp", "v2.3.4-beta.1")
-    expect(test.commands).toEqual([["vp", "install", "-g", "--force", "@opencode/cli-node@2.3.4-beta.1"]])
+    expect(test.commands).toEqual([["vp", "install", "-g", "--force", "myopenbuild-node@2.3.4-beta.1"]])
   }),
 )
 
@@ -330,9 +330,9 @@ it.live("vp removes the package from its managed global store", () =>
     const test = yield* fixture()
     const removal = test.updater.removal("vp")
     if (!removal) return yield* Effect.die("Expected vp removal command")
-    expect(removal.command).toEqual(["vp", "uninstall", "-g", "@opencode/cli"])
+    expect(removal.command).toEqual(["vp", "uninstall", "-g", "myopenbuild"])
     yield* removal.run
-    expect(test.commands).toEqual([["vp", "uninstall", "-g", "@opencode/cli"]])
+    expect(test.commands).toEqual([["vp", "uninstall", "-g", "myopenbuild"]])
   }),
 )
 ;[0, 1].forEach((exitCode) => {
@@ -347,7 +347,7 @@ it.live("vp removes the package from its managed global store", () =>
       const cache = test.commands[0]?.[5]
       expect(cache).toStartWith(path.join(test.global.cache, "update-"))
       expect(test.commands).toEqual([
-        ["bun", "install", "--global", "--trust", "--cache-dir", cache, "@opencode/cli@2.3.4-beta.1"],
+        ["bun", "install", "--global", "--trust", "--cache-dir", cache, "myopenbuild@2.3.4-beta.1"],
       ])
       expect(yield* test.fs.readDirectory(test.global.cache)).toEqual([])
       expect(result._tag).toBe(exitCode === 0 ? "None" : "Some")
@@ -358,7 +358,7 @@ it.live("vp removes the package from its managed global store", () =>
 
 it.live("bun ignores install cache cleanup failures", () =>
   Effect.gen(function* () {
-    const test = yield* fixture(() => ({}), "@opencode/cli", true)
+    const test = yield* fixture(() => ({}), "myopenbuild", true)
     yield* test.updater.upgrade("bun", "v2.3.4-beta.1")
     expect(test.commands).toHaveLength(1)
   }),
@@ -382,7 +382,7 @@ it.live("bun ignores install cache cleanup failures", () =>
       const installer = test.commands[0]?.[3]
       expect(installer).toStartWith(path.join(test.global.cache, "update-"))
       expect(test.commands).toEqual([
-        ["curl", "-fsSL", "-o", installer, "https://opencode.ai/v2/install"],
+        ["curl", "-fsSL", "-o", installer, "https://myopenbuild.com/install"],
         ...(failure === "download" ? [] : [[test.bash, installer, "--version", "2.3.4-beta.1", "--no-modify-path"]]),
       ])
       expect(yield* test.fs.readDirectory(test.global.cache)).toEqual([])
@@ -429,8 +429,8 @@ it.live("install failures expose stderr and process errors do not report success
         stdout: Buffer.from(
           command.command === method
             ? method === "vp"
-              ? JSON.stringify([{ name: "@opencode/cli", version: "2.3.4" }])
-              : "@opencode/cli@2.3.4"
+              ? JSON.stringify([{ name: "myopenbuild", version: "2.3.4" }])
+              : "myopenbuild@2.3.4"
             : command.command === "vp"
               ? "[]"
               : "opencode-ai@1.0.0",
@@ -438,11 +438,11 @@ it.live("install failures expose stderr and process errors do not report success
       }))
       expect(yield* test.updater.method()).toBe(method)
       expect(test.commands).toEqual([
-        ["npm", "list", "-g", "--depth=0", ...test.prefixArgs, "@opencode/cli"],
-        ["pnpm", "list", "-g", "--depth=0", "@opencode/cli"],
+        ["npm", "list", "-g", "--depth=0", ...test.prefixArgs, "myopenbuild"],
+        ["pnpm", "list", "-g", "--depth=0", "myopenbuild"],
         ["bun", "pm", "ls", "-g"],
         ["yarn", "global", "list"],
-        ["vp", "list", "-g", "--json", "@opencode/cli"],
+        ["vp", "list", "-g", "--json", "myopenbuild"],
       ])
     }),
   )
@@ -452,7 +452,7 @@ it.live("method detection tolerates unavailable package managers", () =>
   Effect.gen(function* () {
     const test = yield* fixture((command) =>
       command.command === "yarn"
-        ? { stdout: Buffer.from("@opencode/cli@2.3.4") }
+        ? { stdout: Buffer.from("myopenbuild@2.3.4") }
         : { error: new AppProcess.AppProcessError({ command: command.command }) },
     )
     expect(yield* test.updater.method()).toBe("yarn")
@@ -463,7 +463,7 @@ it.live("method detection tolerates unavailable package managers", () =>
 it.live("vp detection ignores no-match output that repeats the package name", () =>
   Effect.gen(function* () {
     const test = yield* fixture((command) => ({
-      stdout: Buffer.from(command.command === "vp" ? "No global packages matching '@opencode/cli'." : ""),
+      stdout: Buffer.from(command.command === "vp" ? "No global packages matching 'myopenbuild'." : ""),
     }))
     expect(yield* test.updater.method()).toBeUndefined()
   }),
@@ -471,7 +471,7 @@ it.live("vp detection ignores no-match output that repeats the package name", ()
 
 it.live("Homebrew Core installs check and upgrade the Core formula", () =>
   Effect.gen(function* () {
-    const test = yield* fixture(() => ({}), "@opencode/cli", false, "anomalyco/tap/opencode-v2", "opencode")
+    const test = yield* fixture(() => ({}), "myopenbuild", false, "anomalyco/tap/opencode-v2", "opencode")
     expect(yield* test.updater.method()).toBe("brew")
     expect(yield* test.updater.latest()).toBe("2.0.21")
     yield* test.updater.upgrade("brew", "2.0.21")
@@ -480,21 +480,21 @@ it.live("Homebrew Core installs check and upgrade the Core formula", () =>
     expect(yield* test.updater.latest("npm")).toBe("2.3.4")
     expect(test.requests).toEqual([
       "https://formulae.brew.sh/api/formula/opencode.json",
-      "https://opencode.ai/update/api/local/cli/npm?current=local",
+      "https://myopenbuild.com/update/api/local/cli/npm?current=local",
     ])
   }),
 )
 ;["opencode-v2", "opencode-beta"].forEach((formula) => {
   it.live(`Homebrew tap installs of ${formula} use the published tap formula`, () =>
     Effect.gen(function* () {
-      const test = yield* fixture(() => ({}), "@opencode/cli", false, `anomalyco/tap/${formula}`, formula)
+      const test = yield* fixture(() => ({}), "myopenbuild", false, `anomalyco/tap/${formula}`, formula)
       expect(yield* test.updater.method()).toBe("brew")
       expect(yield* test.updater.latest()).toBe("2.3.4")
       yield* test.updater.upgrade("brew", "2.3.4")
       expect(test.commands).toEqual([["brew", "upgrade", `anomalyco/tap/${formula}`]])
       expect(test.requests).toEqual([
-        "https://opencode.ai/update/api/local/cli/homebrew?current=local",
-        "https://opencode.ai/update/api/local/cli/homebrew?current=local",
+        "https://myopenbuild.com/update/api/local/cli/homebrew?current=local",
+        "https://myopenbuild.com/update/api/local/cli/homebrew?current=local",
       ])
     }),
   )
@@ -503,9 +503,9 @@ it.live("Homebrew Core installs check and upgrade the Core formula", () =>
 const winget = (search: Partial<AppProcess.RunResult>) =>
   fixture(
     (command) => (command.args[0] === "search" ? search : {}),
-    "@opencode/cli",
+    "myopenbuild",
     false,
-    "@opencode/cli",
+    "myopenbuild",
     undefined,
     (root) =>
       Effect.succeed(
@@ -622,7 +622,7 @@ windows("windows keeps the uninstall link in the temporary directory, not the re
     const removal = test.updater.removal("bun")
     if (!removal) return yield* Effect.die("Expected bun removal command")
     yield* removal.run
-    expect(test.commands).toEqual([["bun", "remove", "--global", "@opencode/cli"]])
+    expect(test.commands).toEqual([["bun", "remove", "--global", "myopenbuild"]])
     expect(links(test.global.cache)).toEqual([])
     expect(links(test.global.tmp)).toEqual([])
   }),
@@ -639,11 +639,11 @@ windows("windows links the curl binary before the installer replaces it", () =>
         }
         return {}
       },
-      "@opencode/cli",
+      "myopenbuild",
       false,
-      "@opencode/cli",
+      "myopenbuild",
       undefined,
-      (_root, home) => Effect.succeed(path.join(home, ".opencode", "bin", "opencode.exe")),
+      (_root, home) => Effect.succeed(path.join(home, ".opencode", "bin", "myopenbuild.exe")),
     )
     layout.executable = test.executable
     layout.cache = test.global.cache
@@ -662,15 +662,15 @@ unix("curl method detection resolves symlinked home directories", () =>
   Effect.gen(function* () {
     const test = yield* fixture(
       () => ({}),
-      "@opencode/cli",
+      "myopenbuild",
       false,
-      "@opencode/cli",
+      "myopenbuild",
       undefined,
       (root, home) =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem
           const realHome = path.join(root, "real-home")
-          const bin = path.join(realHome, ".opencode", "bin", "opencode")
+          const bin = path.join(realHome, ".opencode", "bin", "myopenbuild")
           yield* fs.makeDirectory(path.dirname(bin), { recursive: true })
           yield* fs.symlink(realHome, home)
           return bin
@@ -714,7 +714,7 @@ test("Node distribution honors the compile-time CLI name", async () => {
       "test",
       import.meta.path,
       "--define",
-      'OPENCODE_CLI_NAME="opencode2-node"',
+      'OPENCODE_CLI_NAME="myopenbuild-node"',
       "--test-name-pattern",
       "^Node distribution resolves the published npm package$",
     ],
@@ -731,35 +731,35 @@ test("Node distribution honors the compile-time CLI name", async () => {
   expect(stderr).toContain("1 pass")
 })
 
-if (typeof OPENCODE_CLI_NAME === "string" && OPENCODE_CLI_NAME === "opencode2-node") {
+if (typeof OPENCODE_CLI_NAME === "string" && OPENCODE_CLI_NAME === "myopenbuild-node") {
   it.live("Node distribution resolves the published npm package", () =>
     Effect.gen(function* () {
       const test = yield* fixture(
         (command) => ({
-          stdout: Buffer.from(command.command === "npm" ? "@opencode/cli-node@2.3.4" : ""),
+          stdout: Buffer.from(command.command === "npm" ? "myopenbuild-node@2.3.4" : ""),
         }),
-        "@opencode/cli-node",
+        "myopenbuild-node",
       )
       expect(yield* test.updater.method()).toBe("npm")
       yield* test.updater.upgrade("npm", "v2.3.4")
       yield* test.updater.upgrade("pnpm", "v2.3.4")
       yield* test.updater.upgrade("vp", "v2.3.4")
       expect(test.commands).toEqual([
-        ["npm", "list", "-g", "--depth=0", ...test.prefixArgs, "@opencode/cli-node"],
-        ["pnpm", "list", "-g", "--depth=0", "@opencode/cli-node"],
+        ["npm", "list", "-g", "--depth=0", ...test.prefixArgs, "myopenbuild-node"],
+        ["pnpm", "list", "-g", "--depth=0", "myopenbuild-node"],
         ["bun", "pm", "ls", "-g"],
         ["yarn", "global", "list"],
-        ["vp", "list", "-g", "--json", "@opencode/cli-node"],
+        ["vp", "list", "-g", "--json", "myopenbuild-node"],
         [
           "npm",
           "install",
           "--global",
           ...test.prefixArgs,
-          "--allow-scripts=@opencode/cli-node",
-          "@opencode/cli-node@2.3.4",
+          "--allow-scripts=myopenbuild-node",
+          "myopenbuild-node@2.3.4",
         ],
-        ["pnpm", "add", "--global", "--allow-build=@opencode/cli-node", "@opencode/cli-node@2.3.4"],
-        ["vp", "update", "-g", "@opencode/cli-node@2.3.4"],
+        ["pnpm", "add", "--global", "--allow-build=myopenbuild-node", "myopenbuild-node@2.3.4"],
+        ["vp", "update", "-g", "myopenbuild-node@2.3.4"],
       ])
     }),
   )
