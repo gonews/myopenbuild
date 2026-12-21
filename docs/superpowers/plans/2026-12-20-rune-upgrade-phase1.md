@@ -377,6 +377,7 @@ git commit -m "feat(cli): rename publish identity to myopenbuild"
 
 **Files:**
 - `packages/cli/script/build.ts`（brandTransform 挂载）、`packages/core/script/generate-api-skill.ts`（transformBrandText 挂载）
+- `packages/core/src/plugin/skill/opencode/api.md` + `api/*.md`（**再生成产物**，控制器预核增补：test/opencode-api-skill.test.ts 逐字节比对 render() 与已提交文件，挂载后必须 `bun run generate:api-skill` 重生成并提交变更文件；旧 fork 303c52aeb2 同 commit 再生成了 api.md + api/session/index.md）
 - `packages/cli/src/services/updater.ts`、`packages/cli/test/updater-install.test.ts`
 - `packages/tui/src/component/usage.tsx`（动态 plan 名外科 hoist，见 Step 1 ⚠️ 注）
 
@@ -404,13 +405,10 @@ plugins: [
 >
 > **新鲜二进制复审**：Task 1 的 brand check 13 文件是旧 fork stale dist（gitignored）。本任务构建出 v2.6.5 品牌化 cli dist 后，重跑 `bun script/brand/check.ts --require-targets` 对**新**二进制审计；新上游功能上下文可能需按整段覆盖规则新增 anchored allowance（不放宽 LEAK_PATTERN）。
 
-- [ ] **Step 2: generate-api-skill.ts transformBrandText 挂载**
+- [ ] **Step 2: generate-api-skill.ts transformBrandText 挂载 + 再生成**
 
-```ts
-import { transformBrandText } from "../../../script/brand/shared"
-```
-
-wrap `api.md` + 每个 `api/<group>.md` 输出；`INDEX_HEADER "# OpenCode HTTP API"→"# myopenbuild HTTP API"`。
+旧 fork 303c52aeb2 的精确形态（faithful port）：头部注释块说明 brand transform（openapi.json 已提交副本保持上游，渲染输出经 transform 品牌化）；`import { transformBrandText } from "../../../script/brand/shared"`；`INDEX_HEADER "# OpenCode HTTP API"→"# myopenbuild HTTP API"`；render() 返回处 `"api.md": transformBrandText(...)` + 每个 group `transformBrandText(content)`。
+然后从 packages/core 跑 `bun run generate:api-skill` 再生成，提交变更的 md 文件（api.ts 仅文件集变化时才动）。门：`bun test test/opencode-api-skill.test.ts`（逐字节比对 + 8192 上限）。
 
 - [ ] **Step 3: updater.ts Brand 端点 + manifest + curl bin**
 
@@ -426,6 +424,8 @@ wrap `api.md` + 每个 `api/<group>.md` 输出；`INDEX_HEADER "# OpenCode HTTP 
 `updater-install.test.ts` 断言 `${Brand.siteURL}/install` + myopenbuild bin/pkg/commands。
 
 ```powershell
+# 从 packages/core
+bun test test/opencode-api-skill.test.ts
 # 从 packages/cli
 bun test --timeout 30000 test/updater-install.test.ts
 bun run script/build.ts --single --skip-install
@@ -434,7 +434,7 @@ bun script/brand/check.ts --require-targets   # 对 cli dist 文本 + 二进制�
 ```
 
 预期：updater-install 绿；build 产出品牌化二进制（--help USAGE myopenbuild）。**brand check 门序语义（控制器核定）**：check 扫的是二进制裸字节（`binaryBrandLeaks`），而 core/server/plugin-browser 等非 transform 包的显示串要到 **Task 8 才扫荡**——本任务的新鲜二进制审计**预期会暴露待扫荡泄漏**，不可为过门而放宽 LEAK_PATTERN 或给显示串加 allowance。逐条三分类：
-1. **功能/上游上下文**（协议值、wire 串、保留集成名池条目等）→ 按整段覆盖规则新增 anchored `BINARY_ALLOWANCES`（Task 1 #23 先例），LEAK_PATTERN 不动；
+1. **功能/上游上下文**（协议值、wire 串、保留集成名池条目等）→ 按整段覆盖规则新增 anchored `BINARY_ALLOWANCES`（Task 1 #23 先例），LEAK_PATTERN 不动；**每条新 allowance 须在 `script/brand/shared.test.ts` binaryBrandLeaks 块加正/负测试用例**（整段覆盖放行 + 扩展词/邻近串不放行，Task 1 纪律），门：从 script/brand 目录 `bun test`；
 2. **transform 范围内漏网**（ui/protocol/schema/cli/tui 源码显示串构建后仍泄漏）→ 真 bug，修挂载/transform（本任务职责）；
 3. **非 transform 包显示串**（core/server/plugin-browser/plugin/data 等，Task 8 扫荡目标）→ **记录 pending-sweep 清单**（文件+串+上下文）交 Task 8，不加 allowance、不在本任务扫荡。
 
@@ -443,7 +443,7 @@ bun script/brand/check.ts --require-targets   # 对 cli dist 文本 + 二进制�
 - [ ] **Step 5: 提交**
 
 ```powershell
-git add packages/cli/script/build.ts packages/core/script/generate-api-skill.ts packages/cli/src/services/updater.ts packages/cli/test/updater-install.test.ts packages/tui/src/component/usage.tsx
+git add packages/cli/script/build.ts packages/core/script/generate-api-skill.ts packages/core/src/plugin/skill/opencode packages/cli/src/services/updater.ts packages/cli/test/updater-install.test.ts packages/tui/src/component/usage.tsx script/brand/shared.ts script/brand/shared.test.ts
 git commit -m "feat(cli): mount brand transform and point updater at myopenbuild endpoints"
 ```
 
@@ -543,7 +543,7 @@ core/server/plugin-browser 不在 build-time transform scope（`brandFiles` 排�
 
 - [ ] **Step 2: surgical 扫荡（逐文件 1–4 行串替换）**
 
-按 brand check 报告 + 旧 fork 意图清单，对 core/server/plugin-browser/cli-rs/cli 命令文本做 `OpenCode`→`myopenbuild` 显示替换。系统提示 `plugin/system-prompt/*.txt`（含 `gpt.txt` "You are an AI agent running in OpenCode"→"…myopenbuild"，**与 Task 5 build-node 标记一致**）。skill docs `plugin/skill/*.md`。tui dialog-update/error-component 只改测试断言的特定行（"Installing myopenbuild …"、"The myopenbuild TUI crashed…"）。cli-rs title.rs 保 `"OC | "` 前缀。
+按 brand check 报告 + 旧 fork 意图清单，对 core/server/plugin-browser/cli-rs/cli 命令文本做 `OpenCode`→`myopenbuild` 显示替换。系统提示 `plugin/system-prompt/*.txt`（含 `gpt.txt` "You are an AI agent running in OpenCode"→"…myopenbuild"，**与 Task 5 build-node 标记一致**）。skill docs `plugin/skill/*.md`（**生成的 API reference `skill/opencode/api.md`+`api/*.md` 归 Task 6 挂载所有，绝不手改——须再生成**；手扫对象是 opencode.md/opencode-api.md/report.md 等非生成文档）。tui dialog-update/error-component 只改测试断言的特定行（"Installing myopenbuild …"、"The myopenbuild TUI crashed…"）。cli-rs title.rs 保 `"OC | "` 前缀。
 
 - [ ] **Step 3: 同步配套测试断言**
 
