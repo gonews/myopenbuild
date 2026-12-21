@@ -143,8 +143,8 @@ describe("rustLiteralBodies", () => {
 
 describe("rustFileAllowed", () => {
   test("exempts exactly the registered literal in the registered file", () => {
-    expect(rustFileAllowed("D:/x/packages/desktop/crates/win-install/src/win/electron.rs", "OpenCode.exe")).toBe(true)
-    expect(rustFileAllowed("D:\\x\\packages\\desktop\\crates\\win-install\\src\\win\\electron.rs", "Uninstall OpenCode.exe")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/features/connect/src/unpaid.rs", "OpenCode")).toBe(true)
+    expect(rustFileAllowed("D:\\x\\packages\\desktop\\features\\connect\\src\\unpaid.rs", "OpenCode")).toBe(true)
     expect(rustFileAllowed("D:/x/packages/desktop/crates/browser-pane/src/cookies/electron.rs", "OpenCode Safe Storage")).toBe(true)
     expect(rustFileAllowed("D:/x/packages/desktop/apps/browser-engine/src/cef_runtime.rs", "OpenCode Browser Safe Storage")).toBe(true)
     expect(rustFileAllowed("D:/x/packages/desktop/features/office/src/engine/installer.rs", "OpenCode Office Engine.app")).toBe(true)
@@ -155,6 +155,8 @@ describe("rustFileAllowed", () => {
   test("never exempts other display literals in the same file or the same literal elsewhere", () => {
     expect(rustFileAllowed("D:/x/packages/desktop/crates/win-install/src/win/electron.rs", "OpenCode is great")).toBe(false)
     expect(rustFileAllowed("D:/x/packages/desktop/crates/win-install/src/win/electron.rs", "OpenCode.exe.extra")).toBe(false)
+    // The Electron exe-name exemptions converged with the migration removal.
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/win-install/src/win/electron.rs", "OpenCode.exe")).toBe(false)
     expect(rustFileAllowed("D:/x/packages/desktop/crates/opencode-ui/src/lib.rs", "OpenCode.exe")).toBe(false)
     expect(rustFileAllowed("D:/x/packages/desktop/crates/opencode-kit/src/client/http.rs", "X-OpenCode-Mcp-App")).toBe(false)
     expect(rustFileAllowed("D:/x/packages/desktop/crates/browser-pane/src/cookies/electron.rs", "OpenCode Key")).toBe(false)
