@@ -209,6 +209,22 @@ fresh build (zero leaks at Phase 1 exit).
 | Generation define | `parity/cli/client.ts` `cliNameDefine = ["--define", 'OPENCODE_CLI_NAME="opencode"']` wired through `parity/fixtures.ts`, `script/drift.ts`, `script/generate.ts` | **Keep the define on every fixture-spawning path** — fixtures are generated from untransformed TS source; the define pins USAGE/root-name to `opencode` for the Rust spec (sandbox env `OPENCODE_CLI_NAME` is Rust-only) |
 | fileURLToPath infra (39) | `script/gen/*` (15), `parity/oracle/*` (15), `parity/{app/scenarios.test.tsx, component/E.16-models.tsx, component/U.6-motion.tsx, fixtures.ts, lib/component.tsx}`, `script/{drift,generate,generate-api,perf}.ts` | Windows `URL.pathname` drive-letter mangling fix (standard URL spec, upstream Linux-centric infra). Upstream edits: keep `fileURLToPath`; registry-tracked environment adaptation |
 
+### Phase 2 — Rune desktop identity (in progress; plan `docs/superpowers/plans/2026-12-22-rune-upgrade-phase2.md`)
+
+#### T1 Brand source + rust generator + crates/brand + check extension — `598933cf21` + `88573c1468`
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `packages/brand/src/index.ts` (fork-owned) | +6 fields: scheme/publisher/desktopBinaryBase/cliBinaryBase/dataDirSlug/changelogURL; updateBaseURL comment → rune_update AnomalyFeed | Fork-owned; no upstream conflict |
+| `script/brand/rust.ts` + `rust.test.ts` (fork-added) | Brand → `crates/brand/src/lib.rs` generator (30 pub const) + `--check` drift gate | Fork-added; generator reads Brand, never hardcode |
+| `script/brand/{shared,check,shared.test}.ts` | rustLiteralBodies (nested comments/raw strings) + RUST_FILE_ALLOWANCES (file×exact-literal) + desktop targets + sync gate at check head | Fork-owned infra; **allowances converge during sweeps** (empty-turning entries harmless); RUST_BINARY_ALLOWANCES re-derived from real bytes at exit |
+| `packages/desktop/crates/brand/` (fork-added crate `opencode-brand`) | Generated identity constants, zero deps, `#![forbid(unsafe_code)]` | **Generated — regenerate via `bun script/brand/rust.ts`, never hand-merge**; upstream crate churn irrelevant |
+| `packages/desktop/Cargo.toml` + `Cargo.lock` | members + `"crates/brand"` (alphabetical, after authenticode) | Upstream adds members: keep the brand entry; lock via cargo |
+
+Red baseline at T1: 370 leaks / 259 files (.rs 158/59 files, locales 190, plugins JS 17, toml 3,
+html 1, webmanifest 1) — `D:\tmp\p2-t1-red-baseline.txt` + counts. Expected-red arc: sweeps T7–T9
+burn it down; exit gate T13 zero.
+
 ## Functional whitelist (KEEP — never sweep)
 
 Deliberately not rebranded; renaming would break behavior or upstream merges:
@@ -450,9 +466,10 @@ fileURLToPath infra adaptation — not added logic.
 
 ## Phase 2 pending (Rune desktop identity/brand — design §3)
 
-- `script/brand/rust.ts` generator → `packages/desktop/crates/brand/src/lib.rs`; brand check
-  scope extends to the Rust workspace (source + build artifacts); `BINARY_ALLOWANCES`
-  re-derived for Rune functional strings.
+- ~~`script/brand/rust.ts` generator → `packages/desktop/crates/brand/src/lib.rs`; brand check
+  scope extends to the Rust workspace (source + build artifacts)~~ **done T1 `598933cf21`+`88573c1468`**
+  (source scan live, red baseline 370; `RUST_BINARY_ALLOWANCES` re-derived for Rune functional
+  strings at exit T13).
 - Windows install identity: `crates/win-install/src/product.rs` (exe/dll names, PUBLISHER,
   HOMEPAGE, `myopenbuild://` scheme, appId `cn.myopenbuild.desktop*`, display names);
   binary rename `opencode-desktop.exe/dll` → `myopenbuild-desktop.*`.
@@ -468,8 +485,9 @@ fileURLToPath infra adaptation — not added logic.
   egg removal per my.2; web UI (`apps/web` WASM) same treatment.
 - Desktop plugin display boundary: `plugins/{ssh,wsl}` UI strings/locales display values/
   whatsnew changelog URL; internal identifiers permanent KEEP (whitelist).
-- `Brand` constants: scheme/publisher/binary names added when the Rust generator needs them;
-  `updateBaseURL` stale Electron comment updated; desktop comment/description residuals swept.
+- ~~`Brand` constants: scheme/publisher/binary names added when the Rust generator needs them;
+  `updateBaseURL` stale Electron comment updated~~ **done T1 `598933cf21`**; desktop
+  comment/description residuals swept (T8/T9).
 
 ## CI & verification gates
 

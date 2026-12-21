@@ -164,12 +164,12 @@ T1 brand crate+生成器+check 扩展 ─┬─► T2 win-install 身份+干净�
 **目标**：跨栈身份单一来源落地（设计 L77–80、L101–103）；生成物入库 + 同步门；Rust 扫描红基线建立。
 
 **Steps:**
-- [ ] 1a Brand 真源扩展（6 新字段 + L15 陈旧注释修正）
-- [ ] 1b TDD：rust.test.ts 先写跑红 → rust.ts 生成器实现跑绿 → 生成 crates/brand/src/lib.rs
-- [ ] 1c crates/brand Cargo.toml + workspace members 插入 + `cargo build -p opencode-brand`（Cargo.lock 更新入库）
-- [ ] 1d TDD：shared.test.ts 新用例先红 → shared.ts/check.ts Rust 扩展实现跑绿
-- [ ] 红基线：brand check 全清单落盘 D:\tmp\p2-t1-red-baseline.txt + 按文件分组计数表
-- [ ] 验证与提交（2 commits）+ 控制器记账
+- [x] 1a Brand 真源扩展（6 新字段 + L15 陈旧注释修正）
+- [x] 1b TDD：rust.test.ts 先写跑红 → rust.ts 生成器实现跑绿 → 生成 crates/brand/src/lib.rs
+- [x] 1c crates/brand Cargo.toml + workspace members 插入 + `cargo build -p opencode-brand`（Cargo.lock 更新入库）
+- [x] 1d TDD：shared.test.ts 新用例先红 → shared.ts/check.ts Rust 扩展实现跑绿
+- [x] 红基线：brand check 全清单落盘 D:\tmp\p2-t1-red-baseline.txt + 按文件分组计数表
+- [x] 验证与提交（2 commits）+ 控制器记账
 
 ### 1a. `packages/brand/src/index.ts` 扩展（外科手术点）
 
@@ -1101,3 +1101,27 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
   release-thin PGO 环境失败有 dev profile 兜底（T5）+ 出口全量（T13）。
 - **执行方式**：subagent-driven 已由用户裁定，不再询问；每任务 fresh implementer +
   spec review + 控制器记账；仅不可逆/公开动作前停。
+
+---
+
+## 执行记录
+
+### Task 1 — APPROVE（spec review A1–E19 全 PASS）
+
+- **Commits**：`598933cf21` feat(brand): add desktop identity constants and rust generator（7 文件 +231/−1）；
+  `88573c1468` feat(brand): extend brand check to the Rune workspace（3 文件 +312/−18）。
+- **验证（implementer + reviewer 独立重跑双份）**：script/brand bun test **76 pass 0 fail**（58 旧无回归 + 18 新，201 expects）；
+  `rust.ts --check` exit 0（30 constants in sync）；`cargo build -p opencode-brand --offline` exit 0（0.61s）；
+  同步门端到端（篡改→exit 1→恢复）实测。
+- **红基线（P2.16 预期红）**：`D:\tmp\p2-t1-red-baseline.txt` 370 泄漏 / 259 文件；
+  分组：.rs 158（59 文件）· locales JSON 190（rune 64 + official 63 + fill 63，各 1）· plugins JS 17（5 文件）·
+  toml 3 · html 1 · webmanifest 1。逐文件计数表 `D:\tmp\p2-t1-counts.txt`。
+  最大头：browser-pane/cookies/electron.rs 19、updater_progress.rs 12、sidecar/cli.rs 9、cookies/icons.rs 9。
+- **豁免表状态**：16 条初始；net-trust/github_pr/unpaid/client 系 0 泄漏（命中）；
+  go_refusal Plus/Teams 与 mcp-apps X-OpenCode-Mcp-App 条目今日空转（真实字面量带 Go 前瞻排除 /
+  头名只在注释与 HTML 原始串内）——**Task 8 注意**：mcp-apps/server.rs 的 HTML 原始串整串仍报 1 泄漏，
+  随扫荡处置，勿误以为该文件已干净。
+- **reviewer 偏离裁定（7 条全可接受）**：--check 逐行文本比对（CRLF 漂移仍暴露）；RUST_SOURCE
+  首边界 `(?:^|[\\/])` 修正（Glob 返回 cwd 相对路径，首版 .rs 静默跳过——基线有效性关键修复，已加回归用例）；
+  binaryBrandLeaks 加性 extraAllowances 参数；check.ts 存量 else-if 链最小扩展；同步门用 PATH bun。
+- **registry**：Phase 2 surgical 子节已登记（crates/brand 生成物纪律 + workspace members + Brand 新字段）。
