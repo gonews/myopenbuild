@@ -1,6 +1,6 @@
 // `ssh` itself (Desktop's `command.ts`, `remote-cli.ts`, `bootstrap.ts`): the target a user
 // types, the options every connection takes, the tunnel's, and the scripts run on the host to
-// find, install and start its OpenCode service and read its registration.
+// find, install and start its myopenbuild service and read its registration.
 
 const decode = require("./decode");
 
@@ -442,10 +442,10 @@ const REGISTRATION =
 command.discoverScript = function discoverScript() {
     return (
         'set -eu\n' +
-        'cli=$(command -v opencode || true)\n' +
-        'if [ -z "$cli" ] && [ -x "$HOME/.opencode/bin/opencode" ]; then cli="$HOME/.opencode/bin/opencode"; fi\n' +
+        'cli=$(command -v myopenbuild || true)\n' +
+        'if [ -z "$cli" ] && [ -x "$HOME/.opencode/bin/myopenbuild" ]; then cli="$HOME/.opencode/bin/myopenbuild"; fi\n' +
         'if [ -z "$cli" ]; then\n' +
-        '  for binary in "$HOME"/\'.opencode/desktop-ssh\'/*/opencode; do\n' +
+        '  for binary in "$HOME"/\'.opencode/desktop-ssh\'/*/myopenbuild; do\n' +
         '    if [ -x "$binary" ]; then cli="$binary"; fi\n' +
         "  done\n" +
         "fi\n" +
@@ -473,7 +473,7 @@ command.validVersion = function validVersion(version) {
 };
 
 command.binaryPath = function binaryPath(version) {
-    return `$HOME/.opencode/desktop-ssh/${version}/opencode`;
+    return `$HOME/.opencode/desktop-ssh/${version}/myopenbuild`;
 };
 
 command.startCliScript = function startCliScript(cliPath) {
@@ -504,25 +504,25 @@ command.archiveUrl = function archiveUrl(target, version) {
     if (!hasOwn(ARCHIVES, target)) {
         return null;
     }
-    return `https://registry.npmjs.org/@opencode/cli-${target}/-/cli-${target}-${version}.tgz`;
+    return `https://registry.npmjs.org/myopenbuild-cli-${target}/-/myopenbuild-cli-${target}-${version}.tgz`;
 };
 
 command.latestMetadataUrl = function latestMetadataUrl(target) {
     if (!hasOwn(ARCHIVES, target)) {
         return null;
     }
-    return `https://registry.npmjs.org/@opencode/cli-${target}/latest`;
+    return `https://registry.npmjs.org/myopenbuild-cli-${target}/latest`;
 };
 
 // Installs the CLI from `url` into this app's own folder on the host, checking that it runs.
 command.installScript = function installScript(version, url) {
-    const destination = command.quote(`.opencode/desktop-ssh/${version}/opencode`);
+    const destination = command.quote(`.opencode/desktop-ssh/${version}/myopenbuild`);
     return (
         'set -eu\numask 077\ndestination="$HOME"/' +
         destination +
         '\nmkdir -p "$(dirname "$destination")"\nstage=$(mktemp -d "$(dirname "$destination")/.install-XXXXXX")\ntrap \'rm -rf "$stage"\' EXIT\nurl=' +
         command.quote(url) +
-        '\nif command -v curl >/dev/null 2>&1; then\n  curl -fsSL --connect-timeout 15 --max-time 180 "$url" -o "$stage/archive.tgz"\nelse\n  wget -T 180 -O "$stage/archive.tgz" "$url"\nfi\ntar -xzf "$stage/archive.tgz" -C "$stage"\nchmod 755 "$stage/package/bin/opencode"\n"$stage/package/bin/opencode" --version >/dev/null\nmv "$stage/package/bin/opencode" "$destination"\n'
+        '\nif command -v curl >/dev/null 2>&1; then\n  curl -fsSL --connect-timeout 15 --max-time 180 "$url" -o "$stage/archive.tgz"\nelse\n  wget -T 180 -O "$stage/archive.tgz" "$url"\nfi\ntar -xzf "$stage/archive.tgz" -C "$stage"\nchmod 755 "$stage/package/bin/myopenbuild"\n"$stage/package/bin/myopenbuild" --version >/dev/null\nmv "$stage/package/bin/myopenbuild" "$destination"\n'
     );
 };
 

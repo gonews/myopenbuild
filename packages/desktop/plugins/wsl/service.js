@@ -1,4 +1,4 @@
-// Shared WSL `opencode serve --service` adoption and probing for the WSL plugin's app half
+// Shared WSL `myopenbuild serve --service` adoption and probing for the WSL plugin's app half
 // (mirrors `packages/desktop/plugins/ssh/bootstrap.js`). Runs `runtime.serviceSidecarScript`,
 // strips registration sentinel blocks across streaming chunks so passwords never reach logs,
 // probes `/api/info` within `runtime.SERVICE_PROBE_TIMEOUT` with a PID match guard against
@@ -52,7 +52,7 @@ service.pidMatches = function pidMatches(info, expectedPid) {
 };
 
 // True when a response explicitly reports a different positive integer PID (used to fail fast on
-// `503` without waiting out startup retry when another OpenCode process owns the port).
+// `503` without waiting out startup retry when another myopenbuild process owns the port).
 service.hasWrongPid = function hasWrongPid(info, expectedPid) {
     return (
         isPositiveInt(expectedPid) &&

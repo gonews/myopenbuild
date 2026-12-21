@@ -1,6 +1,6 @@
 // WSL's commands and what they print (Desktop's `runtime.ts`, `remote-cli.ts`): `wsl.exe`'s
 // arguments, the scripts run inside a distro, and the parsers for `--list --verbose`,
-// `--list --online` and `opencode --version`.
+// `--list --online` and `myopenbuild --version`.
 
 const decode = require("./decode");
 
@@ -12,7 +12,7 @@ runtime.TIMEOUT = 20;
 // Optional `service.json` read on sidecar start: short enough that a slow login shell cannot
 // stall spawning the sidecar for the full `TIMEOUT`.
 runtime.SERVICE_CONFIG_TIMEOUT = 5;
-// Installs (WSL, a distro, OpenCode).
+// Installs (WSL, a distro, myopenbuild).
 runtime.INSTALL_TIMEOUT = 15 * 60;
 // How long a started server has to answer `/api/info`.
 runtime.HEALTH_TIMEOUT = 30;
@@ -68,11 +68,11 @@ function isAllowedServiceEnv(key, value) {
 }
 
 // The managed CLI's path, falling back to non-Windows-interop PATH entries and standard
-// install locations (so package-managed installs like `/usr/bin/opencode` are discovered).
+// install locations (so package-managed installs like `/usr/bin/myopenbuild` are discovered).
 runtime.DISCOVER_SCRIPT = [
     'cli=""',
-    'if [ -n "${HOME:-}" ] && [ -f "$HOME/.opencode/bin/opencode" ] && [ -x "$HOME/.opencode/bin/opencode" ]; then',
-    '  cli="$HOME/.opencode/bin/opencode"',
+    'if [ -n "${HOME:-}" ] && [ -f "$HOME/.opencode/bin/myopenbuild" ] && [ -x "$HOME/.opencode/bin/myopenbuild" ]; then',
+    '  cli="$HOME/.opencode/bin/myopenbuild"',
     'fi',
     'if [ -z "$cli" ]; then',
     '  __oc_rest="${PATH:-}:"',
@@ -85,19 +85,19 @@ runtime.DISCOVER_SCRIPT = [
     '      *) continue ;;',
     '    esac',
     '    __oc_dir="${__oc_dir%/}"',
-    '    if [ -f "$__oc_dir/opencode" ] && [ -x "$__oc_dir/opencode" ]; then',
-    '      cli="$__oc_dir/opencode"',
+    '    if [ -f "$__oc_dir/myopenbuild" ] && [ -x "$__oc_dir/myopenbuild" ]; then',
+    '      cli="$__oc_dir/myopenbuild"',
     '      break',
     '    fi',
     '  done',
     'fi',
     'if [ -z "$cli" ]; then',
-    '  if [ -n "${HOME:-}" ] && [ -f "$HOME/.local/bin/opencode" ] && [ -x "$HOME/.local/bin/opencode" ]; then',
-    '    cli="$HOME/.local/bin/opencode"',
-    '  elif [ -f /usr/local/bin/opencode ] && [ -x /usr/local/bin/opencode ]; then',
-    '    cli=/usr/local/bin/opencode',
-    '  elif [ -f /usr/bin/opencode ] && [ -x /usr/bin/opencode ]; then',
-    '    cli=/usr/bin/opencode',
+    '  if [ -n "${HOME:-}" ] && [ -f "$HOME/.local/bin/myopenbuild" ] && [ -x "$HOME/.local/bin/myopenbuild" ]; then',
+    '    cli="$HOME/.local/bin/myopenbuild"',
+    '  elif [ -f /usr/local/bin/myopenbuild ] && [ -x /usr/local/bin/myopenbuild ]; then',
+    '    cli=/usr/local/bin/myopenbuild',
+    '  elif [ -f /usr/bin/myopenbuild ] && [ -x /usr/bin/myopenbuild ]; then',
+    '    cli=/usr/bin/myopenbuild',
     '  fi',
     'fi',
     'if [ -n "$cli" ]; then printf \'%s\\n\' "$cli"; fi',
@@ -192,15 +192,15 @@ runtime.installScript = function installScript(version) {
         return null;
     }
     return (
-        "set -eu\ncurl -fsSL https://raw.githubusercontent.com/anomalyco/opencode/v2/install | bash -s -- --version " +
+        "set -eu\ncurl -fsSL https://myopenbuild.com/install | bash -s -- --version " +
         runtime.quote(version) +
-        '\n"$HOME/.opencode/bin/opencode" --version >/dev/null\n'
+        '\n"$HOME/.opencode/bin/myopenbuild" --version >/dev/null\n'
     );
 };
 
 // Shared bash environment prelude: bounded login-shell PATH probe (merged ahead of inherited
 // PATH and deduplicated), standard user bin dirs, Windows `/mnt/*` stripped, saved
-// `opencode service set env` applied before loopback `NO_PROXY`/`no_proxy` merge and
+// `myopenbuild service set env` applied before loopback `NO_PROXY`/`no_proxy` merge and
 // sidecar-authoritative overrides.
 function envPreludeLines(serviceEnv) {
     const envLines = [];
@@ -326,7 +326,7 @@ function envPreludeLines(serviceEnv) {
     ];
 }
 
-// Standalone sidecar fallback script: runs `opencode serve` directly on `port`.
+// Standalone sidecar fallback script: runs `myopenbuild serve` directly on `port`.
 runtime.sidecarScript = function sidecarScript(opencode, password, port, packaged, serviceEnv) {
     return [
         ...envPreludeLines(serviceEnv),
@@ -468,7 +468,7 @@ function serviceFilename(channel) {
     return `service-${ch.replace(/[^a-zA-Z0-9._-]/g, "-")}.json`;
 }
 
-// Adopts a running WSL `opencode serve --service` (or starts it via `service start` when none
+// Adopts a running WSL `myopenbuild serve --service` (or starts it via `service start` when none
 // is live), selects a single winning registration per scan (avoiding re-reading from disk),
 // prints `watcher_pid=<N>` and that exact payload inside format-split random sentinels, then
 // holds the WSL session open while the selected daemon PID stays alive.
@@ -679,7 +679,7 @@ runtime.firstLine = function firstLine(value) {
     return null;
 };
 
-// `opencode --version`'s version: the word after its last ` v`, or the line.
+// `myopenbuild --version`'s version: the word after its last ` v`, or the line.
 // Reject error text that wsl.exe prints to stdout when a distro is missing.
 runtime.parseVersion = function parseVersion(output) {
     const line = runtime.firstLine(output);
