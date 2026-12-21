@@ -9,6 +9,11 @@ export type Side = "ts" | "rs"
 const rs = path.resolve(import.meta.dir, "../..")
 const cli = path.resolve(rs, "../cli")
 
+// Fixtures record the CLI under the name the Rust spec uses (`opencode`); the TS source's fallback is
+// the fork's dev/build name (`myopenbuild`). OPENCODE_CLI_NAME is a build-time define, not an env read,
+// so pin it for every recording run to make both sides agree without touching the source fallback.
+export const cliNameDefine = ["--define", 'OPENCODE_CLI_NAME="opencode"']
+
 export function parseSides(value: string | undefined): [Side, Side] {
   const sides = (value ?? "ts,rs").split(",")
   if (sides.length !== 2 || !sides.every((side): side is Side => side === "ts" || side === "rs"))
@@ -25,6 +30,7 @@ export function command(side: Side, args: string[]) {
       "bun",
       "--no-install",
       `--preload=${Bun.resolveSync("@opentui/solid/preload", cli)}`,
+      ...cliNameDefine,
       path.join(cli, "src/index.ts"),
       ...args,
     ]
@@ -90,6 +96,7 @@ export async function sandbox(env: Record<string, string> = {}): Promise<Sandbox
       XDG_STATE_HOME: paths.state,
       XDG_CACHE_HOME: paths.cache,
       TMPDIR: paths.tmp,
+      // The Rust binary reads this env (help::name()); the TS side is pinned by cliNameDefine.
       OPENCODE_CLI_NAME: "opencode",
       OPENCODE_DISABLE_AUTOUPDATE: "1",
       ...env,

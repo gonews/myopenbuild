@@ -5,6 +5,7 @@
 // Oracle scripts whose first line names them a "helper" (E.2-history.ts, F.4-local.ts, and others) write no
 // fixture: Rust tests run them with arguments, so they are skipped here.
 import { fileURLToPath } from "node:url"
+import { cliNameDefine } from "./cli/client"
 
 const parity = fileURLToPath(new URL(".", import.meta.url))
 const scripts = Array.from(new Bun.Glob("oracle/*.ts").scanSync({ cwd: parity })).sort()
@@ -17,13 +18,13 @@ const scenarios = Array.from(new Bun.Glob("scenarios/*/*.app.ts").scanSync({ cwd
   .sort()
   .map((file) => file.slice("scenarios/".length, -".app.ts".length))
 
-for (const script of oracles) run(["bun", "run", script])
+for (const script of oracles) run(["bun", "run", ...cliNameDefine, script])
 // Component scripts and scenarios run from parity/ so bun picks up the TUI preloads in parity/bunfig.toml.
-for (const script of components) run(["bun", "run", script])
+for (const script of components) run(["bun", "run", ...cliNameDefine, script])
 // One process per scenario: the TUI keeps module state, such as the prompt drafts of
 // component/prompt/draft-stash.ts, that would carry one scenario's input into the next.
 for (const scenario of scenarios)
-  run(["bun", "test", "./app/scenarios.test.tsx"], { PARITY_SCENARIO: scenario })
+  run(["bun", "test", ...cliNameDefine, "./app/scenarios.test.tsx"], { PARITY_SCENARIO: scenario })
 if (oracles.length + components.length + scenarios.length === 0)
   console.log("fixtures: no oracle scripts, component scripts, or app scenarios yet")
 

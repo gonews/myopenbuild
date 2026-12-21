@@ -10,6 +10,7 @@
 //
 // Run it on a clean tree. Files already dirty before the run count only if the run changes them again.
 import { fileURLToPath } from "node:url"
+import { cliNameDefine } from "../parity/cli/client"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const parity = `${root}parity/`
@@ -23,7 +24,7 @@ const started = performance.now()
 for (const script of Array.from(new Bun.Glob("script/gen/*.ts").scanSync({ cwd: root }))
   .sort()
   .filter((script) => all || !slow.has(script)))
-  run(["bun", "run", script], root)
+  run(["bun", "run", ...cliNameDefine, script], root)
 
 // The same oracle selection as parity/fixtures.ts: a first line that says "helper" writes no fixture.
 const oracles = await Promise.all(
@@ -34,15 +35,15 @@ const oracles = await Promise.all(
       helper: /\bhelper\b/.test((await Bun.file(`${parity}${script}`).text()).split("\n", 1)[0]),
     })),
 )
-for (const oracle of oracles.filter((oracle) => !oracle.helper)) run(["bun", "run", oracle.script], parity)
+for (const oracle of oracles.filter((oracle) => !oracle.helper)) run(["bun", "run", ...cliNameDefine, oracle.script], parity)
 
 if (recordings) {
   for (const script of Array.from(new Bun.Glob("component/*.tsx").scanSync({ cwd: parity })).sort())
-    run(["bun", "run", script], parity)
+    run(["bun", "run", ...cliNameDefine, script], parity)
   for (const scenario of Array.from(new Bun.Glob("scenarios/*/*.app.ts").scanSync({ cwd: parity }))
     .sort()
     .map((file) => file.slice("scenarios/".length, -".app.ts".length)))
-    run(["bun", "test", "./app/scenarios.test.tsx"], parity, { PARITY_SCENARIO: scenario })
+    run(["bun", "test", ...cliNameDefine, "./app/scenarios.test.tsx"], parity, { PARITY_SCENARIO: scenario })
 }
 
 const after = await snapshot()
