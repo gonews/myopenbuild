@@ -316,7 +316,8 @@ git commit -m "feat(core): rebrand OAuth client metadata to myopenbuild"
 
 **Files:**
 - `packages/cli/package.json`、`bin/opencode.cjs`→`bin/myopenbuild.cjs`（rename）、删 `bin/opencode2.cjs`
-- `script/build.ts`、`script/build-node.ts`、`script/pack.ts`、`vite.node.config.ts`、`dev/{entry,refresh,route.tsx,tui}.ts`、`Dockerfile`
+- `script/build.ts`、`script/build-node.ts`、`script/pack.ts`、`script/service-smoke.ts`（binary 名一行，旧 fork publish commit 意图，初版清单遗漏已补）、`vite.node.config.ts`、`dev/{entry,refresh,route.tsx,tui}.ts`、`Dockerfile`
+- `src/commands/commands.ts` **仅 L73 fallback 一行**（例外：测试从源码跑无 define，help-usage 断言须 fallback 改名才过；控制器批准。description 串仍归 Task 8）
 - 根 `turbo.json`
 - `packages/desktop/scripts/fetch-cli.mjs`（desktop 拉 CLI 子包口径，跨阶段耦合见边界注）
 - 测试：`test/{debug-config,debug-paths,default-directory,login-alias,mcp-auth-choices,server-connection}.test.ts`
@@ -518,7 +519,7 @@ git commit -m "feat(cli): rebrand install chain and port remote cli to rune plug
 - tui：`src/component/{dialog-update,error-component}.tsx`（**surgical**——源码级测试断言，只改特定行）
 - plugin-browser：`src/{machine,skill,tools}.ts`
 - cli-rs：`crates/cli/src/args.rs`、`crates/tui/src/dialogs/update.rs`、`crates/tui/src/features/title.rs`（Home/fallback title "myopenbuild"；**`"OC | "` 前缀保留** residual）
-- cli：`src/commands/{commands.ts,handlers/upgrade.ts}`、`src/acp/service.ts`（**控制器预检增补**：terminal-auth `command:"opencode"`→`"myopenbuild"`——v2.5.1 即存在、旧 fork 遗漏未改，rename 后指向不存在 binary；按「binary 名随 rename」原则外科补改，registry 记为 re-derive 改进。label "OpenCode Login" 属大写显示串随扫荡。`acp/agent.ts` `agent({name:"opencode"})` ACP 协议身份**保留**；standalone/server-connection basic-auth username "opencode" 协议凭据**保留**；Effect service keys "@opencode/cli/…" 内部标识**保留**）
+- cli：`src/commands/{commands.ts,handlers/upgrade.ts}`（**commands.ts L73 fallback 已在 Task 5 改，勿重复**；本任务只改 description "OpenCode command line interface"→"myopenbuild…" 等显示串）、`src/acp/service.ts`（**控制器预检增补**：terminal-auth `command:"opencode"`→`"myopenbuild"`——v2.5.1 即存在、旧 fork 遗漏未改，rename 后指向不存在 binary；按「binary 名随 rename」原则外科补改，registry 记为 re-derive 改进。label "OpenCode Login" 属大写显示串随扫荡。`acp/agent.ts` `agent({name:"opencode"})` ACP 协议身份**保留**；standalone/server-connection basic-auth username "opencode" 协议凭据**保留**；Effect service keys "@opencode/cli/…" 内部标识**保留**）
 - 配套测试：core `test/{machine-frames,mcp/quirks,mcp/resilience,oauth-page,tool-websearch,plugin/provider/claude-agent/claude/tools}.test.ts`、tui `test/component/dialog-update.test.tsx`、cli-rs `crates/tui/tests/all/system.rs`
 
 **依赖：** Task 1（brand check）、Tasks 2-7（结构性改动先就位，扫荡见最终态）
