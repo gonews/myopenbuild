@@ -1,7 +1,7 @@
 [package]
 name = "opencode-feature-tick-cadence"
 version = "0.0.1"
-description = "Per-window poll cadence state machines, skip-flag classification, preamble caching, and clean-frame certification for OpenCode (Rune)"
+description = "Per-window poll cadence state machines, skip-flag classification, preamble caching, and clean-frame certification for myopenbuild (Rune)"
 edition.workspace = true
 license.workspace = true
 publish = false

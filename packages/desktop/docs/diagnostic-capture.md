@@ -1,6 +1,6 @@
 # Diagnostic Capture (`.runecap` v1), Inspect Socket v2 & Fixture Replay
 
-OpenCode (Rune) adopts Rune's observed diagnostic capture format (`.runecap` v1), `--inspect-socket` v2 transport (including same-user Windows named pipes), off-UI encoding with fast interval-preserving trimming (`anomalyco/rune#4747`, `anomalyco/rune#5009`), and controlled fixture replay contract.
+myopenbuild (Rune) adopts Rune's observed diagnostic capture format (`.runecap` v1), `--inspect-socket` v2 transport (including same-user Windows named pipes), off-UI encoding with fast interval-preserving trimming (`anomalyco/rune#4747`, `anomalyco/rune#5009`), and controlled fixture replay contract.
 
 ## Built-in command: `diag.save_capture`
 

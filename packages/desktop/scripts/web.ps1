@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-  Builds OpenCode (Rune) for the browser (apps/web) and serves it on a local port.
+  Builds myopenbuild (Rune) for the browser (apps/web) and serves it on a local port.
 
 .DESCRIPTION
   Builds apps/web for wasm32-unknown-unknown, runs wasm-bindgen, and puts the page in
   target/web/. Then serves that folder on http://127.0.0.1:<Port>; open it in Chrome or Edge
   (WebGPU) and give it a server URL, or open it with ?server=<url> (and &password=<pw>).
 
-  The OpenCode server must allow the page's origin: a page on http://localhost:<any> or
+  The myopenbuild server must allow the page's origin: a page on http://localhost:<any> or
   http://127.0.0.1:<any> always is. A page anywhere else needs `opencode serve --cors <origin>`.
 
   Needs: rustup's wasm32-unknown-unknown target, wasm-bindgen-cli at the Cargo.lock version

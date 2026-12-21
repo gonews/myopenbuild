@@ -1,6 +1,6 @@
-# Releasing OpenCode (Rune)
+# Releasing myopenbuild (Rune)
 
-OpenCode (Rune) lives in `packages/desktop` inside `anomalyco/opencode`.
+myopenbuild (Rune) lives in `packages/desktop` inside `anomalyco/opencode`.
 
 In `anomalyco/opencode`:
 - `.github/workflows/check-desktop.yml` runs the Rune guardrails on pull requests and pushes touching `packages/desktop`.

@@ -1,7 +1,7 @@
 [package]
 name = "opencode-plugin-runtime"
 version = "0.0.1"
-description = "Reusable App-independent PsychoScript (JS) plugin runtime primitives shared across OpenCode Rune hosts"
+description = "Reusable App-independent PsychoScript (JS) plugin runtime primitives shared across myopenbuild Rune hosts"
 edition = "2024"
 license.workspace = true
 publish = false

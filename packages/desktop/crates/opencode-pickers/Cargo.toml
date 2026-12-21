@@ -1,7 +1,7 @@
 [package]
 name = "opencode-pickers"
 version = "0.0.1"
-description = "Embeddable OpenCode composer agent, model, preset, effort, speed, and project pickers for Rune apps"
+description = "Embeddable myopenbuild composer agent, model, preset, effort, speed, and project pickers for Rune apps"
 edition.workspace = true
 license.workspace = true
 publish = false

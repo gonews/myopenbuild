@@ -1,7 +1,7 @@
 [package]
 name = "terminal"
 version = "0.0.1"
-description = "Embeddable Ghostty-VT terminal pane for Rune apps over OpenCode PTY WebSockets"
+description = "Embeddable Ghostty-VT terminal pane for Rune apps over myopenbuild PTY WebSockets"
 edition.workspace = true
 license.workspace = true
 build = "build_support/entry.rs"

@@ -8,7 +8,7 @@
   </a>
 </p>
 
-<h3 align="center">OpenCode (Rune)</h3>
+<h3 align="center">myopenbuild (Rune)</h3>
 
 <p align="center">
   OpenCode Desktop, rewritten from scratch in Rust on <a href="https://github.com/anomalyco/rune">Rune</a>.<br>
@@ -25,7 +25,7 @@
   <picture>
     <source srcset="docs/assets/app-hero-dark.png" media="(prefers-color-scheme: dark)">
     <source srcset="docs/assets/app-hero-light.png" media="(prefers-color-scheme: light)">
-    <img src="docs/assets/app-hero-light.png" alt="OpenCode (Rune) session with native GPU generative UI, vector flowchart, and split diff review" width="100%">
+    <img src="docs/assets/app-hero-light.png" alt="myopenbuild (Rune) session with native GPU generative UI, vector flowchart, and split diff review" width="100%">
   </picture>
 </p>
 
@@ -35,12 +35,12 @@ No Electron, no DOM, no Chromium at startup. Download the latest `dev` build:
 
 | Platform | Download (`dev`) |
 | --- | --- |
-| **macOS** | [Apple Silicon (`.dmg`)](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-mac-arm64.dmg) · [Intel (`.dmg`)](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-mac-x64.dmg) |
-| **Windows** | [x64 setup](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-win-x64.exe) · [arm64 setup](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-win-arm64.exe) |
-| **Linux x64** | [AppImage](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-linux-x86_64.AppImage) · [DEB](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-linux-amd64.deb) · [RPM](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-linux-x86_64.rpm) |
-| **Linux arm64** | [AppImage](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-linux-arm64.AppImage) · [DEB](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-linux-arm64.deb) · [RPM](https://opencode.ai/update/api/dev/desktop/opencode/opencode-desktop-linux-aarch64.rpm) |
+| **macOS** | [Apple Silicon (`.dmg`)](https://myopenbuild.com/update/api/dev/desktop/opencode/opencode-desktop-mac-arm64.dmg) · [Intel (`.dmg`)](https://myopenbuild.com/update/api/dev/desktop/opencode/opencode-desktop-mac-x64.dmg) |
+| **Windows** | [x64 setup](https://myopenbuild.com/update/api/dev/desktop/opencode/opencode-desktop-win-x64.exe) · [arm64 setup](https://myopenbuild.com/update/api/dev/desktop/opencode/opencode-desktop-win-arm64.exe) |
+| **Linux x64** | [AppImage](https://myopenbuild.com/update/api/dev/desktop/opencode/opencode-desktop-linux-x86_64.AppImage) · [DEB](https://myopenbuild.com/update/api/dev/desktop/opencode/opencode-desktop-linux-amd64.deb) · [RPM](https://myopenbuild.com/update/api/dev/desktop/opencode/opencode-desktop-linux-x86_64.rpm) |
+| **Linux arm64** | [AppImage](https://myopenbuild.com/update/api/dev/desktop/opencode/opencode-desktop-linux-arm64.AppImage) · [DEB](https://myopenbuild.com/update/api/dev/desktop/opencode/opencode-desktop-linux-arm64.deb) · [RPM](https://myopenbuild.com/update/api/dev/desktop/opencode/opencode-desktop-linux-aarch64.rpm) |
 
-<sub>Set <code>chmod +x</code> on Linux AppImage files. macOS, Windows, and Linux AppImage <code>dev</code> builds (blue **OpenCode Dev** app) auto-update in the background. Want to test a pull request alongside <code>dev</code>? See <a href="docs/trying-opencode-rune.md">docs/trying-opencode-rune.md</a>. Release channels and signing: <a href="docs/releasing.md">docs/releasing.md</a>.</sub>
+<sub>Set <code>chmod +x</code> on Linux AppImage files. macOS, Windows, and Linux AppImage <code>dev</code> builds (blue **myopenbuild Dev** app) auto-update in the background. Want to test a pull request alongside <code>dev</code>? See <a href="docs/trying-opencode-rune.md">docs/trying-opencode-rune.md</a>. Release channels and signing: <a href="docs/releasing.md">docs/releasing.md</a>.</sub>
 
 ## What's inside
 
@@ -83,7 +83,7 @@ To scaffold a new Psychoscript JS plugin (`plugins/<id>/`) or decoupled Rust fea
 | Target | Command |
 | --- | --- |
 | **Standalone `session-view` playground** (no server) | `cargo run -p session-view --example read_only` |
-| **Local macOS `.app`** (`~/Applications/OpenCode (Rune).app`) | `apps/desktop/scripts/dev.sh` (or `--release`) |
+| **Local macOS `.app`** (`~/Applications/myopenbuild Dev.app`) | `apps/desktop/scripts/dev.sh` (or `--release`) |
 | **Browser `wasm32`/WebGPU** (`apps/web`) | `pwsh scripts/web.ps1` |
 
 > **Release builds:** `--profile release` is what ships — fat LTO, one codegen unit, plus the PGO profiles in `apps/desktop/pgo/` via `pwsh apps/desktop/scripts/release.ps1` (Windows x64) and `apps/desktop/scripts/build-app.sh` (Apple Silicon macOS). A plain `cargo build --release` omits the PGO profile and takes 25–60 minutes and ~10 GB RAM for one `rustc`. Use `--profile release-quick` or `--profile release-thin` for fast optimized iteration ([docs/fast-builds.md](docs/fast-builds.md)).
@@ -96,7 +96,7 @@ Organized by **progressive disclosure** across four tiers: start at Tier 1 and s
   <picture>
     <source srcset="docs/assets/architecture-dark.svg" media="(prefers-color-scheme: dark)">
     <source srcset="docs/assets/architecture-light.svg" media="(prefers-color-scheme: light)">
-    <img src="docs/assets/architecture-light.svg" alt="OpenCode (Rune) four-tier progressive disclosure architecture" width="100%">
+    <img src="docs/assets/architecture-light.svg" alt="myopenbuild (Rune) four-tier progressive disclosure architecture" width="100%">
   </picture>
 </p>
 

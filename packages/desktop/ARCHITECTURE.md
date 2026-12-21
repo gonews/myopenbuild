@@ -1,6 +1,6 @@
 # Architecture
 
-`packages/desktop` (OpenCode Rune inside `anomalyco/opencode`) uses **progressive disclosure** in its folder layout so contributors and agents can ship features without navigating core internals. All paths below are relative to `packages/desktop/`.
+`packages/desktop` (myopenbuild Rune inside `anomalyco/opencode`) uses **progressive disclosure** in its folder layout so contributors and agents can ship features without navigating core internals. All paths below are relative to `packages/desktop/`.
 
 ## 1. Progressive-Disclosure Layout
 
@@ -75,7 +75,7 @@ Shell kernel, UI foundation, headless runtime, platform utilities, and embeddabl
 | `crates/opencode-code-view` | `opencode-code-view` | Virtualized syntax-highlighted code and diff viewers plus review, delimited table, and label-find data models (built on `opencode-ui`, zero `session-view` dependency) |
 | `crates/opencode-i18n` | `opencode-i18n` | Desktop message catalogs and Rune strings with compile-time validated keys (`t!`, `plural!`, locale date/number formatting) |
 | `crates/opencode-kernel` | `opencode-kernel` | Shell kernel registries (`StateSlots`/`Slot`, `OverlayStack`/`OverlayDispatcher`, `LifecycleScheduler`, `CommandRegistry`), shared host traits (`AppEnv`, `AppFeedback`, `AppOverlays`), and `Feature<S>` (`#![forbid(unsafe_code)]`) |
-| `crates/opencode-kit` | `opencode-kit` | Reusable OpenCode HTTP/SSE/WS client, local `service.json` discovery, general server primitives (`servers/{key,probe,fs,link,sync}`), and session/transcript model (free of app-specific concepts) |
+| `crates/opencode-kit` | `opencode-kit` | Reusable myopenbuild HTTP/SSE/WS client, local `service.json` discovery, general server primitives (`servers/{key,probe,fs,link,sync}`), and session/transcript model (free of app-specific concepts) |
 | `crates/opencode-pickers` | `opencode-pickers` | Embeddable composer agent, model, preset, effort, speed, and project pickers plus `PickerHost`, catalog streaming cache, and chrome `knobs` (`#![forbid(unsafe_code)]`, built on `opencode-ui`, zero `session-view` or `rune-parts` dependency) |
 | `crates/opencode-platform` | `opencode-platform` | OS and WASM host utilities: `wall`, `telemetry`, `askpass`, `web_fetch`, `host` (`PlatformPaths`/`PlatformInfo`), and `storage` (`StoragePort`, zero `opencode-storage` dependency) (`#![forbid(unsafe_code)]`) |
 | `crates/opencode-plugin-runtime` | `opencode-plugin-runtime` | `App`-independent Psychoscript JS plugin runtime primitives (`askpass`, `boot`, `bytes`, `catalogs`, `chunk`, `console`, `contracts`, `contribs`, `dormant`, `flyout`, `hot`, `i18n`, `icons`, `js`, `machines`, `native_icons`, `open_path`, `power`, `qr`, `redraw`, `secrets`, `server_sources`, `sources`, `tasks`, `theme`, `ui_nodes`, `watcher`) |
@@ -87,7 +87,7 @@ Shell kernel, UI foundation, headless runtime, platform utilities, and embeddabl
 | `crates/opencode-ui` | `opencode-ui` | Bottom-layer UI design-system foundation: `palette`, `themes`, `style`, `dialog`, `scroller`, `odometer`, `sheet`, `popover`, `provider_mark`, `keymap`, `widgets`, `panel_chrome`, `popup`, `prompt_history`, `toast` (`#![forbid(unsafe_code)]`, zero `session-view` dependency) |
 | `crates/otlp-lite` | `otlp-lite` | Lightweight OTLP/HTTP trace exporter for local collectors |
 | `crates/project-icon` | `project-icon` | Procedural CPU-shaded project icons and custom icon loader |
-| `crates/rune-drive` | `rune-drive` | OpenCode Drive's simulation frontend endpoint (`OPENCODE_DRIVE`) for any `rune::Runtime`: a headless wall-clock host, the protocol's handshake and `ui.*` requests over WebSocket, the element tree as `ui.state`/`ui.snapshot`, and offscreen pixels as `ui.captureImage` (the image surface), plus optional native MP4 recording via manifest `recording` ({ video, fps }), `ui.recording.finish` ({ path, durationMs }) |
+| `crates/rune-drive` | `rune-drive` | myopenbuild Drive's simulation frontend endpoint (`OPENCODE_DRIVE`) for any `rune::Runtime`: a headless wall-clock host, the protocol's handshake and `ui.*` requests over WebSocket, the element tree as `ui.state`/`ui.snapshot`, and offscreen pixels as `ui.captureImage` (the image surface), plus optional native MP4 recording via manifest `recording` ({ video, fps }), `ui.recording.finish` ({ path, durationMs }) |
 | `crates/rune-parts` | `rune-parts` | Generative UI (```` ```ui ````) outline catalog, parser, checker, HTML renderer, and optional Rune `view` feature (`skills/rune-ui/SKILL.md`) |
 | `crates/session-view` | `session-view` | Embeddable virtualized session timeline built on `opencode-ui` (`TimelineHost` + composable sub-traits in `traits.rs`, `ViewState`, `examples/read_only.rs`; re-exports core `opencode-ui` modules for embedder compatibility; free of desktop shell assumptions) |
 | `crates/tar-zst` | `tar-zst` | Pure-Rust (`#![forbid(unsafe_code)]`) streaming `.tar.zst` unpacker (ustar/PAX/GNU plus strict sidecar bundle policy, bounded 8 MiB zstd window, traversal and symlink-chain confinement) shared by the updater, Windows setup, browser engine, and office engine |
