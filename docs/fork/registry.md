@@ -223,7 +223,8 @@ fresh build (zero leaks at Phase 1 exit).
 
 Red baseline at T1: 370 leaks / 259 files (.rs 158/59 files, locales 190, plugins JS 17, toml 3,
 html 1, webmanifest 1) — `D:\tmp\p2-t1-red-baseline.txt` + counts. Expected-red arc: sweeps T7–T9
-burn it down; exit gate T13 zero.
+burn it down; exit gate T13 zero. Arc so far: 370 (T1) → 356 (T2) → 347 (T3) → 338 (T4/T5/T6)
+→ **148 (T7: locales 190 → 0 via sweep + key-scoped allowances)**.
 
 #### T2 win-install identity + clean break + data dirs — `cb0acd1ca8` + `4550c112fc` + `62925b665f` (+fixes `cef1d01c06` + `7810050725`)
 
@@ -289,6 +290,27 @@ names + L234 inaccurate exclusion comment.
 | File | Intent | Merge checkpoint |
 | --- | --- | --- |
 | `crates/opencode-pickers/src/host/models.rs`, `features/connect/src/view.rs` | POPULAR prepend myopenbuild (11 items, both sites lockstep; upstream ids/order kept) | Upstream POPULAR/order.ts churn: keep myopenbuild first, re-derive upstream order; tagline/Go-hiding/FEATURED stay upstream |
+
+#### T7 i18n 64-locale sweep + key-scoped allowances — `98341e1989` (+fix `5c9c136870`)
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `crates/opencode-i18n/locales/{rune,official,fill}/*.json` (190 files) | Display values rebranded (8162 replacements then 511 upstream-identity values restored); keys/order/format/`rune.egg.*` untouched; intl byte-identical | **Upstream locale sync FORBIDDEN** (sync.ts header declaration); after an upstream merge re-run `bun script/brand/desktop.ts --write` (idempotent, allowance-aware) |
+| `crates/opencode-i18n/sync.ts` | Fork-ownership header: official/intl layers are fork-swept, never re-sync from upstream checkout | Re-derive sweep after merges, not re-sync |
+| `script/brand/{shared,check,desktop,desktop.test}.ts` | `LOCALE_KEY_ALLOWANCES` (file×key×literal, phrase-span level, 4 entries: provider display name / seed "OpenCode Desktop" / de compound "OpenCode-Desktop" / bare retry-target "OpenCode"); check.ts parses locale catalogs value-by-value with key context; desktop.ts keeps allowance spans verbatim (re-run never rebrands them); non-catalog JSON keeps raw scan | Fork-owned infra; allowances express the KEEP whitelist — zero-leak gate and KEEP coexist via exemptions (RUST_FILE_ALLOWANCES precedent) |
+
+Restored-value semantics (fix round, reviewer-confirmed): provider id `opencode` is the upstream
+opencode.ai Console/Zen service — its connect display name stays "OpenCode" (Phase 1 TS core
+integration.name / ai provider name / cli-rs fixtures all KEEP); renaming it would collide with
+the fork's own "myopenbuild Console" provider and misdirect credentials. Storage seed messages
+name the upstream official OpenCode Desktop app because `dirs::official()` reads only
+`ai.opencode.desktop*` — "Close OpenCode Desktop" must target that process, not the fork.
+Seed values live mostly in the fill layer (419/448), rune carries 29. Note: `unpaid.rs` FEATURED
+"OpenCode" allowance literal never actually renders (both branches are t!-covered); kept as
+fallback parity. URL rulings: site links www.opencode.ai→www.myopenbuild.com (62, bidi isolates
+kept) + docs troubleshooting ×3 (fork precedent service-contender); localhost/LAN example URLs
+and upstream service URLs KEEP. Inflection rules (da/no/sv/fi/hr/bs) + de hyphen normalization
+are re-runnable rules in desktop.ts, not hand edits.
 
 ## Functional whitelist (KEEP — never sweep)
 
@@ -556,8 +578,10 @@ fileURLToPath infra adaptation — not added logic.
 - ~~Data dirs: appId-keyed (`dirs.rs`/`install.rs`); `~/.opencode` functional dir unchanged.~~
   **done T2 `62925b665f`+`7810050725`** (slug `myopenbuild` family; plugin sibling scan + glitch
   scratch keyed; forbidden/redact lists keep upstream protection + fork family).
-- Display sweep: `opencode-i18n` (64 locales) + features crates; wordmark/splash assets;
-  egg removal per my.2; web UI (`apps/web` WASM) same treatment.
+- ~~Display sweep: `opencode-i18n` (64 locales)~~ **done T7 `98341e1989`+`5c9c136870`**
+  (locales group zero; upstream-identity values restored under LOCALE_KEY_ALLOWANCES; sync.ts
+  re-sync forbidden). Remaining: features crates display strings (T8); wordmark/splash assets;
+  egg removal per my.2; web UI (`apps/web` WASM) same treatment (T9–T11).
 - Desktop plugin display boundary: `plugins/{ssh,wsl}` UI strings/locales display values/
   whatsnew changelog URL; internal identifiers permanent KEEP (whitelist).
 - ~~`Brand` constants: scheme/publisher/binary names added when the Rust generator needs them;

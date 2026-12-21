@@ -630,10 +630,10 @@ bundled CLI 不可见、静默回落系统 opencode。本任务原子闭合。
 **目标**：设计 L88；P2.8。JSON 值与 Rust 回落字面量锁步（Rust 侧 Task 8）。
 
 **Steps:**
-- [ ] TDD：desktop.test.ts 先写跑红 → desktop.ts 扫荡脚本实现跑绿（替换/豁免/注释跳过/JSON key 不动）
-- [ ] locales 四层 --write 扫荡 + dry-run 清单逐条人工复核（站点链接 vs 上游服务 URL）
-- [ ] sync.ts 头部 fork 所有权声明（禁上游 re-sync）
-- [ ] 验证（tables-check + opencode-i18n 构建 + locales 组泄漏归零）与提交 + 控制器记账
+- [x] TDD：desktop.test.ts 先写跑红 → desktop.ts 扫荡脚本实现跑绿（替换/豁免/注释跳过/JSON key 不动）
+- [x] locales 四层 --write 扫荡 + dry-run 清单逐条人工复核（站点链接 vs 上游服务 URL）
+- [x] sync.ts 头部 fork 所有权声明（禁上游 re-sync）
+- [x] 验证（tables-check + opencode-i18n 构建 + locales 组泄漏归零）与提交 + 控制器记账
 
 ### 机制
 
@@ -667,6 +667,16 @@ bundled CLI 不可见、静默回落系统 opencode。本任务原子闭合。
 
 **目标**：设计 L88；预研 C10 清单（199 行引号字面量）减去 KEEP/已改/豁免。
 
+**P2.17 裁定（T7 review 提请，T8 派发前生效）——P2.7 适用于 Rust 显示字面量**：
+指称**上游提供商/集成/计划**（id opencode/opencode-go、OpenCode Console/Go/Plus/Teams/Free/Zen、
+opencode.ai 服务）的显示串 KEEP 上游名，走 RUST_FILE_ALLOWANCES 精确豁免；指称 **fork 自身产品/应用**
+（窗口标题、关于本应用的 toast/updater 对话框/错误文案）的显示串 SWEEP 为 myopenbuild。
+逐条 dry-run 复核必须按指称对象分类并给上下文证据。具体修正：
+- dialogs/connect/scenes.rs "Sign in with OpenCode" = 上游 opencode 提供商登录场景 → **KEEP**（原清单"→ myopenbuild"作废）；
+- go_limit/scenes.rs + free_limit.rs 裸 OpenCode 按指称分类（上游计划引用 KEEP，fork 自身引用 SWEEP）；
+- **T7 恢复锁步**：features/restore seed toast 回落串含 "OpenCode Desktop" 的与 rune.storage.seed* 恢复值
+  锁步 **KEEP**（豁免）；unpaid.rs FEATURED "OpenCode" 豁免保留（注明：t! 双分支覆盖，回落实际永不渲染）。
+
 **Steps:**
 - [ ] desktop.ts --write（.rs 范围）+ 逐文件人工复核 dry-run 清单（SWEEP/KEEP/豁免三组）
 - [ ] 锁步校验：t!/msg 回落 ↔ rune/en.json 同值（抽查 20 + 全量 diff 复核）
@@ -688,8 +698,8 @@ bundled CLI 不可见、静默回落系统 opencode。本任务原子闭合。
     themes.rs L210 + themes/web.rs DEFAULT_OC2_JSON `"name":"OpenCode"`（id oc-2 KEEP）、
     settings/appearance.rs L280、stories/shell/appearance.rs、
     settings/models.rs "OpenCode Free"（LEAK_PATTERN 已排除，自然保留）、
-    go_limit/scenes.rs + free_limit.rs（OpenCode Go/Free 排除；裸 OpenCode 替换）、
-    dialogs/connect/scenes.rs "Sign in with OpenCode" → myopenbuild、
+    go_limit/scenes.rs + free_limit.rs（OpenCode Go/Free 排除；裸 OpenCode 按 P2.17 指称分类）、
+    dialogs/connect/scenes.rs "Sign in with OpenCode" **KEEP**（P2.17：上游提供商登录场景）、
     story fixtures（model_picker/preset_story/settings stories/composer/session-view fixture）、
     settings_window.rs " · OpenCode" 标题、perf/panel.rs "OpenCode Performance"、
     keep_awake.rs OS 电源理由、dictation SOURCE（P2.6）、aux_windows/host.rs、
@@ -1241,3 +1251,35 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
   内置 fixture 提供商集（anthropic/openai/google/opencode）不含 myopenbuild → 按预案记录
   "排序逻辑不崩"：隔离启动（RUNE_DIRS_ROOT scratch + ISOLATED_SERVER）40s 存活未崩，杀后无残留。
 - **registry**：Desktop ordering pending 标记闭合；T6 surgical 点已登记。
+
+### Task 7 — APPROVE（initial NEEDS-FIX → 修复轮闭合，控制器 inline 验证）
+
+- **Commits**：`98341e1989` feat(desktop): sweep i18n catalogs across 64 locales（193 文件，
+  8162 值替换：rune 1569/official 3497/fill 3096，intl 0 命中字节未动）；
+  修复 `5c9c136870` fix(desktop): restore upstream identity locale values with key-scoped allowances
+  （133 文件：official 63 + fill 61 + rune 5 + script/brand 4）。
+- **spec review（A1–C12）**：扫荡机制全 PASS——190 文件键名/键序零漂移（全量比对非抽样）、
+  rune.egg.* 192 键全保留、格式保留、保留名 1213 处完好、de 连字符归一化 ×7 + fi/hr 屈折覆盖 ×5
+  语法通顺、屈折形态规则（da/no/sv/fi 5 格/hr/bs）残留 0、URL 裁定全对（www ×62 bidi 保留 +
+  docs ×3 fork 先例双核实 + 本地示例 263 保留）、幂等 dry-run 0 变更、sync.ts 禁令、
+  tables-check/build/95 测试/148 计数全绿。**NEEDS-FIX 两条产品语义偏差**：
+  ①provider.connect.opencode.name（63 official）改名违反 P2.7 白名单——id opencode 是上游
+  opencode.ai Console/Zen 服务（dialog.rs CONSOLE_URL 实证），Phase 1 TS/ai/cli-rs 先例全 KEEP，
+  改名致与 fork 自身 "myopenbuild Console" 近同名混淆 + credential 去向失实；
+  ②rune.storage.seed* 448 值来源唯一是上游官方 Desktop（official() 只读 ai.opencode.desktop*），
+  "Close myopenbuild Desktop" 指令让用户关错进程、与同屏真实路径自相矛盾。
+- **修复轮**：恢复 63 + 448 值全等基线（0 失配）；**分布修正**——448 seed 值实际 fill 61 文件/419 +
+  rune 5 文件/29（reviewer "64 rune ×7" 表述失准，implementer 按意图恢复全部并修正豁免 file 范围）；
+  新增 `LOCALE_KEY_ALLOWANCES`（file×key×literal 短语 span 级，4 条：provider 名/seed "OpenCode Desktop"/
+  de 复合词 "OpenCode-Desktop" ×3/重试裸目标 "OpenCode" ×7），shared.ts 定义 +
+  check.ts locale catalog 逐值扫 + desktop.ts transformCatalogValue 豁免 span 原样保留三处共表；
+  非 catalog JSON 行为不变。101 pass/0 fail（76 旧 + 25 desktop，mandate 断言反转 + 6 新豁免正/负用例）。
+- **控制器 inline 验证**：读 shared/check/desktop.ts 全量 diff（span 合并/间隙变换/键序保留正确）；
+  抽样 official/en+de provider 名 = "OpenCode"、rune/en 7 seed 键原文、fill/de retry 原文；
+  独立重跑 bun test 101 pass、brand check 148 不变（149 行）、locales glob 0 泄漏（256 文件）、
+  desktop.ts dry-run 0 变更；树仅余控制器 P2.17 未提交编辑。
+- **P2.17 裁定已写入 T8 节**（T7 review 提请）：P2.7 适用于 Rust 显示串——上游提供商指称 KEEP
+  （scenes.rs "Sign in with OpenCode" 原清单改名项作废）、fork 自身指称 SWEEP；
+  T7 恢复值的 Rust 回落锁步 KEEP；unpaid.rs FEATURED 豁免注明 t! 双分支覆盖回落永不渲染。
+- **brand check 弧**：338 → 148（locales 190 归零，剩余全为非 locale 组，T8/T9 扫）。
+- **registry**：T7 surgical 子节 + LOCALE_KEY_ALLOWANCES 机制已登记；official 层 fork 化 + sync 禁令闭合。
