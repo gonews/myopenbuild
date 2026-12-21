@@ -20,13 +20,8 @@ pub const STABLE_ID: &str = opencode_brand::APP_ID;
 pub const DEV_ID: &str = opencode_brand::APP_ID_DEV;
 pub const BETA_ID: &str = opencode_brand::APP_ID_BETA;
 pub const LOCAL_ID: &str = opencode_brand::APP_ID_LOCAL;
-/// The upstream official scheme, read by the hand-back machinery until the clean break removes it.
-pub const OPENCODE_SCHEME: &str = "opencode";
 /// Internal single-instance lock namespace shared across upgrades.
 pub(crate) const FAMILY: &str = opencode_brand::APP_ID;
-/// Pre-consolidation Windows Rune dev uninstall/registration ID, retained for migration.
-#[cfg(feature = "runtime")]
-pub(crate) const LEGACY_RUNE_ID: &str = "anomaly.opencode-rune";
 
 /// The release channel `channel` names when it is an app of its own beside dev's: `stable` or
 /// `beta` (`electron-builder.config.ts`).

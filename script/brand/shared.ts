@@ -89,13 +89,9 @@ export const BINARY_ALLOWANCES: ReadonlyArray<RegExp> = [
 // the exact literal body in a file its regex matches — never other display strings in that
 // file. Entries that match no real literal today are harmless; the sweep tasks converge them.
 export const RUST_FILE_ALLOWANCES: ReadonlyArray<{ file: RegExp; literal: string }> = [
-  // Upstream Electron coexistence reads: win-install's electron.rs residual guards detect the
-  // official installer's binaries; browser-pane imports the official profile's keychain item;
+  // Upstream coexistence reads: browser-pane imports the official profile's keychain item;
   // browser-engine keeps the official CEF keychain service name; the engine installers stage
   // the official bundle names; the sidecar keeps the official Desktop fallback path segment.
-  { file: /win-install[\\/]src[\\/]win[\\/]electron\.rs$/, literal: "OpenCode.exe" },
-  { file: /win-install[\\/]src[\\/]win[\\/]electron\.rs$/, literal: "OpenCode Dev.exe" },
-  { file: /win-install[\\/]src[\\/]win[\\/]electron\.rs$/, literal: "Uninstall OpenCode.exe" },
   { file: /browser-pane[\\/]src[\\/]/, literal: "OpenCode Safe Storage" }, // official Electron/CEF keychain item
   { file: /browser-engine[\\/]src[\\/]/, literal: "OpenCode Browser Safe Storage" }, // official CEF keychain service
   { file: /(browser-pane|office)[\\/]src[\\/]/, literal: "OpenCode Browser Engine.app" }, // official engine bundle name

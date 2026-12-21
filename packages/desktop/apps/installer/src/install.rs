@@ -217,9 +217,8 @@ pub fn install(p: &Product, location: &InstallLocation, desktop_shortcut: bool, 
         }
         return Err(format!("{} is still running. Close it and try again.", p.name()));
     }
-    let replaces_electron = location.atomic_receipt();
     let (preloaded, unpacked_app) = match prepared {
-        Prepared::Preloaded(stage) => (swap(root, Source::Preloaded(stage), replaces_electron, log)?, None),
+        Prepared::Preloaded(stage) => (swap(root, Source::Preloaded(stage), log)?, None),
         Prepared::Unpacked(app) => (false, Some(app)),
         Prepared::Fallback => (false, None),
     };
@@ -228,7 +227,7 @@ pub fn install(p: &Product, location: &InstallLocation, desktop_shortcut: bool, 
     } else {
         let result = unpacked_app
             .unwrap_or_else(|| unpack(&staging))
-            .and_then(|app| swap(root, Source::Unpacked(&app), replaces_electron, log));
+            .and_then(|app| swap(root, Source::Unpacked(&app), log));
         win_install::remove_dir(&staging);
         result?;
     }
@@ -237,8 +236,8 @@ pub fn install(p: &Product, location: &InstallLocation, desktop_shortcut: bool, 
     }
     // Conservatively sweep superseded updater stages beside `root` now that `p.version()` is installed.
     sweep_superseded_updater_bundles(root, p.version());
-    // Other channels retain their best-effort receipt; the updater repairs it from registration.
-    if !replaces_electron && let Err(e) = win_install::write_receipt(root) {
+    // The receipt stays best-effort; the updater repairs it from registration.
+    if let Err(e) = win_install::write_receipt(root) {
         log(&e);
     }
     let unpacked = started.elapsed();
@@ -255,7 +254,6 @@ pub fn install(p: &Product, location: &InstallLocation, desktop_shortcut: bool, 
         changed
     });
     let changed = changed?;
-    location.finish(p, desktop_shortcut, log)?;
     log(&format!("registered {} (Start menu{}, Apps & features, {}://, notification identity)", p.name(), if desktop_shortcut { ", desktop" } else { "" }, p.scheme()));
     changed.iter().for_each(|line| log(line));
     log(&format!("installed in {} µs ({} µs to put the files in place, {} µs to register)", started.elapsed().as_micros(), unpacked.as_micros(), (started.elapsed() - unpacked).as_micros()));
@@ -354,7 +352,7 @@ enum Source<'a> {
 
 /// Put the bundle in place on the same volume. `false` means a cache donor couldn't move;
 /// the old install has been restored and it is safe to retry from the embedded archive.
-fn swap(root: &Path, mut source: Source<'_>, replaces_electron: bool, log: &dyn Fn(&str)) -> Result<bool, String> {
+fn swap(root: &Path, mut source: Source<'_>, log: &dyn Fn(&str)) -> Result<bool, String> {
     // Keep the installed version available during the final inspection. Only the two renames
     // need the install path to change; the source files stay pinned until the second rename.
     if let Source::Preloaded(stage) = &source && let Err(e) = stage.check_pins() {
@@ -362,7 +360,7 @@ fn swap(root: &Path, mut source: Source<'_>, replaces_electron: bool, log: &dyn 
         return Ok(false);
     }
     // Share `.{root_name}.install.lock` with `rune-update`'s `--apply-update` supervisor across
-    // the entire swap, receipt check, and rollback critical section.
+    // the entire swap and rollback critical section.
     let _install_lock = win_install::acquire_install_lock(root, true)
         .map_err(|e| format!("couldn't lock {} for installation: {e}", root.display()))?;
     // Use the exact canonical `.{folder}.old-<pid>` path expected by `rune-update`'s startup
@@ -419,34 +417,6 @@ fn swap(root: &Path, mut source: Source<'_>, replaces_electron: bool, log: &dyn 
         }
         Err(e) => return Err(format!("couldn't move the installed version aside: {e}")),
     };
-    // Keep Electron's files (including its registered uninstaller) until the new install
-    // has a receipt. A failed receipt can then be retried from the same NSIS invocation.
-    if replaces_electron && let Err(e) = win_install::write_receipt(root) {
-        if in_place {
-            let discard = beside(root, &format!("revert-{}", std::process::id()));
-            let created_discard_here = matches!(
-                std::fs::symlink_metadata(&discard),
-                Err(err) if err.kind() == std::io::ErrorKind::NotFound
-            );
-            if let Err((why, restored)) = win_install::replace_root_dir(root, &old, &discard, EXE, Some(DLL)) {
-                if restored && created_discard_here {
-                    std::fs::remove_dir(&discard).ok();
-                }
-                return Err(format!("{e}; couldn't restore {} from {}: {why}", root.display(), old.display()));
-            }
-            win_install::remove_dir(&discard);
-        } else {
-            let app = match &source {
-                Source::Unpacked(app) => *app,
-                Source::Preloaded(stage) => stage.path.as_path(),
-            };
-            rename(root, app).map_err(|why| format!("{e}; couldn't move the new app back to staging: {why}"))?;
-            if replaced {
-                rename(&old, root).map_err(|why| format!("{e}; couldn't restore {} from {}: {why}", root.display(), old.display()))?;
-            }
-        }
-        return Err(e);
-    }
     if replaced {
         log(if in_place { "replaced the installed version in place" } else { "replaced the installed version" });
         win_install::remove_dir(&old);

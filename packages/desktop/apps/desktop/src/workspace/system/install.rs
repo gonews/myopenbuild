@@ -1,10 +1,10 @@
-//! `opencode-desktop --uninstall`: the installed app removes itself, as Apps & features asks
+//! `myopenbuild-desktop --uninstall`: the installed app removes itself, as Apps & features asks
 //! (`win_install` describes the install, `apps/installer` lays it out). The app is its own
 //! uninstaller, as it is its own update helper, so an update never leaves a stale one behind.
 //!
 //! ```text
-//! opencode-desktop.exe --uninstall [--quiet] [--delete-data] [--plan] [--log <file>]
-//! %TEMP%\opencode-rune-uninstall-<pid>.exe --uninstall-cleanup --wait <pid> --root <install>
+//! myopenbuild-desktop.exe --uninstall [--quiet] [--delete-data] [--plan] [--log <file>]
+//! %TEMP%\myopenbuild-uninstall-<pid>.exe --uninstall-cleanup --wait <pid> --root <install>
 //!     [--caches] [--delete-data] [--log <file>]
 //! ```
 //!
@@ -17,7 +17,7 @@
 //! then itself. Only the folder the uninstall entry names is ever deleted, never the browser
 //! engine every app with a browser pane shares, and while another build that keeps its settings
 //! in the same folders is installed (another release channel; a pull request's build keeps its
-//! own, `rune-opencode.pr-<N>`) they stay. `--plan` prints what would go and does nothing.
+//! own, `myopenbuild.pr-<N>`) they stay. `--plan` prints what would go and does nothing.
 //!
 //! What it deletes is checked first: the install folder must hold the app and be none of the
 //! user's own folders; the updater's folders beside it are allow-listed by name; a data folder
@@ -171,7 +171,7 @@ fn uninstall(a: &Args) -> i32 {
 /// running program can't do to its own folder.
 fn start_cleanup(root: &Path, caches: bool, delete_data: bool, log: Option<&Path>) -> std::io::Result<u32> {
     let temp = std::env::temp_dir();
-    let copy = temp.join(format!("opencode-rune-uninstall-{}.exe", std::process::id()));
+    let copy = temp.join(format!("myopenbuild-uninstall-{}.exe", std::process::id()));
     std::fs::copy(std::env::current_exe()?, &copy)?;
     // A packaged build's exe loads the app from the library that carries its own name
     // (`apps/desktop-thin`): the copy gets one too. A hard link where it can be one: the library
@@ -258,7 +258,7 @@ fn plan(root: &Path, caches: bool, delete_data: bool) -> Plan {
 /// The data folders the flags ask for, each checked: inside the folder Windows names for it
 /// (`SHGetKnownFolderPath`, so no environment variable steers a delete; a `RUNE_DIRS_ROOT` run's
 /// own root instead), with no junction or link on the way down to it. A folder inside another
-/// that goes too goes with it (`%LOCALAPPDATA%\rune-opencode` holds `Cache` and `Logs`).
+/// that goes too goes with it (`%LOCALAPPDATA%\myopenbuild` holds `Cache` and `Logs`).
 fn data_targets(caches: bool, delete_data: bool, exe: &Path) -> Result<Vec<PathBuf>, String> {
     let app = crate::dirs::app().ok_or("the app's folders aren't known")?;
     let rooted = app.is_rooted();
@@ -332,25 +332,22 @@ fn data_free(exe: &Path) -> Result<(), String> {
 }
 
 /// The data folder an installed build keeps (`dirs::app`), from its id: a pull request's build,
-/// stable and beta their own, dev (and a local build) `rune-opencode`; every build
-/// `rune-opencode` under this run's `RUNE_DIRS_ROOT`.
+/// stable and beta their own, dev (and a local build) `myopenbuild`; every build
+/// `myopenbuild` under this run's `RUNE_DIRS_ROOT`.
 fn folder_of(id: &str) -> String {
     if crate::dirs::rooted() {
-        return "rune-opencode".to_owned();
+        return "myopenbuild".to_owned();
     }
-    if id == win_install::STABLE_ID || id == "anomaly.opencode-rune.stable" {
-        return "rune-opencode.stable".to_owned();
+    if id == win_install::STABLE_ID {
+        return "myopenbuild.stable".to_owned();
     }
-    if id == "anomaly.opencode-rune.beta" {
-        return "rune-opencode.beta".to_owned();
+    if id == win_install::BETA_ID {
+        return "myopenbuild.beta".to_owned();
     }
-    if let Some(n) = id
-        .strip_prefix("ai.opencode.desktop.pr.")
-        .or_else(|| id.strip_prefix("anomaly.opencode-rune.pr."))
-    {
-        return format!("rune-opencode.pr-{n}");
+    if let Some(n) = id.strip_prefix("cn.myopenbuild.desktop.pr.") {
+        return format!("myopenbuild.pr-{n}");
     }
-    "rune-opencode".to_owned()
+    "myopenbuild".to_owned()
 }
 
 /// Refuses `root` unless it can be an install folder: absolute and below a drive's top, not one
@@ -487,9 +484,9 @@ mod dialog {
         let title = wide(&format!("Uninstall {}", p.name()));
         let instruction = wide(&format!("Uninstall {}?", p.name()));
         let content = wide(&if own_data {
-            "This removes the app and its Start menu and desktop shortcuts. Your OpenCode sessions stay on the server.".to_owned()
+            "This removes the app and its Start menu and desktop shortcuts. Your myopenbuild sessions stay on the server.".to_owned()
         } else {
-            format!("This removes the app and its Start menu and desktop shortcuts. Its settings stay for the other {} installed, and your OpenCode sessions stay on the server.", p.name())
+            format!("This removes the app and its Start menu and desktop shortcuts. Its settings stay for the other {} installed, and your myopenbuild sessions stay on the server.", p.name())
         });
         let verification = wide("Also delete my settings, tabs, drafts and caches");
         let label = wide("Uninstall");
