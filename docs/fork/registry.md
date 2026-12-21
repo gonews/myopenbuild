@@ -1,0 +1,478 @@
+# myopenbuild fork-change registry
+
+Ground truth for "what did we change": `git diff --name-status v2.6.5...HEAD`
+(baseline = upstream `v2.6.5`, commit `224ee6e2b7`). After merging an upstream release `vX.Y.Z`,
+**advance the baseline**: regenerate with `git diff --name-status vX.Y.Z...HEAD` and update the
+baseline reference above — diffing against the old baseline would include the whole upstream
+delta and pollute the list. Reconcile every group table with the regenerated output.
+
+**Merge-surface size: 237 paths** (218 modified + 1 renamed + 1 deleted + 17 pure additions)
+across **48 linear fork commits** (zero upstream merges — the branch is a clean replay onto
+v2.6.5, see the D6 exception below). The old v2.5.1-based registry (`git show main:docs/fork/registry.md`)
+is superseded by this file; its Electron-era rows are dispositioned in the intent table, not carried.
+
+## Baseline advance — the D6 stack-replacement exception
+
+Baseline advanced **v2.5.1 (`d98c6c183c`) → v2.6.5 (`224ee6e2b7`)** — not by merging, but by a
+**clean re-fork** (design D6, `docs/superpowers/specs/2026-12-20-rune-upgrade-design.md`):
+
+- Upstream replaced the Electron desktop stack with **Rune** (native Rust desktop + WebGPU web
+  app). The old fork's `packages/app`, `packages/gui-plugins`, Electron `packages/desktop`, and
+  the plugin GUI tree are **dead upstream** — merging v2.6.5 into the old fork would have meant
+  resolving hundreds of delete/modify conflicts in trees the fork no longer ships.
+- Instead, branch `rune-upgrade` started at v2.6.5 and **replayed the surviving fork intents**
+  (Phase 1, Tasks 1–9: brand infra, provider, ordering, publish identity, mounts/updater, OAuth,
+  install chain, display sweep, fixture regen). Every old intent has an explicit disposition below.
+- **History join (Phase 5, pending):** a future `git merge -s ours main` will record the old
+  fork's history as merged without taking its tree, so later upstream merges see one lineage.
+  This step is **irreversible and public — it requires explicit user confirmation** before running.
+- After the join, resume the standing policy: **merge release tags only + rerere** (below).
+
+## Fork policy
+
+Three layers, in order of preference:
+
+1. **Additive files** — new code upstream does not have: `packages/brand/*` (the `Brand` single
+   source of identity), `script/brand/*` (build-time transform + audits + icon regen),
+   `packages/core/src/plugin/provider/myopenbuild.ts` (+ its test),
+   `packages/cli/test/uninstall.test.ts`, `docs/fork/*` (this registry, the rune feed contract),
+   `docs/superpowers/*` (upgrade design/plans), `.github/workflows/build-installers.yml`
+   (Phase-0 simplified three-platform installer workflow). These can never conflict textually.
+2. **Build-time transforms** — display strings are rebranded while compiling, so most source
+   files keep upstream's "OpenCode" text and stay unmodified. v2.6.5 mounts:
+   `script/brand/bun.ts` in `packages/cli/script/build.ts` (the CLI Bun pipeline — the only
+   surviving build mount; the old Vite mounts died with the Electron/app trees) and
+   `transformBrandText` in `packages/core/script/generate-api-skill.ts` (generated API skill
+   markdown). Scope re-derived for v2.6.5 in `script/brand/shared.ts`: `FORK_SOURCE` =
+   `ui|protocol|schema|cli|tui` src `.ts/.tsx/.json`; `I18N_FILE` = those packages + `data`
+   `i18n/` directories; `RAW_INSTALL_FILE` = the root `install` script only. Rust has **no
+   transform** — its branding is surgical now and a `rust.ts` generator in Phase 2.
+3. **Surgical edits** — behavior changes (provider, ordering, identity, publish/update
+   endpoints, install chain) and display strings in trees the transform cannot reach
+   (core, server, client, plugin, plugin-browser, cli-rs). Each group carries a merge checkpoint.
+
+## Intent dispositions (old fork → v2.6.5)
+
+| Old intent | Disposition |
+| --- | --- |
+| ① core provider | **Ported** to v2.6.5 `provider.ts` Modal→Neon slot + `provider/myopenbuild.ts` (`createLocalProviderPlugin` compat) — Task 2 |
+| ② ordering (cli/tui/cli-rs) | **Re-pinned** (Task 3); app catalog `order.ts` dead upstream → desktop pickers ordering Phase 2 |
+| ③-desktop identity | Electron dead upstream → **Phase 2** Rune `win-install/product.rs` + `updater/config.rs` rebuild |
+| ③-CLI publish | **Ported** (name/bin/build/pack/turbo/updater endpoints) — Tasks 5/6 |
+| ④ mounts | cli Bun + core api-skill **ported** (Task 6); Vite mounts dead upstream; Rust transform Phase 2 new approach |
+| ④ sweep | Transform shape **re-derived** for v2.6.5 (Tasks 1/8) — brand-check driven, not blind-copied |
+| ⑤ icons | Binary/Electron surfaces dead → **Phase 2** Rune `icons.ts` regen (same master, kept on `main`: `packages/desktop/icons/app-icon.png`) |
+| ⑤ OAuth | **Ported** (`oauth.ts`/`litellm.ts` three values) — Task 4 |
+| ⑥ install | **Ported to the new base** (CPU check kept + branded, v1 branch removed) — Task 7; ssh/wsl → `desktop/plugins/*.js` + CLI pair/ssh-askpass; Electron desktop-cli/app i18n dead upstream |
+| ⑦/⑨ release pipeline | **Phase 4/5 rebuild** (`rune_update` contract: `docs/fork/rune-feed-contract.md`); old `script/mb/` electron-updater tooling stays on `main` |
+| cli-rs fixtures | Transform shape — **regenerated** against branded TS source (Task 9, selective adoption) |
+
+Stale old-registry rows dropped: the `packages/plugin/src/gui/vite.ts` mount (the whole plugin
+GUI tree is gone in v2.6.5), all Electron desktop/app/gui-plugins surgical rows, the
+`script/mb/` release tables, and the old icon-channel tables. They live on `main`'s registry.
+
+## Edited upstream files (the surgical list)
+
+Legend: file → intent → **merge checkpoint** (what to verify when merging upstream).
+
+### ① Core provider — Task 2 `04480a5f51` (1 surgical file; additions: `provider/myopenbuild.ts`, `test/plugin/provider-myopenbuild.test.ts`)
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `packages/core/src/plugin/provider.ts` | Register `MyopenbuildPlugin` + `MyopenbuildKeyPlugin` in the Modal→Neon slot | Upstream adds plugins: keep `MyopenbuildPlugin` **immediately before `MyopenbuildKeyPlugin`** (factory-before-key invariant: the key sign-in only survives when the factory registers first), after Modal, before Neon. Import block alphabetical. `OpencodePlugin`/`internal.ts` untouched. |
+| `packages/core/package.json` + `bun.lock` | `@myopenbuild/brand` workspace dep | Upstream bumps deps: re-add the brand entry; `bun install --registry https://registry.npmjs.org` (npmmirror rewrites the whole lock) |
+
+Discovery is key-gated (`client.apiKey === undefined` → no request; the gateway 401s keyless
+probes). Known residuals: empty-string apiKey bypasses the gate; blanket `tools: true` (below).
+
+### ② Provider ordering — Task 3 `45c1f494bf` + Task 9 `631c3d7c3f` (12 files)
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `packages/cli/src/commands/handlers/auth/login.ts` | `auth login` choice list: myopenbuild first | Upstream adds choices: myopenbuild stays the first entry |
+| `packages/cli/src/commands/handlers/auth/shared.ts` | Shared provider-choice ordering helper | Upstream changes ordering logic: keep myopenbuild head |
+| `packages/tui/src/component/dialog-integration.tsx` | TUI integration dialog order | Upstream adds integrations: keep myopenbuild first |
+| `packages/tui/src/component/model-options.tsx` | TUI model picker order | Upstream adds models/providers: keep myopenbuild first |
+| `packages/cli-rs/crates/cli/src/commands/auth.rs` | Rust CLI auth choices: myopenbuild first | Upstream adds providers: keep myopenbuild first |
+| `packages/cli-rs/crates/tui/src/dialogs/integration/mod.rs` | Rust TUI integration dialog order | Same |
+| `packages/cli-rs/crates/tui/src/dialogs/model.rs` | Rust TUI model dialog order | Same |
+| `packages/cli/test/auth-login-choices.test.ts`, `packages/cli/test/auth.test.ts` | Assert myopenbuild-first | Upstream rewrites expectations: re-apply myopenbuild-first assertions |
+| `packages/tui/test/cli/cmd/tui/integration-options.test.ts`, `model-options.test.ts` | Assert TS dialog/picker order | Same |
+| `packages/cli-rs/crates/tui/tests/all/models.rs` | Positive myopenbuild-first ordering coverage (Task 9 Minor #1: `support::Fake` myopenbuild row appended last, asserted first) | Upstream rewrites: keep the positive pin |
+
+TS↔Rust full-order parity holds for the fork pin; the pre-existing upstream model-picker
+divergence (no name tiebreak in Rust) is upstream-owned — see residuals.
+
+### ③-CLI publish identity — Task 5 `03cce1231c` (23 files)
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `packages/cli/package.json` | Published as `myopenbuild`, bin `myopenbuild`, `myopenbuild-cli-*` subpackage deps, brand dep | Upstream changes scripts/deps: keep name/bin/subpackage ids |
+| `packages/cli/bin/myopenbuild.cjs` (**renamed** from `opencode.cjs`, R095) | npm launcher resolving `myopenbuild-cli-*` platform subpackages | Upstream changes the launcher: port changes to the renamed file |
+| `packages/cli/bin/opencode2.cjs` (**deleted**) | Secondary bin removed (fork ships one bin) | If upstream re-adds/changes it, keep deleted |
+| `packages/cli/script/build.ts` | Build naming + brand transform mount (also ④) | **Keep the `script/brand/bun.ts` mount** (after `appAssetsPlugin`, before `solidPlugin`) and `OPENCODE_CLI_NAME: "'myopenbuild'"` define |
+| `packages/cli/script/build-node.ts`, `vite.node.config.ts` | Node build target naming (`myopenbuild-node` define) | Keep myopenbuild naming |
+| `packages/cli/script/pack.ts` | Packs `myopenbuild-cli(-node)-<platform>-<arch>` | Keep `packagePrefix: "myopenbuild-cli-"`; `opencodeSourceBinary` dead condition inherited (residual) |
+| `packages/cli/script/service-smoke.ts` | Smoke test binary name | Cosmetic |
+| `packages/cli/dev/{entry,refresh,route.tsx,tui}.ts` | Dev-server imports follow the rename | Keep wiring (dev mode shows upstream brand — known residual) |
+| `packages/cli/Dockerfile` | Image ships `myopenbuild` binary | Keep myopenbuild bin paths (`opencode-image.tar` output name kept — whitelist) |
+| `packages/cli/src/commands/commands.ts` | L73 root-name fallback `myopenbuild` (source-run exception, controller-approved) + Task 8 command descriptions ×5 | **Upstream changes the fallback or descriptions: keep myopenbuild; note the auth.test.ts USAGE residual below** |
+| `packages/desktop/scripts/fetch-cli.mjs` | Downloads branded `myopenbuild-cli-*` subpackages; destName `myopenbuild-cli[.exe]` | **Phase 2 must close the coupling with Rust `updater/config.rs` `GUI_EXE_NAMES`/`EXCLUDED_SIBLING_BINARIES` (still `opencode-cli`) and spawn names** (commented at the code site) |
+| `turbo.json` | `myopenbuild#typecheck:tsc` entry tracks the renamed cli package | Upstream adds package entries: the `myopenbuild` entry must keep tracking the cli package name |
+| `packages/cli/test/{debug-config,debug-paths,default-directory,login-alias,mcp-auth-choices,server-connection}.test.ts` | Assert paths/identity | Upstream rewrites: re-apply myopenbuild expectations |
+
+### ④ Transform mounts + updater endpoints — Task 6 `9cd20a72e7` + `91dcd3bbb2` (9 files)
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `packages/cli/script/build.ts` | `brandTransform` mount (also ③) | Keep mount position + first-match comment |
+| `packages/core/script/generate-api-skill.ts` | `transformBrandText` over the generated API skill (comment block + import + INDEX_HEADER + render double-wrap, faithful to old fork `303c52aeb2`) | Upstream changes generation: keep the transform call; **regenerate + commit the md after mounting changes** (`generate:api-skill`; `opencode-api-skill.test.ts` compares byte-for-byte) |
+| `packages/core/src/plugin/skill/opencode/api.md`, `opencode/api/session/index.md` | Regenerated branded API skill docs | Regenerate, never hand-merge |
+| `packages/cli/src/services/updater.ts` | Version check + self-install from `Brand.updateAPIBaseURL`; curl method downloads `${Brand.siteURL}/install`, detects `~/.opencode/bin/myopenbuild`; 7 lowercase retry command words re-derived (L249/334/381/462/545/584/602 — old fork missed them) | Upstream changes update logic: keep myopenbuild.com endpoints; re-derive lowercase command words on upstream edits (LEAK_PATTERN is display-token only) |
+| `packages/cli/test/updater-install.test.ts` | Asserts updater endpoints/install; node define gate `myopenbuild-node` both sides; brew refs + `opencode-ai@1.0.0` negative fixture kept | Upstream rewrites: re-apply; blob was byte-identical to old fork at port |
+| `packages/tui/src/component/usage.tsx` | **goName hoist**: full literals `"OpenCode Go"`/`"OpenCode Go Plus"`/`"OpenCode Go Teams"` so the transform lookahead protects kept integration names in the 5 title templates (planName/body/experiments untouched) | **Upstream edits the title templates: keep the full-literal hoist** — interpolating `OpenCode ${plan}` would corrupt kept names under the transform |
+| `script/brand/shared.ts`, `shared.test.ts` | +3 anchored binary allowances (below), pool-adjacency comment fix, prose negative pin | Self-contained fork infra |
+
+### ⑤ OAuth client metadata — Task 4 `6c07b64a79` (3 files)
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `packages/core/src/mcp/oauth.ts` | DCR `client_name`/`client_uri`/`logo_uri` → myopenbuild / https://myopenbuild.com / https://myopenbuild.com/web-app-manifest-512x512.png | Upstream edits the metadata block: keep the three values; **the site must serve that PNG path** (Phase 4/5). `CLIENT_METADATA_URL` (opencode.ai/oauth/opencode/client.json) + `clientInfo.name` kept |
+| `packages/core/src/plugin/provider/litellm.ts` | Same `client_name` swap (+ instructions) | Same |
+| `packages/core/test/mcp/oauth.test.ts` | Pins the exact DCR payload | Upstream rewrites: re-apply |
+
+### ⑥ Install chain + remote CLI — Task 7 `064bf04319` + `f5d2b16a6f` (9 files)
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `install` (root) | Rebranded on the **new base**: `APP/SOURCE_APP=myopenbuild`, banner, metadata `myopenbuild.com/update/api/latest/cli/npm` (version only), unscoped `myopenbuild-cli-$target` tgz, docs/troubleshooting links. **CPU check kept + branded** (new upstream block); **v1 branch, `@opencode-ai` 404 fallback, `package_scope`, `install_legacy_shim` (opencode2) removed** (fork has no v1 history; is_v1 was actively broken, not inert). `INSTALL_DIR=$HOME/.opencode/bin` kept (functional data dir) | Upstream changes installer logic: keep myopenbuild names/URLs + the removals; re-decide any new legacy branches explicitly, never blind-merge |
+| `packages/cli/src/services/retained-image.ts` (+ test) | curl-install probe `myopenbuild.exe` (L64 only); **L12 pattern / L28 target `opencode-` prefix kept** (internal artifact name, avoids orphaning transition-period links) | Keep the probe rename + the kept prefix |
+| `packages/cli/src/commands/handlers/pair.ts` (+ `pair-remote-consent.test.ts`) | L77 display surgical + 7 lowercase command words (L19/69/79/109/114/148/150); `OpenCode` import/make identifiers kept | Upstream edits: keep myopenbuild display + command words |
+| `packages/desktop/plugins/ssh/command.js` | discoverScript (`command -v`/`.opencode/bin`/cache glob), binaryPath, archiveUrl/latestMetadataUrl (unscoped `myopenbuild-cli` tarball), installScript destination `package/bin` ×3 | Keep names; state paths `opencode/service*.json` + `OPENCODE_SSH_*` sentinels kept |
+| `packages/desktop/plugins/ssh/bootstrap.js` | `TARBALL_RE` trust allowlist → `myopenbuild-cli-…` (fork's own tarball URL validation, **not** an upstream functional id); verified 12 canonical fork URLs match, upstream/off-host rejected → fallback | Keep the branded regex mirroring command.js archiveUrl |
+| `packages/desktop/plugins/wsl/runtime.js` | DISCOVER_SCRIPT candidate binary names + installScript URL → myopenbuild.com/install + verify binary; config/state paths, `__oc_`, `OPENCODE_*` env, PATH-prepend dir kept | Keep; **renamed candidates no longer discover upstream opencode installs** (deliberate, residual) |
+| `packages/desktop/plugins/wsl/service.js` | Comments only; **L19 basicAuth user "opencode" kept** | Keep |
+
+`ssh-askpass.ts` verified zero identity references (only `OPENCODE_SSH_ASKPASS_*` env) — no
+change needed. Phase 2 boundary: plugin UI display strings/locales values/whatsnew URL stay
+upstream-branded for now; internal identifiers (`install-opencode` action, `opencodeChecks`,
+i18n key names) are **permanent KEEP**.
+
+### ④/⑧ Display sweep — Task 8 `454f1a9cea` + `8e13a6fb1c` + Task 9 `c13b376457` (101 files)
+
+One intent for all rows: *the fork's display name replaces upstream's where the transform
+cannot reach*. Shared merge checkpoint: *upstream edits the same lines → resolve keeping the
+myopenbuild token; lowercase command words and assertion lines only — never re-sweep
+transform-covered source*. Enforcement: `bun script/brand/check.ts --require-targets` after a
+fresh build (zero leaks at Phase 1 exit).
+
+- `packages/core/src` (27): `artifact.ts`, `codemode/tool.ts`, `machine/driver.ts`, `mcp/index.ts`,
+  `oauth/page.ts`, `plugin/host.ts`, `plugin/skill.ts`, `push/watcher.ts`,
+  `plugin/provider/claude-agent/{claude/sessions.ts, language-model/system-prompt.ts, sync/catch-up.ts, tools/pending.ts, tools/server.ts}`,
+  `session/to-session-error.ts`, `snapshot.ts`, `tool/plugin/{env-secret,opencode,websearch}.ts`,
+  prompt/skill docs `plugin/command/initialize.txt`, `plugin/skill/{opencode-api.md, opencode.md, report.md}`,
+  system prompts `plugin/system-prompt/{gpt-6.2.txt, gpt-astra-6.3.txt, gpt-astra.txt, gpt.txt}`,
+  `session/runner/prompt/system.txt` (+9 core tests incl. `plugin/skill.test.ts` old-fork breakage fix).
+- `packages/cli` (11 src + postinstall + 4 tests): `acp/service.ts` (**terminal-auth command word —
+  old fork missed**), `commands/commands.ts` descriptions ×5, `handlers/{machine/common,mcp/auth,uninstall,upgrade}.ts`,
+  `server-process.ts`, `services/{port-owner,remote-tunnel,service-config}.ts`, `script/postinstall.mjs`
+  (install-time error/CPU strings — old fork missed); `uninstall.ts` L159 dual shell-config marker
+  (`# myopenbuild` + `# opencode`) + new `uninstall.test.ts` (6 tests).
+- `packages/tui` (4 src + 4 test): `dialog-update.tsx` (all 5 fixture-coupled lines),
+  `util/{error-details,tool-display}.ts`, `feature-plugins/sidebar/footer.tsx`,
+  `dialog-pair.tsx` L71 (Task 9 missed-sweep fix). `error-component.tsx` source **not** touched
+  (transform-covered; old fork's surgical edit was redundant).
+- `packages/server/src/routes.ts`, `packages/plugin/src/runtime.ts`,
+  `packages/plugin-browser/src/{machine,skill,tools}.ts`, `packages/client/src/service-contender.ts`.
+- `packages/cli-rs` (29 src + 7 test + 1 parity source): `acp/{error,service,translate}.rs`
+  (service L64/65/L70 terminal-auth; **L91 agentInfo "OpenCode" kept — protocol identity**),
+  `cli/src/args.rs` + `commands/{machine,mcp,pair,upgrade}.rs` (upgrade keeps `opencode-native`),
+  `mini/{footers/permission,prompt/complete,shell}.rs`, `plugin/loader/npm.rs`,
+  `service/{connect,contender,ensure,stop}.rs`, `tui/dialogs/{error_details,pair,update}.rs`,
+  `tui/features/{title,update_notification}.rs`, `tui/features/attention/notify.rs` DEFAULT_TITLE
+  (missed-sweep fix: source KEEP under transform ≠ product parity for untransformed Rust),
+  `tui/plugins/sidebar_footer.rs`, `tui/routes/session/permission.rs`, `tui/terminal/pane.rs`,
+  `ui/tool_info.rs`, tests `cli/tests/{delegate,service}.rs`, `acp/tests/{error,session}.rs`,
+  `tui/tests/all/{mcp,permission,system}.rs`, `service/tests/lifecycle.rs`,
+  parity source `component/E.18b-system.tsx` L240 (brew formula kept).
+- Fixture-coupled TS sources (assertions regenerated in Task 9, never hand-merged):
+  `commands.ts` ↔ `args.rs`, `dialog-update.tsx` ↔ `update.rs`, `tool-display.ts` ↔ `tool_info.rs`,
+  `footer.tsx` ↔ `sidebar_footer.rs`, `E.18b-system.tsx` ↔ `system.rs`.
+
+### cli-rs fixtures + parity infra — Task 9 (regen `8dd1c92bb9` 25 files + `cc3b8eb36b` counter; infra `64d4612b4b` 39 files + `628b9bd177` 4 files)
+
+| Group | Files | Merge checkpoint |
+| --- | --- | --- |
+| Regenerated fixtures (26) | `cli/tests/fixtures/cli/{errors.json, help/{opencode,run,uninstall,upgrade}.txt}`, `fixtures/commands.json`, parity `E.14/{overlay,sidebar×3}`, `E.15a/viewer×2`, `E.15b/turn`, `E.18b×8`, `U.5/tool-info`, `rs-theme-colors/tokyonight-light-sidebar×3`, `script/counter.json` | **Regenerate against the branded TS source, never hand-merge.** Selective adoption ruling: only the branding-only subset was copied back from the WSL regen; moving-master deltas stay at HEAD (below) |
+| Generation define | `parity/cli/client.ts` `cliNameDefine = ["--define", 'OPENCODE_CLI_NAME="opencode"']` wired through `parity/fixtures.ts`, `script/drift.ts`, `script/generate.ts` | **Keep the define on every fixture-spawning path** — fixtures are generated from untransformed TS source; the define pins USAGE/root-name to `opencode` for the Rust spec (sandbox env `OPENCODE_CLI_NAME` is Rust-only) |
+| fileURLToPath infra (39) | `script/gen/*` (15), `parity/oracle/*` (15), `parity/{app/scenarios.test.tsx, component/E.16-models.tsx, component/U.6-motion.tsx, fixtures.ts, lib/component.tsx}`, `script/{drift,generate,generate-api,perf}.ts` | Windows `URL.pathname` drive-letter mangling fix (standard URL spec, upstream Linux-centric infra). Upstream edits: keep `fileURLToPath`; registry-tracked environment adaptation |
+
+## Functional whitelist (KEEP — never sweep)
+
+Deliberately not rebranded; renaming would break behavior or upstream merges:
+
+- **Protocol identity**: `acp/agent.ts` `agent({ name: "opencode" })` (ACP agent name) + Rust
+  `agentInfo` `"OpenCode"` (acp service L91/L38) — the TS↔Rust case divergence is
+  **upstream-owned**; basic-auth username `"opencode"` (standalone/server-connection,
+  wsl/service.js L19); Effect service keys `"@opencode/cli/…"`; Code Mode `opencode:///api`.
+- **Env/defines**: `OPENCODE_*` environment variables and build defines (`OPENCODE_CLI_NAME`,
+  `OPENCODE_RS_*`, channel/version/dev flags, bin path); `MYBUILD_GATEWAY_URL` is fork-added.
+- **Internal package names**: `@opencode/*` workspace names (except the published CLI package
+  `myopenbuild` + `myopenbuild-cli-*` subpackages); `opencode-native` binary name (cli-rs);
+  `opencode-worker`; `opencode-login` AuthMethodID; `Skill.ID "opencode"`.
+- **Config/data paths**: `opencode.json(c)`; `INSTALL_DIR ~/.opencode/bin`; `~/.opencode`
+  functional data dir; wsl/ssh state paths (`opencode/service*.json`), `__oc_` prefixes,
+  `OPENCODE_SSH_*`/`OPENCODE_REMOTE_TARGET` sentinels; retained-image `opencode-`
+  pattern/target (internal artifact name); `opencode-image.tar` Docker output name.
+- **Upstream service identity**: `opencode.ai` URLs (console/go accounts, brew formula
+  URL/names — `brew upgrade opencode` detection stays functional); winget `Anomaly.OpenCode`;
+  `CLIENT_METADATA_URL` opencode.ai/oauth/opencode/client.json + `clientInfo.name`;
+  skill-docs upstream URLs/command refs.
+- **Protocol headers/wire values**: `X-OpenCode-*` headers (Capabilities, Directory);
+  `"OpenCode Browser Proxy"` realm (owned by out-of-scope plugin-browser);
+  `"OpenCode Web Search"` + HTTP 402 message; billing invoke origin, `agent_name_hint`,
+  push crypto context, `OpenCode-User/1.0` UA (binary allowances below).
+- **Kept integration display names**: integration catalog `OpenCode`/`OpenCode Console`/
+  `OpenCode Go`/`Go Plus`/`Go Teams` (+ Zen/Free), ids `opencode`/`opencode-go`;
+  E.16/E.17a fixtures; `usage.tsx` goName full literals (hoist); P.3 mermaid corpus.
+- **Rust spec command word**: USAGE `opencode` in cli-rs specs/fixtures (pinned by the
+  generation define) + `service_config` usage/docs strings.
+- **Cosmetic kept**: `"OC | "` session title prefix (title.rs — brand mix, registered).
+- **Desktop plugin internal identifiers (permanent)**: `install-opencode` action,
+  `opencodeChecks`, i18n key names.
+- **Upstream inert trees**: `.github/*` workflows + `.github/release/*` (never run on Codeup;
+  kept untouched for conflict-free merges — packaging residuals below), `services/site`
+  (not built by this fork), `packages/lab` fixtures, README install docs/badges,
+  package.json `vcs`/`repository` attribution.
+
+## Functional brand tokens (kept, registered)
+
+Single source: `script/brand/shared.ts`.
+
+- `LEAK_PATTERN = /\b(?<!Anomaly\.)OpenCode\b(?!\s+(?:Go|Zen|Console|Free|Browser Proxy)\b)/`
+  — a bare display-token `OpenCode` outside the kept names is a brand leak. Case-sensitive:
+  lowercase `opencode` command words/URLs/env pass through (surgical files handle their own).
+- `FUNCTIONAL_LITERALS` — **7** source-level exemptions: `Anomaly.OpenCode`,
+  `OpenCode Browser Proxy`, `X-OpenCode-Capabilities`, `X-OpenCode-Directory`,
+  `OpenCode.make`, `OpenCode.create`, `@opencode/sdk/OpenCode`.
+- `BINARY_ALLOWANCES` — **26 anchored patterns** (verified by import at Task 10; the old
+  registry's 22 and the plan's interim 23 are historical counts). Each entry must cover the
+  **whole leak span** (`binaryBrandLeaks` checks coverage, not proximity); anything else
+  matching LEAK_PATTERN fails the audit. Breakdown:
+  - **12 functional** (#1–12): the two protocol headers, the two Effect module tags, billing
+    invoke origin, chatgpt `agent_name_hint`, push crypto context, webfetch UA, and the
+    client-SDK `OpenCode` export family (export-name table, export alias, identifier key,
+    JSC destructure error template).
+  - **10 upstream opencode.ai Console/Web Search provider forms** (#13–22): minified
+    label/name/assignment/entry forms + provider error messages incl. the HTTP 402 message.
+  - **4 string-constant-pool forms** (#23–26): `OpenCode account` non-printable-delimited
+    (#23, musl, added in the Task 1 re-derivation), `OpenCode Web Search` pool (#24),
+    `OpenCode account` printable-length-byte variant (#25, musl), and the windows-x64
+    provider-display-name pool entry adjacent to the `opencode` id (#26).
+  - History: Task 1's port re-derived **23** (incl. #23); Task 6 added **3**
+    (`X-OpenCode-Directory`, the 402 message, #26 pool adjacency) → 26. Pool ordering is
+    platform-specific: if a leak re-surfaces on another platform, **re-derive the allowance
+    from that binary's bytes — never widen an entry to paper over it**. Discipline: every
+    allowance ships with positive + negative tests (fail-closed; extended words like
+    "OpenCode accounts" still fail).
+- Audit targets: `packages/cli/dist/**/*.js` + `packages/cli/dist/*/bin/*` (the CLI compiles
+  straight to binaries; at Phase 1 exit: 1 file scanned, zero leaks, `--require-targets`
+  guards the empty-run hole). Lexer known misses (documented in shared.ts, fuzz-corpus-tested):
+  regexes after `)`, unbalanced-brace regex in interpolation, kept-name lookahead is literal-local.
+
+## Known residuals & deliberate deferrals (cumulative, Tasks 1–10)
+
+Authoritative source: the plan's 执行记录 (`docs/superpowers/plans/2026-12-20-rune-upgrade-phase1.md`).
+
+**Provider (Task 2)**
+- Empty-string `apiKey` bypasses the `=== undefined` discovery gate (keyless probe collects a
+  401; inherited fork behavior, harmless). Blanket `tools: true` model-capability assumption
+  for gateway models — revisit if the gateway reports per-model capabilities. Future coverage
+  (not this phase): default-origin `make()` path, `/connect` connection-credential path.
+
+**Ordering (Task 3) — upstream-owned**
+- TS↔Rust model-picker parity divergence: TS `sortModelOptions` pins 3 provider+name sort;
+  Rust `model.rs` 11 `POPULAR_PROVIDERS` has no name tiebreak (google/openai order differs).
+  myopenbuild is head on both sides; not a fork regression. `model.rs:73` doc comment still
+  references the dead app catalog `order.ts` — also upstream-owned.
+
+**Publish identity (Task 5) — faithful packaging residuals, tracked**
+- `nix/opencode.nix` installs `dist/cli-*/bin/opencode` — mismatched after the rename (old
+  fork never touched it; future packaging task).
+- `patches/install-korean-ime-fix.sh` stale upstream (references nonexistent `packages/opencode`).
+- `.github` Codeup-inert packaging wrappers: `workflows/check-test.yml` turbo filter
+  `@opencode/cli^...`, `release/publish-npm.sh` expected-name gate, `opencode2-node` archive
+  name, `package/bin/opencode` unpack — **if this fork ever returns to GitHub CI, these must
+  follow the rename**.
+- `pack.ts` `opencodeSourceBinary` dead condition (both legs of `command === binary`;
+  postinstall generalized fallback keeps compat) — inherited dead code, optional cleanup.
+- `fetch-cli.mjs` destName `myopenbuild-cli` ↔ Rust `GUI_EXE_NAMES` `opencode-cli` coupling:
+  desktop builds are transiently inconsistent until **Phase 2 closes it** (commented at site).
+
+**Updater/mounts (Task 6)**
+- 7 lowercase retry command words re-derived (old fork missed them) — done; on upstream
+  edits, re-derive rather than expect the transform to catch lowercase words.
+
+**Install chain (Task 7)**
+- Removals: `is_v1` branch (actively broken against the fork's unscoped naming, not inert),
+  `@opencode-ai` 404 fallback, `package_scope` mechanism, `install_legacy_shim` (opencode2).
+- retained-image `opencode-` pattern/target kept (internal artifact name; avoids orphaning
+  transition-period links) — load-bearing, registered.
+- WSL `DISCOVER_SCRIPT` renamed candidates **no longer discover upstream opencode installs**
+  (`/usr/bin` etc. become parity dead candidates) — the fork remote chain manages myopenbuild only.
+- `bootstrap.js` `TARBALL_RE` branded (fork tarball trust allowlist; semantics verified:
+  canonical fork URLs match, upstream/spoof/traversal rejected → fallback).
+- **Site asset dependencies (Phase 4/5)**: `myopenbuild.com/install`,
+  `/update/api/latest/cli/npm`, `/docs`, `/docs/troubleshooting#illegal-instruction-at-startup`,
+  `/web-app-manifest-512x512.png` (OAuth logo, Task 4) — the site must serve these.
+- install↔uninstall shell-config marker mismatch — **fixed in Task 8** (dual marker + tests).
+
+**Display sweep (Task 8)**
+- Grammar artifact **"an myopenbuild"** (`pending.ts` L42 surgical; `port-owner.ts`
+  transform-covered): the transform has no article handling — faithful mechanical-rename
+  consequence of the byte-identical old-fork mechanism, not a new defect. Fixing requires
+  article-aware transform = scope expansion; optional future enhancement, registered.
+- acp terminal-auth command word + `postinstall.mjs` display strings + `skill.test.ts`
+  old-fork breakage — all fixed in Task 8 (old fork had missed them).
+- **5 pre-existing Windows-environmental cargo failures** (verified red on pristine
+  v2.6.5-equivalent baseline, Linux CI green): `complete::frecency` path separator,
+  `media::kept_prompts` `file://` URI, `plugin_pipe::fails_alone` log rendering,
+  `settings::settings_writes` + `system_commands::toggles` Bun `\\?\` long-path resolution.
+  Plus `prompt::history` concurrent-EOF flake and `actions::export` flake (isolated reruns green).
+- 0-test binaries `delegate/service/lifecycle/interop/discover/scratch`: pre-existing
+  `#![cfg(unix)]` platform gates — integration assertions verified on Linux CI only.
+
+**Fixture regen (Task 9)**
+- **Moving-master staleness — declined, upstream-owned** (adopt via future upstream merges,
+  never hand-edit): 73 `.app.json` recordings carry `GET /api/experimental/flag` (#66469
+  post-dates the #63477 recordings); E.10a flag line; E.11a selection (#71012/#67779);
+  E.12 tab order (#67281); P.1 mask; `compat.js` churn.
+- **P.2 CJK WSL-environmental**: width 16→8 in WSL (locale experiment failed) — not adopted;
+  committed fixtures kept. Task 10's WSL rerun reproduced the same width delta (oracle exits
+  0 but writes drifted content); the **Windows standalone P.2 oracle (501 layouts) reproduces
+  the committed bytes**, proving the fixture correct and the WSL delta purely environmental.
+- **E.14 transient mechanism — resolved by regen, no deviation**: Task 8's sidebar_footer
+  Getting-started card-text sweep → frame mismatch → `settle()` burns the 10s deadline →
+  MCP-auth toast 5s TTL (`ui/src/toast.rs:11`) expires mid-frame → overlay vanishes =
+  content + 189 color-only cells drift. Decisive baseline experiment: pristine v2.6.5
+  `app::scenarios` **95/95 green** + single-string revert-proof 95/95 green. Structural
+  drift / flag-gate / new-designs hypotheses all rejected.
+- **WSL regen environment recipe**: bun via npm (no sudo), 34 WASM grammar caches
+  (`PARITY_GRAMMAR_CACHE=/mnt/c/Users/Administrator/.local/share/opentui/tree-sitter`),
+  `TZ=UTC`, rustup toolchain on PATH (api.ts needs rustfmt); **no cc → plugin-schema.ts
+  verified Windows-side** (143 definitions, v2.json byte-identical).
+- **Composite drift gate precedent**: literal `bun run check:drift` in WSL stops at the first
+  env-blocked generator; run the remaining generators/oracles individually (drift.ts
+  selection, `cliNameDefine` on every spawn) and require an empty git diff except the
+  registered declined deltas (compat.js churn, P.2 when environmental).
+- **Selective adoption ruling**: only the branding-only subset (~26 files) of a regen is
+  copied back, per-file verified + SHA-256 byte-identical; fixtures are never hand-edited.
+- E.11a/palette-session-id (ctrl+p won't open) + P.8/select-search: WSL input-timing
+  isolation — committed fixtures kept.
+- **Live-parity wrapper define uniformity** (optional future improvement, not fixed):
+  `D.1/bin/opencode:4`, `acp/opencode-ts:5`, `acp/run.ts:72` spawn without the generation
+  define; outputs verified name-insensitive, no failures.
+- `github/rune-upgrade` behind 1 (`d84b6b41d2`, pre-amend Task 5): a future force-push to
+  align it **requires user confirmation**.
+- `fileURLToPath` infra fix (39 files): upstream-owned Linux-centric infra; Windows
+  environment adaptation, registry-tracked.
+
+**Brand infra (Task 1)**
+- `Brand.updateBaseURL` comment still says "Desktop electron-updater feed root" (Electron is
+  dead) — faithful port; **Phase 2 updates it** when the Rune updater lands.
+- CLI/TUI dev mode shows upstream brand (`bun run dev` runs from source; transform is
+  build-time only). Lowercase command words outside surgical files pass through.
+
+**Task 10 exit verification — newly surfaced (controller decision pending)**
+- `packages/cli/test/auth.test.ts` L32/35/40 assert upstream USAGE strings
+  (`opencode auth list/login/logout [flags]`), but Task 5's controller-approved L73 fallback
+  rename makes in-process source-run `renderHelp` emit `myopenbuild auth …`. **Latent since
+  Task 5** (no gate between Task 5 and Task 10 ran this file: Task 8's cli gate was a 7-file
+  targeted subset), surfaced by the Task 10 targeted gate. No source changed in Task 10 —
+  resolution options: update the three assertions to myopenbuild (consistent with the other
+  six identity tests), or pin a test-time define (consistent with the fixture define ruling).
+- cargo-tui targeted gate (`integration model system`) red only on
+  `system_commands::toggles` — the registered `\\?\` Windows-environmental failure above
+  (117 pass otherwise); Linux CI is the authority for that assertion.
+
+## Merge-surface accounting (recomputed at Task 10)
+
+`git diff v2.6.5...HEAD --stat`: **237 files changed** (218 M + 1 R + 1 D + 17 A),
+≈4.9k insertions / ≈0.7k deletions (including this registry). **48 fork commits, linear — zero upstream merges**
+(6 Phase-0 docs/infra + 42 Phase-1 task commits). By area (each path counted once):
+
+| Area | Paths | Notes |
+| --- | --- | --- |
+| Brand infra (additions) | 8 | `packages/brand` 2 + `script/brand` 6 |
+| Docs/CI (additions) | 6 | design + 2 plans + feed contract + this registry + `build-installers.yml` |
+| Root | 3 | `install`, `turbo.json`, `bun.lock` |
+| `packages/core` | 46 | provider 4 (incl. package.json), OAuth 3, api-skill mount + regenerated docs, sweep src/test |
+| `packages/cli` | 44 | publish identity, mount, updater, install-chain pair/retained/uninstall, sweep, tests |
+| `packages/tui` | 14 | ordering 2 + tests 2, usage hoist, dialog-update/pair, footer, utils + tests |
+| `packages/cli-rs` | 105 | Rust surgical 38 (src+tests) + 6 regenerated cli fixtures; parity infra/fixtures/oracles/gen 61 |
+| `packages/desktop` (JS only) | 5 | plugins ssh×2/wsl×2 + `scripts/fetch-cli.mjs`; **Rust crate sources: zero changes** |
+| server/plugin/plugin-browser/client | 6 | sweep only |
+
+`--dirstat` highlights: `cli-rs/script/gen` 6.3%, `cli-rs/parity/oracle` 5.9%, `cli/test` 5.9%,
+`cli-rs/parity/fixtures/E.18b` 3.3%, `script/brand` 2.5%. The overage vs ~30 intent-level
+edits is the display sweep (one- to four-line string replacements) + fixture regen + the
+fileURLToPath infra adaptation — not added logic.
+
+## Upstream tracking policy
+
+- `upstream` remote = `https://github.com/anomalyco/opencode.git` (fetch; push disabled).
+  `origin` = Codeup (`myopenbuild-client`); `github` = the fork's GitHub mirror
+  (`gonews/myopenbuild`, currently behind 1 — force-push needs user confirmation).
+- **Merge release tags only** (`v2.6.6`, …), never upstream `main` (until the D6 history join
+  is done, and never for content afterwards). `git rerere` enabled.
+- After every merge: re-run `bun script/brand/check.ts` (fresh build + `--require-targets`),
+  `bun run check`, and the targeted test set; **re-derive the sweep** via brand check + source
+  grep — do not blind-copy old surgical hunks. Surgical files: assertion lines + lowercase
+  command words only; transform-covered source stays upstream.
+- **Fixtures regenerate, never hand-merge** (`bun run generate` + `bun run fixtures` with the
+  generation define; selective-adoption precedent for moving-master deltas).
+- Advance the baseline reference at the top of this file and reconcile every table.
+- Known residuals above are the tracking list; upstream-owned items (model-picker divergence,
+  moving-master recordings, Linux-centric infra) resolve via merges, not fork patches.
+
+## Phase 2 pending (Rune desktop identity/brand — design §3)
+
+- `script/brand/rust.ts` generator → `packages/desktop/crates/brand/src/lib.rs`; brand check
+  scope extends to the Rust workspace (source + build artifacts); `BINARY_ALLOWANCES`
+  re-derived for Rune functional strings.
+- Windows install identity: `crates/win-install/src/product.rs` (exe/dll names, PUBLISHER,
+  HOMEPAGE, `myopenbuild://` scheme, appId `cn.myopenbuild.desktop*`, display names);
+  binary rename `opencode-desktop.exe/dll` → `myopenbuild-desktop.*`.
+- Updater identity: `features/updater/src/config.rs` (feed URL, TEAM_BUNDLE_ID,
+  `GUI_EXE_NAMES`, trust policy) — **closes the fetch-cli destName coupling**.
+- Desktop ordering: `opencode-pickers` crate / `features/connect` `POPULAR` (②'s desktop port).
+- Icons: `icons.ts` Rune exe-resource/web-asset surfaces from the same master
+  (`packages/desktop/icons/app-icon.png`, kept on `main`).
+- **Installer directory selection** (my.3 alignment, net-new Rust development):
+  `apps/installer/src/pages.rs` directory page + win-install support; default stays user-level.
+- Data dirs: appId-keyed (`dirs.rs`/`install.rs`); `~/.opencode` functional dir unchanged.
+- Display sweep: `opencode-i18n` (64 locales) + features crates; wordmark/splash assets;
+  egg removal per my.2; web UI (`apps/web` WASM) same treatment.
+- Desktop plugin display boundary: `plugins/{ssh,wsl}` UI strings/locales display values/
+  whatsnew changelog URL; internal identifiers permanent KEEP (whitelist).
+- `Brand` constants: scheme/publisher/binary names added when the Rust generator needs them;
+  `updateBaseURL` stale Electron comment updated; desktop comment/description residuals swept.
+
+## CI & verification gates
+
+- Upstream `.github/workflows` are inert on Codeup; `.github/workflows/build-installers.yml`
+  is a fork-added Phase-0 workflow (manual dispatch, GitHub-hosted simplified three-platform
+  installer builds, no signing/publishing). Release pipeline rebuild is Phase 4/5
+  (`rune_update` contract: `docs/fork/rune-feed-contract.md`).
+- Phase 1 exit gates (all run at Task 10): `bun run check` (root); fresh
+  `bun run script/build.ts --single --skip-install` (packages/cli) + `bun script/brand/check.ts
+  --require-targets` (root, zero leaks); `bun test` from `script/brand` (58 pass / 154 expects);
+  targeted core/cli/tui suites; cli-rs cargo (`auth output`, `integration model system`);
+  composite `check:drift` (Windows plugin-schema half + WSL generators/oracles half).
+- Environment lessons (binding for future runs): bun PATH prepend
+  `D:\Application\nvm\v24.22.3\node_modules\bun\bin`; cargo at
+  `C:\Users\Administrator\.rustup\toolchains\1.99.1-x86_64-pc-windows-msvc\bin`
+  (`.cargo\bin` does not exist on this machine); `$env:TMP/TEMP="D:\tmp"` (same-volume
+  hard-links for retained-image); cli tests `--timeout 30000`; tests only from package
+  directories (root guard); `bun install --registry https://registry.npmjs.org`; WSL scripts
+  via `tr -d '\r'` pipe (no sudo, no cc).
