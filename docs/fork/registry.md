@@ -6,10 +6,11 @@ Ground truth for "what did we change": `git diff --name-status v2.6.5...HEAD`
 baseline reference above — diffing against the old baseline would include the whole upstream
 delta and pollute the list. Reconcile every group table with the regenerated output.
 
-**Merge-surface size: 237 paths** (218 modified + 1 renamed + 1 deleted + 17 pure additions)
-across **48 linear fork commits at `9e41d924be`** (this registry's commit; zero upstream
-merges — the branch is a clean replay onto v2.6.5, see the D6 exception below), plus
-registry-only fixups thereafter (live count: `git rev-list --count v2.6.5..HEAD`). The old v2.5.1-based registry (`git show main:docs/fork/registry.md`)
+**Merge-surface size: 238 paths** (219 modified + 1 renamed + 1 deleted + 17 pure additions)
+across **53 linear fork commits at `8253f3f861`** (Task 10 close; zero upstream
+merges — the branch is a clean replay onto v2.6.5, see the D6 exception below). Counts are
+pinned to that named commit for self-stability; later docs-only commits leave the path
+count unchanged (live count: `git rev-list --count v2.6.5..HEAD`). The old v2.5.1-based registry (`git show main:docs/fork/registry.md`)
 is superseded by this file; its Electron-era rows are dispositioned in the intent table, not carried.
 
 ## Baseline advance — the D6 stack-replacement exception
@@ -403,12 +404,15 @@ Authoritative source: the plan's 执行记录 (`docs/superpowers/plans/2026-12-2
   `system_commands::toggles` — the registered `\\?\` Windows-environmental failure above
   (117 pass otherwise); Linux CI is the authority for that assertion.
 
-## Merge-surface accounting (recomputed at Task 10)
+## Merge-surface accounting (pinned at Task 10 close, `8253f3f861`)
 
-`git diff v2.6.5...HEAD --stat`: **237 files changed** (218 M + 1 R + 1 D + 17 A),
-≈5.0k insertions / ≈0.7k deletions (including this registry). **48 fork commits at `9e41d924be`,
-linear — zero upstream merges** (6 Phase-0 docs/infra + 42 Phase-1 task commits); later
-registry-only fixups add to the live count. By area (each path counted once):
+`git diff v2.6.5...8253f3f861 --stat`: **238 files changed** (219 M + 1 R + 1 D + 17 A),
+5032 insertions / 735 deletions (including this registry). **53 fork commits,
+linear — zero upstream merges**: 7 Phase-0/plan docs/infra + 41 Phase-1 task commits
+(= 48 at this registry's commit `9e41d924be`) + 5 Task-10 close commits (2 registry
+accuracy fixups, controller plan record, USAGE assertion sync `cddef46665`, registry
+sync `8253f3f861`). Later docs-only commits leave the path count unchanged.
+By area (each path counted once):
 
 | Area | Paths | Notes |
 | --- | --- | --- |
@@ -416,13 +420,13 @@ registry-only fixups add to the live count. By area (each path counted once):
 | Docs/CI (additions) | 6 | design + 2 plans + feed contract + this registry + `build-installers.yml` |
 | Root | 3 | `install`, `turbo.json`, `bun.lock` |
 | `packages/core` | 46 | provider 4 (incl. package.json), OAuth 3, api-skill mount + regenerated docs, sweep src/test |
-| `packages/cli` | 44 | publish identity, mount, updater, install-chain pair/retained/uninstall, sweep, tests |
+| `packages/cli` | 45 | publish identity, mount, updater, install-chain pair/retained/uninstall, sweep, tests (incl. auth/mini USAGE sync) |
 | `packages/tui` | 14 | ordering 2 + tests 2, usage hoist, dialog-update/pair, footer, utils + tests |
 | `packages/cli-rs` | 105 | Rust surgical 38 (src+tests) + 6 regenerated cli fixtures; parity infra/fixtures/oracles/gen 61 |
 | `packages/desktop` (JS only) | 5 | plugins ssh×2/wsl×2 + `scripts/fetch-cli.mjs`; **Rust crate sources: zero changes** |
 | server/plugin/plugin-browser/client | 6 | sweep only |
 
-`--dirstat` highlights: `cli-rs/script/gen` 6.3%, `cli-rs/parity/oracle` 5.9%, `cli/test` 5.9%,
+`--dirstat` highlights: `cli-rs/script/gen` 6.3%, `cli/test` 6.3%, `cli-rs/parity/oracle` 5.8%,
 `cli-rs/parity/fixtures/E.18b` 3.3%, `script/brand` 2.5%. The overage vs ~30 intent-level
 edits is the display sweep (one- to four-line string replacements) + fixture regen + the
 fileURLToPath infra adaptation — not added logic.
