@@ -18,7 +18,7 @@
 //! `opencode-desktop.exe` in an install, and the same for a copy under another name (the
 //! uninstaller's in the temp folder, which the app copies with its library).
 //!
-//! An update's helper (`opencode-update-helper-*.exe` / `rune-update-helper-*.exe`) is a hard
+//! An update's helper (`myopenbuild-update-helper-*.exe` / `rune-update-helper-*.exe`) is a hard
 //! link to the staged version's exe in the updates folder, started with
 //! `--apply-update ... --staged <folder>`. Before loading the companion library, the helper
 //! verifies `<staged>\opencode-desktop.dll`, skips work when `library` already shares the same
@@ -52,7 +52,7 @@ mod thin {
     const LIBRARY: &str = "opencode-desktop.dll";
     /// The library's one export (`apps/desktop-library/src/lib.rs`).
     const ENTRY: &[u8] = b"opencode_desktop_run\0";
-    const HELPER_PREFIXES: &[&str] = &["opencode-update-helper-", "rune-update-helper-"];
+    const HELPER_PREFIXES: &[&str] = &["myopenbuild-update-helper-", "rune-update-helper-"];
     const STD_ERROR_HANDLE: u32 = -12i32 as u32;
     const FILE_TYPE_DISK: u32 = 1;
     const FILE_TYPE_CHAR: u32 = 2;

@@ -1,6 +1,6 @@
-//! Thin OpenCode desktop updater host adapter over `rune-update`.
+//! Thin myopenbuild desktop updater host adapter over `rune-update`.
 //!
-//! Keeps OpenCode's per-window `Lifecycle::WaitingProfile` lease gate, `QuitRequester`
+//! Keeps myopenbuild's per-window `Lifecycle::WaitingProfile` lease gate, `QuitRequester`
 //! integration (`AppHandle::request_quit_then(QuitReason::Update, ...)`), distinct
 //! `handoff_quit()` vs `installs_on_quit()` teardown latches, and dormant-VM-safe `revision()`
 //! vs `progress_revision()` separation in `#![forbid(unsafe_code)]` Rust.
@@ -114,9 +114,9 @@ const DEFAULT_BUILD: BuildInfo = BuildInfo {
     version: "0.0.0",
     commit: None,
     product_name: match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-        Some(ch) if matches!(ch.as_bytes(), b"stable") => "OpenCode",
-        Some(ch) if matches!(ch.as_bytes(), b"beta") => "OpenCode (Rune) Beta",
-        _ => "OpenCode Dev",
+        Some(ch) if matches!(ch.as_bytes(), b"stable") => opencode_brand::PRODUCT_NAME,
+        Some(ch) if matches!(ch.as_bytes(), b"beta") => opencode_brand::PRODUCT_NAME_BETA,
+        _ => opencode_brand::PRODUCT_NAME_DEV,
     },
 };
 

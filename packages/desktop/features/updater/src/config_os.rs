@@ -30,7 +30,7 @@ use crate::config::{
 use crate::store::OpenCodeUpdateStore;
 use crate::transport::NetTrustTransport;
 
-/// Thin `Platform` decorator preserving OpenCode's localized user-facing check/apply errors
+/// Thin `Platform` decorator preserving myopenbuild's localized user-facing check/apply errors
 /// (`rune.updater.checkFailed` / `rune.updater.applyFailed`) while logging raw technical errors.
 struct LocalizedPlatform {
     inner: Arc<dyn Platform>,
@@ -200,10 +200,10 @@ pub(crate) fn macos_supervisor_options() -> rune_update::macos::SupervisorOption
 #[cfg(target_os = "linux")]
 pub(crate) fn linux_package_name() -> &'static str {
     match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-        Some("stable") => "opencode",
-        Some("dev") => "opencode-dev",
-        Some("beta") => "opencode-rune",
-        _ => "opencode-dev-local",
+        Some("stable") => opencode_brand::LINUX_PACKAGE_NAME,
+        Some("dev") => opencode_brand::LINUX_PACKAGE_NAME_DEV,
+        Some("beta") => opencode_brand::LINUX_PACKAGE_NAME_BETA,
+        _ => opencode_brand::LINUX_PACKAGE_NAME_LOCAL,
     }
 }
 
@@ -215,10 +215,10 @@ pub(crate) fn linux_wm_class() -> &'static str {
         return id;
     }
     match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-        Some("stable") => "ai.opencode.desktop",
-        Some("dev") => "ai.opencode.desktop.dev",
-        Some("beta") => "opencode-rune",
-        _ => "ai.opencode.desktop.local",
+        Some("stable") => opencode_brand::APP_ID,
+        Some("dev") => opencode_brand::APP_ID_DEV,
+        Some("beta") => "myopenbuild-beta",
+        _ => opencode_brand::APP_ID_LOCAL,
     }
 }
 
@@ -230,9 +230,9 @@ fn linux_url_scheme() -> String {
         return raw.to_ascii_lowercase();
     }
     match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-        Some("stable" | "dev") => "opencode".to_owned(),
-        Some("beta") => "opencode-rune-beta".to_owned(),
-        _ => "opencode-local".to_owned(),
+        Some("stable" | "dev") => opencode_brand::SCHEME.to_owned(),
+        Some("beta") => opencode_brand::SCHEME_BETA.to_owned(),
+        _ => opencode_brand::SCHEME_LOCAL.to_owned(),
     }
 }
 
@@ -245,9 +245,9 @@ pub(crate) fn build_linux_config(
         .with_package_name(pkg)
         .with_wm_class(linux_wm_class())
         .with_url_scheme(linux_url_scheme())
-        .with_stage_root_prefix("opencode-rune")
-        .with_version_banner_prefix("opencode-rune")
-        .with_managed_desktop_marker("X-OpenCode-Managed=true")
+        .with_stage_root_prefix("myopenbuild")
+        .with_version_banner_prefix(opencode_brand::VERSION_BANNER_PREFIX)
+        .with_managed_desktop_marker("X-MyOpenBuild-Managed=true")
         .with_legacy_stage_warm_env("OPENCODE_STAGE_WARM")
         .with_appimage_inner_bin(Some(pkg.to_owned()))
         .with_user_data_sentinel("storage")
@@ -275,7 +275,7 @@ pub(crate) fn build_linux_config(
     if build_ch == "beta" {
         linux = linux.with_legacy_channel_alias("dev", "beta");
     }
-    linux.desktop_prefix_key = "X-OpenCode-Prefix".to_owned();
+    linux.desktop_prefix_key = "X-MyOpenBuild-Prefix".to_owned();
     linux.extra_share_files = vec![
         format!("{pkg}/{}", opencode_brand::CLI_VERSION_FILE),
         format!("{pkg}/apparmor-profile"),
@@ -338,7 +338,8 @@ pub(crate) fn make_platform() -> Option<Arc<dyn Platform>> {
                 let skip_gk = debug_skip_gatekeeper() && is_loopback_http(&service);
                 let mac_cfg = rune_update::macos::MacUpdateConfig {
                     warm: mac_warm_config(),
-                    legacy_stage_slug: Some("OpenCode-Rune".to_owned()),
+                    // The fork has no legacy installs; this slug only probes old staging dirs.
+                    legacy_stage_slug: Some("MyOpenBuild".to_owned()),
                     skip_gatekeeper: skip_gk,
                     require_gatekeeper: Some(!skip_gk),
                     auto_install_env: Some("OPENCODE_RUNE_AUTO_INSTALL_ON_READY".to_owned()),

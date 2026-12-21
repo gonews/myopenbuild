@@ -1,4 +1,4 @@
-//! OpenCode-specific `rune_update` configuration: dual-protocol `AnomalyFeed`
+//! myopenbuild-specific `rune_update` configuration: dual-protocol `AnomalyFeed`
 //! (`anoma.ly/release` and `opencode.ai/update`), trust policies, and host hooks.
 
 use std::sync::Arc;
@@ -8,7 +8,7 @@ use rune_update::config::{
     DEFAULT_CHECK_INTERVAL, DEFAULT_INITIAL_DELAY, DEFAULT_MANIFEST_TIMEOUT,
     UpdaterConfig as RuneUpdaterConfig,
 };
-const DEFAULT_SERVICE_URL: &str = "https://opencode.ai/update";
+const DEFAULT_SERVICE_URL: &str = opencode_brand::UPDATE_BASE_URL;
 use rune_update::feed::{AnomalyFeed, AnomalyProtocol, Feed, allowed_update_url, is_loopback_http};
 use rune_update::hooks::{ExternalOpen, ProfileLease, UpdateHooks};
 use rune_update::model::BuildChannel;
@@ -19,22 +19,21 @@ use crate::config_os::{linux_package_name, linux_wm_class};
 
 /// Channel bundle IDs eligible for macOS team updates (`packages/desktop/src/main/identity.ts`).
 pub const TEAM_BUNDLE_ID: &str = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-    Some(ch) if matches!(ch.as_bytes(), b"stable") => "ai.opencode.desktop",
-    Some(ch) if matches!(ch.as_bytes(), b"beta") => "anomaly.opencode-rune.beta",
-    _ => "ai.opencode.desktop.dev",
+    Some(ch) if matches!(ch.as_bytes(), b"stable") => opencode_brand::APP_ID,
+    Some(ch) if matches!(ch.as_bytes(), b"beta") => opencode_brand::APP_ID_BETA,
+    _ => opencode_brand::APP_ID_DEV,
 };
 
 const MAC_SIGNING_TEAM: &str = "5NZ4Q7NXJ4";
 pub(crate) const LEGACY_ENV_PREFIX: &str = "OPENCODE_UPDATE";
-const HELPER_PREFIX: &str = "opencode-update-helper-";
+const HELPER_PREFIX: &str = opencode_brand::HELPER_PREFIX;
 
+// `opencode-desktop` is the dev `cargo run` binary name; cargo internal names stay.
 pub(crate) const GUI_EXE_NAMES: &[&str] = &[
-    "OpenCode",
-    "OpenCode Dev",
+    opencode_brand::PRODUCT_NAME,
+    opencode_brand::PRODUCT_NAME_DEV,
+    opencode_brand::DESKTOP_EXE_BASE,
     "opencode-desktop",
-    "opencode-dev",
-    "opencode-dev-local",
-    "opencode-rune",
 ];
 
 pub(crate) const EXCLUDED_SIBLING_BINARIES: &[&str] = &[
@@ -95,7 +94,7 @@ pub(crate) fn harness_opt_in() -> bool {
 }
 
 #[cfg(target_os = "macos")]
-const NIX_MACOS_BUNDLE_ID_TAG: &[u8] = b"<string>ai.opencode.desktop.nix</string>";
+const NIX_MACOS_BUNDLE_ID_TAG: &[u8] = b"<string>cn.myopenbuild.desktop.nix</string>";
 #[cfg(target_os = "macos")]
 const INFO_PLIST_MAX_BYTES: u64 = 16 * 1024;
 
@@ -253,14 +252,14 @@ fn bundle_id_for_os() -> String {
     }
 }
 
-/// Builds OpenCode's `rune_update::config::UpdaterConfig`.
+/// Builds myopenbuild's `rune_update::config::UpdaterConfig`.
 pub(crate) fn build_updater_config() -> RuneUpdaterConfig {
     let service = active_service_url();
     let build_ch = BuildChannel::parse(crate::build_channel());
     let feed_ch = feed_channel_for(&service, effective_build_channel());
     let version = crate::build_version();
     let user_agent = format!(
-        "opencode/{}/{version}/desktop",
+        "myopenbuild/{}/{version}/desktop",
         wire_channel_for(&service, &feed_ch)
     );
     let loopback_debug = cfg!(debug_assertions) && is_loopback_http(&service);
@@ -272,7 +271,7 @@ pub(crate) fn build_updater_config() -> RuneUpdaterConfig {
         .with_user_agent(user_agent)
         .with_manifest_timeout(manifest_timeout());
 
-    cfg.app_slug = "opencode-rune".to_owned();
+    cfg.app_slug = "myopenbuild".to_owned();
     cfg.bundle_id = bundle_id_for_os();
     cfg.initial_delay = initial_delay();
     cfg.check_interval = DEFAULT_CHECK_INTERVAL;
@@ -355,12 +354,14 @@ pub(crate) fn build_feed(service: &str, feed_channel: &str) -> Arc<dyn Feed> {
     } else {
         AnomalyProtocol::Auto
     };
-    Arc::new(AnomalyFeed::new(service, "opencode", artifact, feed_channel).with_protocol(protocol))
+    Arc::new(
+        AnomalyFeed::new(service, "myopenbuild", artifact, feed_channel).with_protocol(protocol),
+    )
 }
 
 /// Parses a raw `rune-update` apply-failure string (`"Could not install <ver>: <why>"` on
 /// macOS/Linux or `"Failed to install update <ver>: <why>"` on Windows) and formats it once
-/// through OpenCode's localized `rune.updater.applyFailed` template.
+/// through myopenbuild's localized `rune.updater.applyFailed` template.
 pub(crate) fn format_raw_apply_error(err: &str) -> Option<String> {
     let rest = err
         .strip_prefix("Could not install ")

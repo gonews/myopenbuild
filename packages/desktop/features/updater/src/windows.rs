@@ -10,7 +10,7 @@ pub const EXPECTED_PUBLISHER: &str = "Anomaly Innovations, Inc https://anoma.ly/
 pub use authenticode::ACCEPTED_PUBLISHERS;
 
 #[cfg(windows)]
-pub(crate) const POLICY_KEY: &str = r"SOFTWARE\Policies\Anomaly\OpenCode";
+pub(crate) const POLICY_KEY: &str = r"SOFTWARE\Policies\myopenbuild";
 
 #[cfg(windows)]
 pub(crate) struct WindowsBuildArgs<'a> {
