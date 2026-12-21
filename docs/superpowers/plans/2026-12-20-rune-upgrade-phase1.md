@@ -324,45 +324,45 @@ git commit -m "feat(core): rebrand OAuth client metadata to myopenbuild"
 
 **依赖：** Task 1（`@myopenbuild/brand` dep）。上游 bin 未被 fork 动过 → 干净 rename。
 
-- [ ] **Step 1: package.json + bin**
+- [x] **Step 1: package.json + bin**
 
 `cli/package.json`：`name "@opencode/cli"→"myopenbuild"`；`bin {opencode,opencode2}→{"myopenbuild":"./bin/myopenbuild.cjs"}`；dependencies 加 `"@myopenbuild/brand":"workspace:*"`；`pack:docker` chmod 路径 `bin/myopenbuild`（tar 名 `opencode-image.tar` 为 residual，保留）。
 `git mv packages/cli/bin/opencode.cjs packages/cli/bin/myopenbuild.cjs`；删 `bin/opencode2.cjs`（fork 单 bin）。
 `myopenbuild.cjs` 内容：`nodeBuild = command==="myopenbuild-node"`；`sourceCommand = nodeBuild?"myopenbuild-node":"myopenbuild"`；平台包 base `myopenbuild-cli${nodeBuild?"-node":""}-<platform>-<arch>[-baseline][-musl]`（原 `@opencode/cli[-node]-...` scope 串改）。
 
-- [ ] **Step 2: build.ts / build-node.ts / pack.ts / vite.node.config.ts**
+- [x] **Step 2: build.ts / build-node.ts / pack.ts / vite.node.config.ts**
 
 `build.ts`：`const binary="myopenbuild"`（L21）；`define.OPENCODE_CLI_NAME="'myopenbuild'"`（L242，env 名保持 `OPENCODE_*`）；compile execArgv `--user-agent=myopenbuild/${Script.channel}/${Script.version}/cli`（L235）；per-target subpkg `name:"myopenbuild-${name}"`（`name=target.replace(binary,"cli")`）；Scalar/Swagger stub 串改。**brandTransform 挂载在 Task 6**（本步只改身份）。
 `build-node.ts`：binary `myopenbuild-node(.exe)`；subpkg `name:"myopenbuild-${name}"`。⚠️ `assertTextImportsInlined` 标记 `"You are an AI agent running in OpenCode"`（L84）→ 改为 `"You are an AI agent running in myopenbuild"`，**与 Task 8 系统提示扫荡一致**（交叉引用）。
 `pack.ts`：`command/binary="myopenbuild"`、`packagePrefix:"myopenbuild-cli-"`、**删 `legacyCommand:"opencode2"`**；node leg `name:"myopenbuild-node"`、prefix `myopenbuild-cli-node-`、regex `.replace(/^myopenbuild-/,"")`。
 `vite.node.config.ts`：`OPENCODE_CLI_NAME:"myopenbuild-node"`。
 
-- [ ] **Step 3: dev host imports + Dockerfile + turbo**
+- [x] **Step 3: dev host imports + Dockerfile + turbo**
 
 `dev/{entry,refresh,route.tsx,tui}.ts`：import host `"@opencode/cli/vite-host"→"myopenbuild/vite-host"`（package exports `./vite-host` 随 name 改）。
 `Dockerfile`：COPY/ENTRYPOINT `myopenbuild`；**删 `opencode2` symlink**。
 根 `turbo.json`：`@opencode/cli#typecheck:tsc → myopenbuild#typecheck:tsc`（保 tracks cli package name）。
 
-- [ ] **Step 3b: desktop fetch-cli.mjs 拉品牌化 CLI 子包**
+- [x] **Step 3b: desktop fetch-cli.mjs 拉品牌化 CLI 子包**
 
 `packages/desktop/scripts/fetch-cli.mjs`（已核验存在）：target 表 `pkg "@opencode/cli-<os>-<cpu>"` → 与 Task 5 build.ts/pack.ts 产出的子包名一致（unscoped `myopenbuild-cli-<os>-<cpu>[-baseline]`，按 pack.ts `packagePrefix:"myopenbuild-cli-"`）；`bin "opencode[.exe]"` → `"myopenbuild[.exe]"`（子包内 binary 名）；`destName "opencode-cli[.exe]"` → `"myopenbuild-cli[.exe]"`；`destVer "opencode-cli.version"` → `"myopenbuild-cli.version"`；tmp 前缀 `opencode-cli-` → `myopenbuild-cli-`；注释口径同步。
 
 > 子包名须与 build.ts per-target `name:"myopenbuild-${name}"`（`name=target.replace(binary,"cli")`）及 install 链 unscoped 口径精确一致。destName 改动的跨阶段耦合（Phase 2 Rust `GUI_EXE_NAMES`/`EXCLUDED_SIBLING_BINARIES`/spawn）见边界注——本阶段改口径，Phase 2 闭合 Rust 侧。
 
-- [ ] **Step 4: 改 identity 测试 + 验证**
+- [x] **Step 4: 改 identity 测试 + 验证**
 
 测试断言 name/bin/commands 改 myopenbuild（help-usage `myopenbuild …`）。
 
 ```powershell
-bun install   # 更新 lock：cli name/bin/brand dep
+bun install --registry https://registry.npmjs.org   # 更新 lock：cli name/bin/brand dep（npmmirror 会重写整 lock）
 # 从 packages/cli
-bun run script/build.ts --single --skip-install   # 或 bun run build；验证品牌化构建产出
+bun run script/build.ts --single --skip-install   # 验证品牌化构建产出
 bun test --timeout 30000 test/debug-config.test.ts test/debug-paths.test.ts test/default-directory.test.ts test/login-alias.test.ts test/mcp-auth-choices.test.ts test/server-connection.test.ts
-# 从仓库根
-bun run typecheck   # turbo myopenbuild#typecheck:tsc 入口须解析
+# 从仓库根（只验 turbo 入口解析，避免全 monorepo 编译）
+bun run typecheck --filter=myopenbuild
 ```
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```powershell
 git add packages/cli turbo.json packages/desktop/scripts/fetch-cli.mjs bun.lock
@@ -525,7 +525,7 @@ git commit -m "feat(cli): rebrand install chain and port remote cli to rune plug
 - tui：`src/component/{dialog-update,error-component}.tsx`（**surgical**——源码级测试断言，只改特定行）
 - plugin-browser：`src/{machine,skill,tools}.ts`
 - cli-rs：`crates/cli/src/args.rs`、`crates/tui/src/dialogs/update.rs`、`crates/tui/src/features/title.rs`（Home/fallback title "myopenbuild"；**`"OC | "` 前缀保留** residual）
-- cli：`src/commands/{commands.ts,handlers/upgrade.ts}`（**commands.ts L73 fallback 已在 Task 5 改，勿重复**；本任务只改 description "OpenCode command line interface"→"myopenbuild…" 等显示串）、`src/acp/service.ts`（**控制器预检增补**：terminal-auth `command:"opencode"`→`"myopenbuild"`——v2.5.1 即存在、旧 fork 遗漏未改，rename 后指向不存在 binary；按「binary 名随 rename」原则外科补改，registry 记为 re-derive 改进。label "OpenCode Login" 属大写显示串随扫荡。`acp/agent.ts` `agent({name:"opencode"})` ACP 协议身份**保留**；standalone/server-connection basic-auth username "opencode" 协议凭据**保留**；Effect service keys "@opencode/cli/…" 内部标识**保留**）
+- cli：`src/commands/{commands.ts,handlers/upgrade.ts}`（**commands.ts L73 fallback 已在 Task 5 改，勿重复**；本任务只改 description "OpenCode command line interface"→"myopenbuild…" 等显示串）、`src/acp/service.ts`（**控制器预检增补**：terminal-auth `command:"opencode"`→`"myopenbuild"`——v2.5.1 即存在、旧 fork 遗漏未改，rename 后指向不存在 binary；按「binary 名随 rename」原则外科补改，registry 记为 re-derive 改进。label "OpenCode Login" 属大写显示串随扫荡。`acp/agent.ts` `agent({name:"opencode"})` ACP 协议身份**保留**；standalone/server-connection basic-auth username "opencode" 协议凭据**保留**；Effect service keys "@opencode/cli/…" 内部标识**保留**）、`script/postinstall.mjs`（**Task 5 质量审查增补**：npm 安装期用户可见错误串，不入二进制、brand check 抓不到，旧 fork 亦遗漏——L14/L30/L210 "OpenCode"→"myopenbuild"；L172 注释 "Bun, which runs OpenCode"→myopenbuild；L197 CPU 消息+troubleshooting 链接与 Task 7 install 决策 #4 同桶（myopenbuild.com/docs/troubleshooting#illegal-instruction-at-startup，站点资产依赖已记）；**L137 tmp 前缀 `opencode-install-` 功能保留**；L15 `opencodeSourceBinary` 死字段键内部标识保留）
 - 配套测试：core `test/{machine-frames,mcp/quirks,mcp/resilience,oauth-page,tool-websearch,plugin/provider/claude-agent/claude/tools}.test.ts`、tui `test/component/dialog-update.test.tsx`、cli-rs `crates/tui/tests/all/system.rs`
 
 **依赖：** Task 1（brand check）、Tasks 2-7（结构性改动先就位，扫荡见最终态）
@@ -567,7 +567,7 @@ bun script/brand/check.ts --require-targets   # 预期零泄漏（功能 allowan
 - [ ] **Step 5: 提交**
 
 ```powershell
-git add packages/core packages/server packages/tui packages/plugin-browser packages/cli-rs/crates packages/cli/src/commands packages/cli/src/acp/service.ts
+git add packages/core packages/server packages/tui packages/plugin-browser packages/cli-rs/crates packages/cli/src/commands packages/cli/src/acp/service.ts packages/cli/script/postinstall.mjs
 git commit -m "feat(core): sweep residual display branding across surviving packages"
 ```
 
@@ -649,7 +649,7 @@ git commit -m "test(cli-rs): regenerate fixtures against branded cli"
 | ⑦/⑨ release pipeline | Phase 4/5 重建（rune_update 契约见 `docs/fork/rune-feed-contract.md`）|
 | cli-rs fixtures | 变换形态——对 fork 构建再生成 |
 
-更新功能白名单段、`BINARY_ALLOWANCES` 计数（Task 1 新增 #23，共 23）、已知 residual（`"OC | "` 前缀、tar 名 `opencode-image.tar`、dev-mode 上游品牌、lowercase 命令词、lexer 已知盲点、provider 空串 apiKey 绕过 `=== undefined` gate、blanket tools:true、**TS↔Rust model picker 既有 parity 分歧**——TS sortModelOptions pin 3 provider+name 排序，Rust model.rs 11 POPULAR_PROVIDERS 无 name tiebreak（google/openai 序不同）；myopenbuild 两侧一致置顶，upstream-owned 非 fork 回归；model.rs:73 doc comment 引已死 app catalog order.ts 亦 upstream-owned；**协议/内部标识保留**：acp/agent.ts `agent({name:"opencode"})` ACP 身份、standalone/server-connection basic-auth username "opencode"、Effect service keys "@opencode/cli/…"；**re-derive 改进**：acp/service.ts terminal-auth command 词随 rename（旧 fork 遗漏，Task 8 补））。剔除陈旧行 `plugin/src/gui/vite.ts` 挂载（main HEAD 实际不存在）。merge-surface 会计按 `git diff v2.6.5...HEAD` 重算。
+更新功能白名单段、`BINARY_ALLOWANCES` 计数（Task 1 新增 #23，共 23）、已知 residual（`"OC | "` 前缀、tar 名 `opencode-image.tar`、dev-mode 上游品牌、lowercase 命令词、lexer 已知盲点、provider 空串 apiKey 绕过 `=== undefined` gate、blanket tools:true、**TS↔Rust model picker 既有 parity 分歧**——TS sortModelOptions pin 3 provider+name 排序，Rust model.rs 11 POPULAR_PROVIDERS 无 name tiebreak（google/openai 序不同）；myopenbuild 两侧一致置顶，upstream-owned 非 fork 回归；model.rs:73 doc comment 引已死 app catalog order.ts 亦 upstream-owned；**协议/内部标识保留**：acp/agent.ts `agent({name:"opencode"})` ACP 身份、standalone/server-connection basic-auth username "opencode"、Effect service keys "@opencode/cli/…"；**re-derive 改进**：acp/service.ts terminal-auth command 词随 rename（旧 fork 遗漏，Task 8 补）；postinstall.mjs 安装期错误串/CPU 消息（旧 fork 遗漏，Task 8 补）；**包装残留（Task 5 质量审查发现，faithful 保留+追踪）**：`nix/opencode.nix` 装 `dist/cli-*/bin/opencode`（rename 后失配，旧 fork 未动，后续包装任务处置）、`patches/install-korean-ime-fix.sh`（上游已陈旧，引不存在的 packages/opencode 路径）、`.github/workflows/check-test.yml` turbo filter `@opencode/cli^...` 与 `.github/release/*`（publish-npm.sh expected-name gate、opencode2-node archive 名、package/bin/opencode 解包）——Codeup 上 inert 白名单，若回 GitHub CI 须随 rename；`pack.ts opencodeSourceBinary` 死条件（command===binary 两腿皆然，postinstall 泛化回退兼容，继承死代码可选后续清理））。剔除陈旧行 `plugin/src/gui/vite.ts` 挂载（main HEAD 实际不存在）。merge-surface 会计按 `git diff v2.6.5...HEAD` 重算。
 
 - [ ] **Step 2: 出口判据逐项核验**
 
@@ -722,3 +722,5 @@ git commit -m "docs(fork): rewrite registry for v2.6.5 baseline with intent disp
 - **Task 3 ✅**（commit `45c1f494bf`，11 文件 +59/−15）：7 处排序 pin（cli login/shared、tui dialog-integration/model-options、cli-rs auth/integration/model）+ 6 测试面 TDD red→green（mid-input 放置须 pin 才过）。门：cli 14 pass（--timeout 30000）、tui 15 pass、cargo cli auth 11 pass、cargo tui lib 12 + tests/all 76 pass/3 ignored（perf by design）、cargo fmt --check 绿。spec ✅、quality Yes（TS↔Rust 全序 parity 成立、stable sort 一致、fallback 语义保持、`// fork:` marker 可 grep）。适配：help rebrand hunk 留 Task 5；cargo 1.99 单 positional filter → `-- integration model`；PRIORITY 竖排（rustfmt max_width=120）。Minor #1（Rust load_integrations/POPULAR_PROVIDERS 缺正向覆盖）折入 Task 9；上游既有 model picker parity 分歧 + model.rs 陈旧 doc comment 记 Task 10 registry（upstream-owned）。环境教训：cli 测试须 --timeout 30000（既有 subprocess 测试本机临界 5s），已入执行约定并更新全部 cli 门命令。
 - **Task 4 ✅**（commit `6c07b64a79`，3 文件 8+/8−）：oauth.ts clientMetadata 三值 + litellm.ts client_name/instructions + oauth.test.ts 断言（TDD red 44/1→green 45 pass/133 expects）。白名单确认未动：CLIENT_METADATA_URL（opencode.ai/oauth/opencode/client.json）、clientInfo.name。litellm sanity 15 pass。spec ✅ 含轻量质量判定（字符串精确、断言 pin 真实 DCR payload、无越界扫荡）——机械任务按计划「必要时 quality review」条款免独立质量审。**Group B（2/3/4）闭合。**
 - **Task 5 预检（控制器）**：vite-host 消费者恰为计划 4 dev 文件；无其他 workspace 包依赖 @opencode/cli（改名封闭）；旧 fork commands.ts 改 fallback+description（归 Task 8）；**增补 Task 8**：acp/service.ts terminal-auth command 词随 rename（旧 fork 遗漏）；acp/agent.ts ACP name、basic-auth username、Effect service keys 保留（协议/内部标识）。Task 7 install 七条决策已预解除（is_v1 移除——非 inert 乃主动损坏；fallback/package_scope 移除；CPU 检查保留+品牌化；INSTALL_DIR 保持）。
+- **Task 5 ✅**（commit `03cce1231c`，24 文件 +142/−182；中途取消一次，原会话续接补齐测试/lock/门后 amend 闭合）：CLI 发布身份 clean rename——package.json name/bin/brand-dep、bin git mv+opencode2 删、build/build-node/pack/vite.node.config、4 dev imports、Dockerfile、turbo、fetch-cli.mjs、service-smoke 一行（旧 fork publish 意图，初版清单遗漏经跟进补入并 smoke 全生命周期 exit 0）、commands.ts 仅 L73 fallback（控制器批准例外：测试从源码跑无 define）、6 identity 测试 TDD red 9/6→green 15 pass/101 expects。门：build --single --skip-install 产出 dist/cli-windows-x64/bin/myopenbuild.exe（276MB，subpkg name myopenbuild-cli-windows-x64，--version/--help USAGE 品牌化，DESCRIPTION 仍 OpenCode 属预期 pre-Task 6/8）；turbo --filter=myopenbuild 1/1 绿（2336 文件无类型错）；lock 经 spec+quality 双重程序化证明身份级惰性（1361 specs 零增减、sha512 零变化、1479→1461 纯 hoist 去重、6 linux-gnu 包 libc 元数据、无 mirror URL）。spec ✅（10 项证据）、quality **Yes**（零 Critical/Important；命名契约五面机械一致、legacyCommand 删除超旧 fork 完整度、白名单外科保留且 basic-auth 仍被积极断言）。Minor 处置：nix/opencode.nix+patches/install-korean-ime-fix.sh+.github CI/release 脚本包装残留记 registry 追踪（faithful 保留）；pack.ts opencodeSourceBinary 死条件继承保留；postinstall.mjs 显示串增补入 Task 8（不入二进制 brand check 抓不到，旧 fork 亦遗漏）；build-node 标记 transient 与 acp terminal-auth transient 由 Task 8 闭合；fetch-cli destName↔Rust 耦合 Phase 2 闭合（代码现场已注释）。commit 混入 5 行计划文档编辑（已发生，接受；后续任务指示 implementer 不 stage 控制器计划编辑）。
+- **Task 6 预检（控制器）**：brand check 门序语义核定——check 扫二进制裸字节（binaryBrandLeaks），非 transform 包显示串 Task 8 才扫荡 → Task 6 新鲜二进制审计预期暴露待扫荡泄漏，三分类门（功能→anchored allowance+正/负测试；transform 漏网→必修 bug；非 transform 显示串→pending-sweep 清单交 Task 8，不加 allowance 不越界）。Task 8 扫荡后重建再审计须清零；Task 10 出口对新鲜构建审计。api-skill 再生成缺口补入：opencode-api-skill.test.ts 逐字节比对 render() 与已提交 md，挂载后必须 generate:api-skill 再生成并提交（旧 fork 303c52aeb2 精确形态已核：注释块+import+INDEX_HEADER+render 返回双 wrap；该 commit 再生成 api.md+api/session/index.md）。Brand 导出面确认（siteURL/updateAPIBaseURL），cli 已有 @myopenbuild/brand dep。usage.tsx hoist 方案预核（goName 完整字面量，5 处标题模板，不动 planName/body/experiments）。
