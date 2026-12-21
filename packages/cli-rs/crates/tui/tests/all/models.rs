@@ -690,12 +690,20 @@ fn lists_every_provider_of_the_integration_just_connected() {
             200,
             support::list(
                 dir,
-                json!([{
-                    "id": "opencode",
-                    "name": "OpenCode",
-                    "methods": [{ "type": "oauth", "id": "oauth", "label": "OpenCode account" }],
-                    "connections": [{ "type": "credential", "id": "cred_1", "label": "Personal", "method": "oauth" }],
-                }]),
+                json!([
+                    {
+                        "id": "opencode",
+                        "name": "OpenCode",
+                        "methods": [{ "type": "oauth", "id": "oauth", "label": "OpenCode account" }],
+                        "connections": [{ "type": "credential", "id": "cred_1", "label": "Personal", "method": "oauth" }],
+                    },
+                    {
+                        "id": "myopenbuild",
+                        "name": "myopenbuild Console",
+                        "methods": [{ "type": "oauth", "id": "oauth", "label": "myopenbuild account" }],
+                        "connections": [{ "type": "credential", "id": "cred_2", "label": "Personal", "method": "oauth" }],
+                    },
+                ]),
             ),
         ),
         ("GET", "/api/provider") => (
@@ -712,6 +720,10 @@ fn lists_every_provider_of_the_integration_just_connected() {
                         "activation": "enabled", "package": "opencode",
                     },
                     { "id": "ollama", "name": "Ollama", "activation": "enabled", "package": "openai-compatible" },
+                    {
+                        "id": "myopenbuild", "name": "myopenbuild", "integrationID": "myopenbuild",
+                        "activation": "enabled", "package": "myopenbuild",
+                    },
                 ]),
             ),
         ),
@@ -723,6 +735,7 @@ fn lists_every_provider_of_the_integration_just_connected() {
                     support::model("opencode", "zen", "Zen Model"),
                     support::model("opencode-go", "go", "Go Model"),
                     support::model("ollama", "local", "Local Model"),
+                    support::model("myopenbuild", "model-1", "Myopenbuild Model"),
                 ]),
             ),
         ),
@@ -743,6 +756,15 @@ fn lists_every_provider_of_the_integration_just_connected() {
     assert!(screen.contains("Zen Model"), "{screen}");
     assert!(screen.contains("Go Model"), "{screen}");
     assert!(!screen.contains("Local Model"), "{screen}");
+    // The myopenbuild rows arrive last in every list above, so listing them first proves the POPULAR_PROVIDERS
+    // pin sorts them above opencode-go, opencode, and the unranked providers, not the server's order.
+    model::show(&local, None);
+    let screen = h.wait_for("Myopenbuild Model");
+    let mine = screen.find("Myopenbuild Model").unwrap();
+    for other in ["Go Model", "Zen Model", "Local Model"] {
+        let at = screen.find(other).unwrap_or_else(|| panic!("{other} missing:\n{screen}"));
+        assert!(mine < at, "myopenbuild must list first:\n{screen}");
+    }
 }
 
 #[test]
