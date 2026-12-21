@@ -1,13 +1,15 @@
-// Copies OpenCode Desktop's catalogs into locales/official, one JSON file per locale, and its
-// locale list into locales/locales.json. Run it from this folder with a checkout of the opencode
-// repository (with its dependencies installed):
+// FORK-OWNED (myopenbuild) — do NOT re-sync these catalogs from upstream opencode.
 //
-//   bun sync.ts ../../../opencode
-//
-// Each file merges a locale's app messages (packages/app/src/runtime/i18n/<id>.ts) with its UI
-// messages (packages/ui/src/i18n/<id>.ts), the UI's winning, as Desktop's language provider does.
-// The locales, their order, labels and tags come from desktop-native.ts and the right-to-left ones
-// from language.tsx, so a language Desktop adds arrives with the next sync and build.
+// locales/official, locales/fill, locales/intl and locales/rune are now the fork's own display
+// text: every user-visible "OpenCode" token has been rebranded to myopenbuild by the locale brand
+// sweep, script/brand/desktop.ts. Running this sync against an upstream opencode checkout would
+// copy upstream's "OpenCode" display strings back over the fork's branding and undo that sweep,
+// so it is not a sanctioned operation on this branch. The keys, locale list and file structure
+// still mirror upstream on purpose, so a future upstream release can be reconciled key-by-key;
+// any catalog content actually adopted from upstream must then be re-branded by running
+// `bun script/brand/desktop.ts --write` from the repository root (idempotent). The procedure below
+// is retained only as a record of how these files were first produced from upstream, not as an
+// invitation to re-run it.
 import { mkdtemp, readdir, rm } from "node:fs/promises"
 import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
