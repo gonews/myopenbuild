@@ -7,8 +7,9 @@ baseline reference above — diffing against the old baseline would include the 
 delta and pollute the list. Reconcile every group table with the regenerated output.
 
 **Merge-surface size: 237 paths** (218 modified + 1 renamed + 1 deleted + 17 pure additions)
-across **48 linear fork commits** (zero upstream merges — the branch is a clean replay onto
-v2.6.5, see the D6 exception below). The old v2.5.1-based registry (`git show main:docs/fork/registry.md`)
+across **48 linear fork commits at `9e41d924be`** (this registry's commit; zero upstream
+merges — the branch is a clean replay onto v2.6.5, see the D6 exception below), plus
+registry-only fixups thereafter (live count: `git rev-list --count v2.6.5..HEAD`). The old v2.5.1-based registry (`git show main:docs/fork/registry.md`)
 is superseded by this file; its Electron-era rows are dispositioned in the intent table, not carried.
 
 ## Baseline advance — the D6 stack-replacement exception
@@ -398,8 +399,9 @@ Authoritative source: the plan's 执行记录 (`docs/superpowers/plans/2026-12-2
 ## Merge-surface accounting (recomputed at Task 10)
 
 `git diff v2.6.5...HEAD --stat`: **237 files changed** (218 M + 1 R + 1 D + 17 A),
-≈5.0k insertions / ≈0.7k deletions (including this registry). **48 fork commits, linear — zero upstream merges**
-(6 Phase-0 docs/infra + 42 Phase-1 task commits). By area (each path counted once):
+≈5.0k insertions / ≈0.7k deletions (including this registry). **48 fork commits at `9e41d924be`,
+linear — zero upstream merges** (6 Phase-0 docs/infra + 42 Phase-1 task commits); later
+registry-only fixups add to the live count. By area (each path counted once):
 
 | Area | Paths | Notes |
 | --- | --- | --- |
