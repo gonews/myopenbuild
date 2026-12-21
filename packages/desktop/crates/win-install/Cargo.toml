@@ -1,7 +1,7 @@
 [package]
 name = "win-install"
 version = "0.0.1"
-description = "OpenCode (Rune)'s per-user Windows install: channel identity, Electron migration, and thin wrappers over rune-update::win_install"
+description = "myopenbuild's per-user Windows install: channel identity, Electron migration, and thin wrappers over rune-update::win_install"
 edition.workspace = true
 license.workspace = true
 
@@ -15,6 +15,7 @@ runtime = ["dep:windows", "dep:windows-registry", "rune-update/win-install", "ru
 resources = ["rune-update/win-resources"]
 
 [dependencies]
+opencode-brand = { path = "../brand" }
 rune-update = { workspace = true, default-features = false }
 
 [target.'cfg(target_os = "windows")'.dependencies]

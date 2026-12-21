@@ -4245,6 +4245,7 @@ dependencies = [
 name = "win-install"
 version = "0.0.1"
 dependencies = [
+ "opencode-brand",
  "rune-update",
  "windows",
  "windows-registry",

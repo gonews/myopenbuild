@@ -1,4 +1,4 @@
-//! OpenCode (Rune)'s per-channel Windows install identity and mapping to
+//! myopenbuild's per-channel Windows install identity and mapping to
 //! `rune_update::win_install::ProductSpec`.
 
 #![forbid(unsafe_code)]
@@ -8,19 +8,22 @@ use rune_update::win_install::ProductSpec;
 use rune_update::win_install::folder_of;
 
 /// The app's executable in the install root.
-pub const EXE: &str = "opencode-desktop.exe";
+pub const EXE: &str = opencode_brand::DESKTOP_EXE;
 /// The app's packaged library beside [`EXE`] (`apps/desktop-thin` + `apps/desktop-library`).
-pub const DLL: &str = "opencode-desktop.dll";
+pub const DLL: &str = opencode_brand::DESKTOP_DLL;
 /// Display publisher name shown in Apps & features and PE `CompanyName`.
-pub const PUBLISHER: &str = "OpenCode";
-pub const HOMEPAGE: &str = "https://opencode.ai";
-/// The official scheme and channel app IDs from `packages/desktop/electron-builder.config.ts`.
+pub const PUBLISHER: &str = opencode_brand::PUBLISHER;
+pub const HOMEPAGE: &str = opencode_brand::SITE_URL;
+/// The fork's URL scheme and channel app IDs (`opencode-brand`, generated from `packages/brand`).
+pub const SCHEME: &str = opencode_brand::SCHEME;
+pub const STABLE_ID: &str = opencode_brand::APP_ID;
+pub const DEV_ID: &str = opencode_brand::APP_ID_DEV;
+pub const BETA_ID: &str = opencode_brand::APP_ID_BETA;
+pub const LOCAL_ID: &str = opencode_brand::APP_ID_LOCAL;
+/// The upstream official scheme, read by the hand-back machinery until the clean break removes it.
 pub const OPENCODE_SCHEME: &str = "opencode";
-pub const STABLE_ID: &str = "ai.opencode.desktop";
-pub const DEV_ID: &str = "ai.opencode.desktop.dev";
-pub const LOCAL_ID: &str = "ai.opencode.desktop.local";
 /// Internal single-instance lock namespace shared across upgrades.
-pub(crate) const FAMILY: &str = "anomaly.opencode-rune";
+pub(crate) const FAMILY: &str = opencode_brand::APP_ID;
 /// Pre-consolidation Windows Rune dev uninstall/registration ID, retained for migration.
 #[cfg(feature = "runtime")]
 pub(crate) const LEGACY_RUNE_ID: &str = "anomaly.opencode-rune";
@@ -38,16 +41,16 @@ pub fn side_by_side(channel: Option<&str>) -> Option<&'static str> {
 /// The name a build of `channel` shows when its title isn't set.
 pub fn default_name(channel: Option<&str>) -> &'static str {
     match side_by_side(channel) {
-        Some("stable") => "OpenCode",
-        Some(_) => "OpenCode (Rune) Beta",
-        None => "OpenCode Dev",
+        Some("stable") => opencode_brand::PRODUCT_NAME,
+        Some(_) => opencode_brand::PRODUCT_NAME_BETA,
+        None => opencode_brand::PRODUCT_NAME_DEV,
     }
 }
 
 fn default_id(channel: Option<&str>) -> &'static str {
     match channel {
         Some("stable") => STABLE_ID,
-        Some("beta") => "anomaly.opencode-rune.beta",
+        Some("beta") => BETA_ID,
         Some("dev") => DEV_ID,
         _ => LOCAL_ID,
     }
@@ -55,18 +58,18 @@ fn default_id(channel: Option<&str>) -> &'static str {
 
 fn default_linux_id(channel: Option<&str>) -> &'static str {
     match channel {
-        Some("stable") => STABLE_ID,
-        Some("dev") => DEV_ID,
-        Some("beta") => "opencode-rune",
-        _ => LOCAL_ID,
+        Some("stable") => opencode_brand::LINUX_PACKAGE_NAME,
+        Some("dev") => opencode_brand::LINUX_PACKAGE_NAME_DEV,
+        Some("beta") => opencode_brand::LINUX_PACKAGE_NAME_BETA,
+        _ => opencode_brand::LINUX_PACKAGE_NAME_LOCAL,
     }
 }
 
 fn default_scheme(channel: Option<&str>) -> &'static str {
     match channel {
-        Some("stable" | "dev") => OPENCODE_SCHEME,
-        Some("beta") => "opencode-rune-beta",
-        _ => "opencode-local",
+        Some("stable" | "dev") => SCHEME,
+        Some("beta") => opencode_brand::SCHEME_BETA,
+        _ => opencode_brand::SCHEME_LOCAL,
     }
 }
 
@@ -158,7 +161,7 @@ impl Product {
         self.folder.clone()
     }
 
-    /// Converts this OpenCode channel identity into a generic `rune_update::win_install::ProductSpec`.
+    /// Converts this myopenbuild channel identity into a generic `rune_update::win_install::ProductSpec`.
     #[cfg(feature = "runtime")]
     pub fn to_spec(&self) -> ProductSpec {
         let build_channel = option_env!("OPENCODE_RUNE_BUILD_CHANNEL")
@@ -189,25 +192,15 @@ impl Product {
         let protected_data_dirs = Vec::new();
         let mut spec = ProductSpec::new(&self.name, &self.id, EXE, &self.version)
             .with_folder(&self.folder)
-            .with_family(
-                STABLE_ID,
-                vec![
-                    LEGACY_RUNE_ID.to_owned(),
-                    "anomaly.opencode-rune.beta".to_owned(),
-                    "anomaly.opencode-rune.stable".to_owned(),
-                ],
-            )
+            .with_family(STABLE_ID, vec![])
             .with_scheme(&self.scheme)
             .with_companion_dll(DLL)
-            .with_app_artifact("opencode", "desktop")
+            .with_app_artifact("myopenbuild", "desktop")
             .with_channels(build_channel, feed_channel)
             .with_publisher(PUBLISHER)
             .with_homepage(HOMEPAGE)
-            .with_accepted_artifacts(vec!["desktop-rune".to_owned(), "desktop".to_owned()])
-            .with_allowed_existing_exes(vec![
-                "OpenCode.exe".to_owned(),
-                "OpenCode Dev.exe".to_owned(),
-            ])
+            // The fork's feed ships only the `desktop` artifact.
+            .with_accepted_artifacts(vec!["desktop".to_owned()])
             .with_protected_data_dirs(protected_data_dirs);
         if self.id == LOCAL_ID {
             spec = spec.with_shortcut_basename(format!("{} (Local)", self.name));
