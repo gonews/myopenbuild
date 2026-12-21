@@ -462,7 +462,7 @@ git commit -m "feat(cli): mount brand transform and point updater at myopenbuild
 
 **⚠️ 上游漂移决策点（已预解除，见 Step 1 七条决策）：** v2.6.5 `install` 新增 **CPU-feature 检查块**（SSE4.2/POPCNT/AVX，"OpenCode needs an x86-64 CPU…"，`opencode.ai/docs/troubleshooting` 链接）与 **v1 legacy 包逻辑**（`is_v1`、`opencode-$target` / `@opencode-ai/cli-$target` fallback）。旧 fork diff 删了 `@opencode-ai` fallback；在新 base 上须**重新决策** fork 的 unscoped `myopenbuild-cli-$target` 与上游新 v1 分支如何交互（不可盲 merge）。
 
-- [ ] **Step 1: 读上游新 install + 旧 fork diff，定 v1 分支处置**
+- [x] **Step 1: 读上游新 install + 旧 fork diff，定 v1 分支处置**
 
 ```powershell
 git show main:install   # 旧 fork 品牌化版本
@@ -479,17 +479,17 @@ git diff d98c6c183c...main -- install   # fork 意图
 6. 其余显示串照旧 fork diff：APP/SOURCE_APP、banner "myopenbuild Installer"、usage `myopenbuild.com/install`（非 /v2/）、metadata `myopenbuild.com/update/api/latest/cli/npm`、filename `myopenbuild-cli-$target-$version.tgz`、`opencode_path`→`installed_path`、tmp_dir `myopenbuild_install_$$`、**删 install_legacy_shim（opencode2）及其调用**、add_to_path 注释/消息、zshrc 注释、"includes free models"、"Run command"、docs `myopenbuild.com/docs`。
 7. **ASCII art banner（控制器预核误，已纠正）**：v2.6.5 base **仍有** block-letter "opencode" wordmark（上游未删，预核「已无」误）；旧 fork 替换为 `echo -e "${MUTED}myopenbuild${NC}"`（`git show main:install` banner 确证）——faithful 替换为简单 wordmark，不留品牌 ASCII art。implementer 已正确 re-derive。
 
-- [ ] **Step 2: install 品牌化（新 base 上）**
+- [x] **Step 2: install 品牌化（新 base 上）**
 
 `APP=myopenbuild`、`SOURCE_APP=myopenbuild`；`package_name="myopenbuild-cli-$target"`（unscoped，删 `package_scope`/`@opencode-ai` fallback）；metadata `myopenbuild.com/update/api/latest/cli/npm`；filename `myopenbuild-cli-…tgz`；**删 `install_legacy_shim`（opencode2）**；banner/docs/tmp-dir 品牌化；usage `curl -fsSL https://myopenbuild.com/install | bash`。**`INSTALL_DIR` 保持 `$HOME/.opencode/bin`**（功能路径）。
 
-- [ ] **Step 3: retained-image.ts 探测（控制器修正：faithful 2 行，pattern 保留）**
+- [x] **Step 3: retained-image.ts 探测（控制器修正：faithful 2 行，pattern 保留）**
 
 旧 fork diff 核验（源+测试各 1 行）：`installed(home)` curl-install 探测 `path.resolve(home,".opencode","bin","myopenbuild.exe")`（原 opencode.exe，L64）；配套 test L70 probe case 同步。**hard-link pattern `/^opencode-(?:service|upgrade)-…/` 与 target 名保留 opencode- 前缀**——旧 fork 未改（内部工件名非显示串；且改 pattern 会使旧 fork 安装遗留的 opencode-* 链接失配、sweep/relocate 漏清，过渡期孤儿风险）；test 链接名 fixture/tmp 前缀 `opencode-retained-`/node_modules fixture 路径（测 node_modules 分支，名字无关）均保留。registry 记 residual。
 
 > 整体移动约束：install + updater curl（Task 6）+ retained-image 探测必须同步，否则 Windows 升级/卸载断。
 
-- [ ] **Step 4: ssh/wsl 远程链移植到 Rune JS 插件（控制器已逐行映射 v2.6.5 落点）**
+- [x] **Step 4: ssh/wsl 远程链移植到 Rune JS 插件（控制器已逐行映射 v2.6.5 落点）**
 
 旧 `gui-plugins/src/{ssh,wsl}/remote-cli.ts` 源已消亡（旧 diff 存档 t7-old-remote-diff.txt：ssh 12+/12−、wsl 3+/3−、bootstrap binaryPath 1 行、bootstrap.test archiveUrl 断言 1 行、retained-image 1 行）。v2.6.5 落点映射：
 
@@ -514,7 +514,7 @@ git diff d98c6c183c...main -- install   # fork 意图
 
 **CLI 侧 pair.ts**（控制器已核测试断言）：L77 "This will expose your OpenCode server to the internet." **surgical**（pair-remote-consent.test.ts L114 断言）→ myopenbuild server；lowercase 命令词 7 处 re-derive（L19/69/79/109/114/148/150 `opencode service/pair …`→`myopenbuild …`，binary 已 rename、transform 不触 lowercase；L79 同时被 test L116 断言）；test L114/116 同步。`OpenCode` client import/make 标识符保留。ssh-askpass.ts 零改动。
 
-- [ ] **Step 5: 验证 + 提交**
+- [x] **Step 5: 验证 + 提交**
 
 ```powershell
 # 从 packages/cli
