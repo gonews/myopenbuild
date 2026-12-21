@@ -415,10 +415,10 @@ pub const CHANGELOG_URL: &str = "https://myopenbuild.com/changelog.json";
 bundled CLI 不可见、静默回落系统 opencode。本任务原子闭合。
 
 **Steps:**
-- [ ] cli.rs executable_name/dev_executable_name/cli_binary_name + 系统回落两轮候选（fork 优先）+ 版本文件/线程名/注释
-- [ ] trampoline.rs/sidecar mod.rs 注释 + install_cli.rs macOS 全落点
-- [ ] updater EXCLUDED_SIBLING_BINARIES/extra_warm_binaries/config_os 版本文件 + fetch-cli 注释 + dev cli staging 排查
-- [ ] 验证（构建 + 定向 grep KEEP 对照 + fetch-cli override 端到端 + fixture bundled 解析命中）与提交 + 控制器记账
+- [x] cli.rs executable_name/dev_executable_name/cli_binary_name + 系统回落两轮候选（fork 优先）+ 版本文件/线程名/注释
+- [x] trampoline.rs/sidecar mod.rs 注释 + install_cli.rs macOS 全落点
+- [x] updater EXCLUDED_SIBLING_BINARIES/extra_warm_binaries/config_os 版本文件 + fetch-cli 注释 + dev cli staging 排查
+- [x] 验证（构建 + 定向 grep KEEP 对照 + fetch-cli override 端到端 + fixture bundled 解析命中）与提交 + 控制器记账
 
 ### 落点（现值已预核）
 
@@ -1150,3 +1150,31 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
   plugin-spec docs/writing-a-plugin.md:216 数据目录失实描述（T9，再生成或扫荡）；
   小写 rune-opencode 残留不被 LEAK_PATTERN 捕获——扫荡须显式 grep。
 - **registry**：T2 surgical 子节已登记（迁移机制移除 = D2 落地；上游该区域 churn 不采纳）。
+
+### Task 3 — APPROVE（spec review A1–G 全 PASS，无修复项）
+
+- **Commit**：`749f35962d` feat(desktop): close the bundled cli naming coupling（12 文件 +121/−92）。
+- **验证（implementer + reviewer 独立重跑双份）**：cargo build -p opencode-desktop exit 0（零新警告）；
+  brand check **356→347**（cli.rs/install_cli.rs 泄漏 0；−9 = ERR_CLI_NOT_FOUND rebrand −1 + 官方共存
+  字面量精确豁免 −8）；bun test 76 pass 0 fail；fetch-cli override 端到端 stage 出
+  `myopenbuild-cli.exe` + `myopenbuild-cli.version`（registry 404 预期，override 短路）；
+  bundled 解析四项磁盘证据（stage-cache dev 名 key → fork 名 staged 副本 → spawn 日志 → service.json
+  自注册）与代码路径 reviewer 独立核对自洽。cli.rs 799 行 ≤800（Rule 8 贴线，后续任务勿再加行）。
+- **4 条偏差全接受**：①find_official_staged_cli 钉死 upstream opencode-cli 名（官方 stage 目录由上游
+  二进制决定，跟随改名会静默读空——必需）；②Linux 自排除加 fork slug + CLI_NAME 探针（防 fork 打包
+  GUI 被误认独立 CLI 自启动，保留 upstream 探针共存）；③process.rs/app_menu.rs/trampoline.rs 纯注释
+  同步（逐行核对零行为改动）；④ERR_CLI_NOT_FOUND 小写 myopenbuild。
+- **豁免精化**：sidecar/cli.rs 临时单条 "OpenCode" → 9 条精确字面量（find_official_app_cli 的
+  macOS .app×3 / Windows Programs×3 / Linux /opt×3，逐一对照相等）；cli.rs 大写 OpenCode 全枚举
+  确认无过度豁免。
+- **dev staging 排查**：desktop scripts/ 无任何脚本 stage opencode-cli-dev——dev 名仅存 cli.rs 与
+  brand 常量，无额外脚本耦合。
+- **观察项（registry 已登记，非阻塞）**：①fork npm shim 发现缺口（latent）——fork 轮不搜
+  myopenbuild.cmd shim，纯 shim 形态 fork npm 安装不被系统回落发现；bundled 优先故 best-effort
+  可接受，是否扩展属产品决策；②beta slug 自排除 parity 缺口（upstream 同缺，T4/5 后可选对齐）；
+  ③cli.rs L411–415 硬编码 upstream share slug 成死候选（T5 打包改名后自然闭合，可选清理换
+  LINUX_PACKAGE_NAME*）；④service.rs L203 注释 + mod.rs L709/cli.rs L369 `opencode-rune:` 日志前缀
+  留 T8 顺带。
+- **residual 归属更正**：desktop-thin LIBRARY=T5、HELPER_PREFIXES=T4（implementer 误标 T2 遗留）；
+  package-linux/build-app/validate-app 脚本 opencode-cli 引用 = T5 计划内。
+- **registry**：fetch-cli destName ↔ Rust 命名耦合 transient 标记闭合；T3 surgical 子节已登记。

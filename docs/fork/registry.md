@@ -119,7 +119,7 @@ divergence (no name tiebreak in Rust) is upstream-owned — see residuals.
 | `packages/cli/dev/{entry,refresh,route.tsx,tui}.ts` | Dev-server imports follow the rename | Keep wiring (dev mode shows upstream brand — known residual) |
 | `packages/cli/Dockerfile` | Image ships `myopenbuild` binary | Keep myopenbuild bin paths (`opencode-image.tar` output name kept — whitelist) |
 | `packages/cli/src/commands/commands.ts` | L73 root-name fallback `myopenbuild` (source-run exception, controller-approved) + Task 8 command descriptions ×5 | **Upstream changes the fallback or descriptions: keep myopenbuild; auth.test.ts/mini.test.ts USAGE assertions synced in Task 10 (`cddef46665`, see residuals)** |
-| `packages/desktop/scripts/fetch-cli.mjs` | Downloads branded `myopenbuild-cli-*` subpackages; destName `myopenbuild-cli[.exe]` | **Phase 2 must close the coupling with Rust `updater/config.rs` `GUI_EXE_NAMES`/`EXCLUDED_SIBLING_BINARIES` (still `opencode-cli`) and spawn names** (commented at the code site) |
+| `packages/desktop/scripts/fetch-cli.mjs` | Downloads branded `myopenbuild-cli-*` subpackages; destName `myopenbuild-cli[.exe]` | Coupling with Rust sidecar resolution/spawn names **closed T3 `749f35962d`**; `GUI_EXE_NAMES` rebrands T4. Upstream fetch-cli churn: keep fork destName + closed-coupling header |
 | `turbo.json` | `myopenbuild#typecheck:tsc` entry tracks the renamed cli package | Upstream adds package entries: the `myopenbuild` entry must keep tracking the cli package name |
 | `packages/cli/test/{debug-config,debug-paths,default-directory,login-alias,mcp-auth-choices,server-connection}.test.ts` | Assert paths/identity | Upstream rewrites: re-apply myopenbuild expectations |
 
@@ -239,6 +239,22 @@ Brand check 370→356 (win-install group 12→0). Residuals for sweeps: opencode
 comments + plugin-spec writing-a-plugin.md data-dir description still say rune-opencode
 (lowercase — LEAK_PATTERN does not catch; explicit grep needed).
 
+#### T3 bundled CLI naming coupling — `749f35962d`
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `apps/desktop/.../sidecar/cli.rs` | executable/dev_executable/cli_binary names from brand; two-round system fallback (fork first, upstream coexistence kept); official readers pinned to upstream names; version file/threads/ERR_CLI_NOT_FOUND fork | Upstream sidecar churn: keep fork-first two-round fallback + pinned official readers (`find_official_app_cli` 9 literals, `find_official_staged_cli` upstream name); **799/800 lines — Rule 8 headroom exhausted, shrink before adding** |
+| `apps/desktop/.../sidecar/{mod,process,trampoline}.rs`, `shell/menus/app_menu.rs` | Comment-only sync to renamed artifacts | Comments follow behavior; no functional divergence |
+| `apps/desktop/.../system/install_cli.rs` | macOS install targets/Resources/osascript/tmp names → myopenbuild; `~/.opencode` functional dir kept | Upstream macOS install changes: keep fork names + functional dir |
+| `features/updater/src/{config,config_os}.rs` + `Cargo.toml` | EXCLUDED_SIBLING_BINARIES first entry + extra_warm_binaries (mac/linux) + linux version file → brand CLI names; other excluded entries are cargo names KEEP | Updater identity T4 continues here; keep cargo-name exclusions |
+| `script/brand/shared.ts` | sidecar/cli.rs allowance refined to 9 exact official literals (verified against find_official_app_cli) | Allowances track real literals; re-verify on upstream official-path churn |
+
+Observations (non-blocking): fork npm shim not searched in fork fallback round (latent,
+best-effort; product decision); beta slug missing from self-exclusion (upstream parity);
+cli.rs L411–415 hardcoded upstream share slugs become dead candidates after T5 (optional
+cleanup → LINUX_PACKAGE_NAME*); service.rs L203 comment + `opencode-rune:` log prefixes
+(mod.rs L709/cli.rs L369) sweep with T8.
+
 ## Functional whitelist (KEEP — never sweep)
 
 Deliberately not rebranded; renaming would break behavior or upstream merges:
@@ -338,8 +354,9 @@ Authoritative source: the plan's 执行记录 (`docs/superpowers/plans/2026-12-2
   follow the rename**.
 - `pack.ts` `opencodeSourceBinary` dead condition (both legs of `command === binary`;
   postinstall generalized fallback keeps compat) — inherited dead code, optional cleanup.
-- `fetch-cli.mjs` destName `myopenbuild-cli` ↔ Rust `GUI_EXE_NAMES` `opencode-cli` coupling:
-  desktop builds are transiently inconsistent until **Phase 2 closes it** (commented at site).
+- ~~`fetch-cli.mjs` destName `myopenbuild-cli` ↔ Rust `GUI_EXE_NAMES` `opencode-cli` coupling~~
+  **closed T3 `749f35962d`** (sidecar resolution/staging/spawn names aligned; `GUI_EXE_NAMES`
+  itself rebrands in T4).
 
 **Updater/mounts (Task 6)**
 - 7 lowercase retry command words re-derived (old fork missed them) — done; on upstream
@@ -489,7 +506,8 @@ fileURLToPath infra adaptation — not added logic.
   `cb0acd1ca8`+`4550c112fc`** (clean break: migration machinery removed, coexistence guards kept);
   staged binary rename `opencode-desktop.exe/dll` → `myopenbuild-desktop.*` pending T5.
 - Updater identity: `features/updater/src/config.rs` (feed URL, TEAM_BUNDLE_ID,
-  `GUI_EXE_NAMES`, trust policy) — **closes the fetch-cli destName coupling**.
+  `GUI_EXE_NAMES`, trust policy) — T4; CLI naming coupling portion **closed T3 `749f35962d`**
+  (EXCLUDED_SIBLING_BINARIES first entry + extra_warm_binaries + config_os version file).
 - Desktop ordering: `opencode-pickers` crate / `features/connect` `POPULAR` (②'s desktop port).
 - Icons: `icons.ts` Rune exe-resource/web-asset surfaces from the same master
   (`packages/desktop/icons/app-icon.png`, kept on `main`).
