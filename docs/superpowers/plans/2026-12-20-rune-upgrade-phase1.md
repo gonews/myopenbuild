@@ -551,13 +551,14 @@ bun test test/machine-frames.test.ts test/mcp test/oauth-page.test.ts test/tool-
 bun test test/component/dialog-update.test.tsx
 # 从仓库根
 bun script/brand/check.ts   # 扫荡后源码泄漏清零（transform-covered 除外）
-bun run check   # lint + typecheck 绿
+# 迭代期不做全量编译检查（AGENTS.md）：受影响包目录跑 bun typecheck（core/server/tui/plugin-browser/cli）；
+# 全量 bun run check 留 Task 10 出口一次性跑
 ```
 
 - [ ] **Step 5: 提交**
 
 ```powershell
-git add packages/core packages/server packages/tui packages/plugin-browser packages/cli-rs/crates packages/cli/src/commands
+git add packages/core packages/server packages/tui packages/plugin-browser packages/cli-rs/crates packages/cli/src/commands packages/cli/src/acp/service.ts
 git commit -m "feat(core): sweep residual display branding across surviving packages"
 ```
 

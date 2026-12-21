@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Downloads the official @opencode/cli-<os>-<cpu> binary and writes opencode-cli[.exe] plus
-// opencode-cli.version into --dest, matching packages/desktop/script/utils.ts (CLI_BINARIES,
-// downloadCliToResources, copyCliToResources).
+// Downloads the official myopenbuild-cli-<os>-<cpu> binary and writes myopenbuild-cli[.exe] plus
+// myopenbuild-cli.version into --dest. The staged names are the CLI bundling contract; the desktop
+// Rust side (sidecar spawn, GUI_EXE_NAMES, EXCLUDED_SIBLING_BINARIES) aligns with them in Phase 2.
 //
 // Usage:
 //   node scripts/fetch-cli.mjs --target <target> --dest <dir> [--channel <ch>] [--version <ver>] [--wait-seconds <sec>]
@@ -29,14 +29,15 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 
-// Exact target-to-npm-package table from packages/desktop/script/utils.ts:17-54.
+// Target-to-npm-package table matching the CLI build's per-target subpackages
+// (packages/cli/script/build.ts + pack.ts, packagePrefix "myopenbuild-cli-").
 const CLI_BINARIES = {
-  "darwin-arm64": { pkg: "@opencode/cli-darwin-arm64", os: "darwin", bin: "opencode", lipo: "arm64" },
-  "darwin-x64": { pkg: "@opencode/cli-darwin-x64-baseline", os: "darwin", bin: "opencode", lipo: "x86_64" },
-  "windows-x64": { pkg: "@opencode/cli-windows-x64-baseline", os: "win32", bin: "opencode.exe" },
-  "windows-arm64": { pkg: "@opencode/cli-windows-arm64", os: "win32", bin: "opencode.exe" },
-  "linux-x64": { pkg: "@opencode/cli-linux-x64-baseline", os: "linux", bin: "opencode" },
-  "linux-arm64": { pkg: "@opencode/cli-linux-arm64", os: "linux", bin: "opencode" },
+  "darwin-arm64": { pkg: "myopenbuild-cli-darwin-arm64", os: "darwin", bin: "myopenbuild", lipo: "arm64" },
+  "darwin-x64": { pkg: "myopenbuild-cli-darwin-x64-baseline", os: "darwin", bin: "myopenbuild", lipo: "x86_64" },
+  "windows-x64": { pkg: "myopenbuild-cli-windows-x64-baseline", os: "win32", bin: "myopenbuild.exe" },
+  "windows-arm64": { pkg: "myopenbuild-cli-windows-arm64", os: "win32", bin: "myopenbuild.exe" },
+  "linux-x64": { pkg: "myopenbuild-cli-linux-x64-baseline", os: "linux", bin: "myopenbuild" },
+  "linux-arm64": { pkg: "myopenbuild-cli-linux-arm64", os: "linux", bin: "myopenbuild" },
 };
 
 function parseArgs(argv) {
@@ -199,9 +200,9 @@ function tarBinary() {
 
 function stageBinary(sourceBin, destDir, spec, version) {
   mkdirSync(destDir, { recursive: true });
-  const destName = spec.os === "win32" ? "opencode-cli.exe" : "opencode-cli";
+  const destName = spec.os === "win32" ? "myopenbuild-cli.exe" : "myopenbuild-cli";
   const destBin = join(destDir, destName);
-  const destVer = join(destDir, "opencode-cli.version");
+  const destVer = join(destDir, "myopenbuild-cli.version");
   copyFileSync(sourceBin, destBin);
   if (spec.os !== "win32" && process.platform !== "win32") {
     chmodSync(destBin, 0o755);
@@ -274,7 +275,7 @@ async function main() {
   const tgzRes = await fetchTarball(tarballUrl, wait, `${spec.pkg}@${version}`);
   if (!tgzRes.body) throw new Error("Empty tarball response");
 
-  const work = mkdtempSync(join(tmpdir(), "opencode-cli-"));
+  const work = mkdtempSync(join(tmpdir(), "myopenbuild-cli-"));
   try {
     const tgzPath = join(work, "cli.tgz");
     const hasher = integrity?.startsWith("sha512-") ? createHash("sha512") : null;

@@ -129,28 +129,28 @@ test("global --server and --standalone flags parse in any position for server-co
 
   const url = "http://127.0.0.1:43210"
   const serverCases: ReadonlyArray<readonly [ReadonlyArray<string>, string]> = [
-    [["--server", url, "session", "list"], "opencode session list"],
-    [["session", "--server", url, "list"], "opencode session list"],
-    [["session", "list", "--server", url], "opencode session list"],
-    [["session", "--server", url, "delete", "ses_123"], "opencode session delete"],
-    [["--server", url, "plugin", "list"], "opencode plugin list"],
-    [["plugin", "--server", url, "list"], "opencode plugin list"],
-    [["plugin", "list", "--server", url], "opencode plugin list"],
-    [["plugin", "--server", url, "check"], "opencode plugin check"],
-    [["plugin", "--server", url, "update"], "opencode plugin update"],
-    [["--server", url, "mcp", "list"], "opencode mcp list"],
-    [["mcp", "--server", url, "list"], "opencode mcp list"],
-    [["mcp", "list", "--server", url], "opencode mcp list"],
-    [["mcp", "--server", url, "auth", "linear"], "opencode mcp auth"],
-    [["mcp", "--server", url, "logout", "linear"], "opencode mcp logout"],
-    [["auth", "--server", url, "list"], "opencode auth list"],
-    [["debug", "--server", url, "config"], "opencode debug config"],
-    [["debug", "--server", url, "agents"], "opencode debug agents"],
-    [["debug", "--server", url, "heap-dump"], "opencode debug heap-dump"],
-    [["--server", url, "models"], "opencode models"],
-    [["models", "--server", url], "opencode models"],
-    [["--server", url, "run", "hello"], "opencode run"],
-    [["run", "hello", "--server", url], "opencode run"],
+    [["--server", url, "session", "list"], "myopenbuild session list"],
+    [["session", "--server", url, "list"], "myopenbuild session list"],
+    [["session", "list", "--server", url], "myopenbuild session list"],
+    [["session", "--server", url, "delete", "ses_123"], "myopenbuild session delete"],
+    [["--server", url, "plugin", "list"], "myopenbuild plugin list"],
+    [["plugin", "--server", url, "list"], "myopenbuild plugin list"],
+    [["plugin", "list", "--server", url], "myopenbuild plugin list"],
+    [["plugin", "--server", url, "check"], "myopenbuild plugin check"],
+    [["plugin", "--server", url, "update"], "myopenbuild plugin update"],
+    [["--server", url, "mcp", "list"], "myopenbuild mcp list"],
+    [["mcp", "--server", url, "list"], "myopenbuild mcp list"],
+    [["mcp", "list", "--server", url], "myopenbuild mcp list"],
+    [["mcp", "--server", url, "auth", "linear"], "myopenbuild mcp auth"],
+    [["mcp", "--server", url, "logout", "linear"], "myopenbuild mcp logout"],
+    [["auth", "--server", url, "list"], "myopenbuild auth list"],
+    [["debug", "--server", url, "config"], "myopenbuild debug config"],
+    [["debug", "--server", url, "agents"], "myopenbuild debug agents"],
+    [["debug", "--server", url, "heap-dump"], "myopenbuild debug heap-dump"],
+    [["--server", url, "models"], "myopenbuild models"],
+    [["models", "--server", url], "myopenbuild models"],
+    [["--server", url, "run", "hello"], "myopenbuild run"],
+    [["run", "hello", "--server", url], "myopenbuild run"],
   ]
 
   for (const [args, expectedPath] of serverCases) {
@@ -161,7 +161,7 @@ test("global --server and --standalone flags parse in any position for server-co
 
   captured.length = 0
   await runArgs(["session", "--standalone", "list"])
-  expect(captured).toEqual([{ path: "opencode session list", server: undefined, standalone: true }])
+  expect(captured).toEqual([{ path: "myopenbuild session list", server: undefined, standalone: true }])
 
   const inferred = [
     ["example.com", "https://example.com"],
@@ -174,7 +174,7 @@ test("global --server and --standalone flags parse in any position for server-co
   for (const [server, expected] of inferred) {
     captured.length = 0
     await runArgs(["--server", server, "session", "list"])
-    expect(captured).toEqual([{ path: "opencode session list", server: expected, standalone: false }])
+    expect(captured).toEqual([{ path: "myopenbuild session list", server: expected, standalone: false }])
   }
 
   for (const server of ["ftp://example.com", "exa mple.com"]) {

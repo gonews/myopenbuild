@@ -24,10 +24,9 @@ if (!nodeOnly) {
   await packDistribution({
     root,
     name: pkg.name,
-    command: "opencode",
-    legacyCommand: "opencode2",
-    binary: "opencode",
-    packagePrefix: "@opencode/cli-",
+    command: "myopenbuild",
+    binary: "myopenbuild",
+    packagePrefix: "myopenbuild-cli-",
     archive: (target) => target.startsWith("linux-"),
   })
 }
@@ -35,14 +34,14 @@ if (nodeOnly || existsSync(path.join(root, "node"))) {
   const writeWrapper = !nodeOnly || !process.env.OPENCODE_TARGET || process.env.OPENCODE_TARGET === "linux-x64"
   await packDistribution({
     root: path.join(root, "node"),
-    name: "@opencode/cli-node",
-    command: "opencode2-node",
-    binary: "opencode2-node",
-    packagePrefix: "@opencode/cli-node-",
+    name: "myopenbuild-node",
+    command: "myopenbuild-node",
+    binary: "myopenbuild-node",
+    packagePrefix: "myopenbuild-cli-node-",
     archive: () => true,
     writeWrapper,
     wrapperDependencies: nodeOnly
-      ? Object.fromEntries(NODE_TARGETS.map((target) => [`@opencode/cli-node-${target}`, Script.version]))
+      ? Object.fromEntries(NODE_TARGETS.map((target) => [`myopenbuild-cli-node-${target}`, Script.version]))
       : undefined,
   })
 }
@@ -51,7 +50,6 @@ async function packDistribution(input: {
   root: string
   name: string
   command: string
-  legacyCommand?: string
   binary: string
   packagePrefix: string
   archive: (target: string) => boolean
@@ -71,14 +69,14 @@ async function packDistribution(input: {
   if (!version) throw new Error(`No binary packages found for ${input.name}`)
   if (version !== Script.version) throw new Error(`Expected ${Script.version}, got ${version} for ${input.name}`)
 
-  await Promise.all(Object.keys(binaries).map((name) => pack(`${input.root}/${name.replace("@opencode/", "")}`)))
+  await Promise.all(Object.keys(binaries).map((name) => pack(`${input.root}/${name.replace(/^myopenbuild-/, "")}`)))
   await Promise.all(
     Object.keys(binaries)
       .map((name) => name.slice(input.packagePrefix.length))
       .filter(input.archive)
       .map((target) =>
         archive(
-          path.join(input.root, `${input.packagePrefix.replace("@opencode/", "")}${target}`, "bin"),
+          path.join(input.root, `${input.packagePrefix.replace(/^myopenbuild-/, "")}${target}`, "bin"),
           target,
           input.binary,
         ),
@@ -104,7 +102,6 @@ async function packDistribution(input: {
         name: input.name,
         bin: {
           [input.command]: `./bin/${input.command}.exe`,
-          ...(input.legacyCommand ? { [input.legacyCommand]: `./bin/${input.command}.exe` } : {}),
         },
         ...(input.command !== input.binary ? { opencodeSourceBinary: input.binary } : {}),
         scripts: { postinstall: "node ./postinstall.mjs" },
