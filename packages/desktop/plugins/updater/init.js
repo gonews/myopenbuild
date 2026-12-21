@@ -71,7 +71,7 @@ module.exports = plugin.defineWindow((ctx) => {
     }
 
     // Update Ready (Restart / Later) or, for a download this install can't put in place by itself
-    // (Linux), Update Available (Download OpenCode / Later). One at a time: a newer one replaces it.
+    // (Linux), Update Available (Download myopenbuild / Later). One at a time: a newer one replaces it.
     let offer = null;
     function showOffer(version, ready) {
         if (offer) {

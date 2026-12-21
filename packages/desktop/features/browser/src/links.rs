@@ -33,7 +33,7 @@ pub enum LinkOpen {
     Shift(bool),
     /// Always the OS default browser, as a link menu's "Open link".
     External,
-    /// The browser pane where it can open, as a link menu's "Open in OpenCode's browser".
+    /// The browser pane where it can open, as a link menu's "Open in myopenbuild's browser".
     Pane,
 }
 

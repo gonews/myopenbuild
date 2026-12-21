@@ -70,7 +70,7 @@ pub trait Service: 'static {
     fn downloads_dir(&self, ctx: &mut HostCtx<'_>) -> JsResult<Option<String>>;
     /// True when reduced motion is enabled by system preference, app setting, or `--reduced-motion`.
     fn reduced_motion(&self, ctx: &mut HostCtx<'_>) -> JsResult<bool>;
-    /// Returns the OpenCode CLI command and prefix arguments resolved by the host, or `null | undefined` when unavailable.
+    /// Returns the myopenbuild CLI command and prefix arguments resolved by the host, or `null | undefined` when unavailable.
     fn cli_command(&self, ctx: &mut HostCtx<'_>) -> JsResult<Encoded<Option<spec::CliCommand>>>;
     /// Number of currently open main host windows.
     fn host_window_count(&self, ctx: &mut HostCtx<'_>) -> JsResult<i64>;

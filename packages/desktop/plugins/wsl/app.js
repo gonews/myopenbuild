@@ -247,7 +247,7 @@ module.exports = plugin.defineApp((ctx) => {
         return { name, canExecute: true, hasBash: await has("bash"), hasCurl: await has("curl") };
     }
 
-    // Where the distro's OpenCode is and what version it runs. Any version that runs will do.
+    // Where the distro's myopenbuild is and what version it runs. Any version that runs will do.
     async function inspectCli(distro) {
         const [out, err] = await wsl(runtime.sh(runtime.DISCOVER_SCRIPT, distro), runtime.TIMEOUT);
         if (!out) {
@@ -502,8 +502,8 @@ module.exports = plugin.defineApp((ctx) => {
         wait: (seconds) => task.wait(seconds),
     });
 
-    // A distro's OpenCode server: find its CLI, prefer adopting/starting WSL's shared
-    // `opencode serve --service`, and fall back to a standalone `opencode serve` when disabled
+    // A distro's myopenbuild server: find its CLI, prefer adopting/starting WSL's shared
+    // `myopenbuild serve --service`, and fall back to a standalone `myopenbuild serve` when disabled
     // or unreachable from Windows.
     async function spawnSidecar(distro, attempt) {
         if (shuttingDown) return;

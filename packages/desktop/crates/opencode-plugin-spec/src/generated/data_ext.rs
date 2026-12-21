@@ -863,7 +863,7 @@ pub struct CustomDiffFile {
 }
 impl_record!(CustomDiffFile, ["path", "before", "after", "status"], [], []);
 
-/// The host-resolved OpenCode CLI command and leading arguments (`App.CliCommand`).
+/// The host-resolved myopenbuild CLI command and leading arguments (`App.CliCommand`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CliCommand {

@@ -188,7 +188,7 @@ settings.create = function (env, refresh) {
 
         // Open links in (`settings-browser-links`): where a clicked link opens, kept as the
         // `linksInOpenCode` boolean (the default browser unless set). An inline select of the
-        // default browser and OpenCode that sizes to its label.
+        // default browser and myopenbuild that sizes to its label.
         const linksOpenCode = i18n.T("settings.links.opencode");
         const linksSystem = i18n.T("settings.links.system");
         const linksLabel = i18n.T("settings.links.title");

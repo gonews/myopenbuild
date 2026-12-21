@@ -27,7 +27,7 @@ pub(super) fn machine(href: &str, base: &str) -> Option<Link> {
     Some(Link::Machine { path: format!("{}:{}", p.machine, collapse(p.path)), lines: frag_lines.or(lines) })
 }
 
-/// Whether `href` starts with a URL scheme (`https:`, `mailto:`, `opencode-rune:`) rather than a path
+/// Whether `href` starts with a URL scheme (`https:`, `mailto:`, `myopenbuild:`) rather than a path
 /// with a line (`README.md:12`).
 pub(super) fn scheme(href: &str) -> bool {
     let Some((head, rest)) = href.split_once(':') else { return false };

@@ -141,7 +141,7 @@ string_enum! {
         Sessions = "Sessions",
         /// The server's model catalog.
         Models = "Models",
-        /// The OpenCode server this window works with: the server of the session or draft it shows, so a panel in a tab from another server talks to that server. A path that starts with `local:` goes to the app's own server. In the app half, the app's own server.
+        /// The myopenbuild server this window works with: the server of the session or draft it shows, so a panel in a tab from another server talks to that server. A path that starts with `local:` goes to the app's own server. In the app half, the app's own server.
         Server = "Server",
         /// The servers the app lists.
         Servers = "Servers",

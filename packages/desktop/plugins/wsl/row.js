@@ -1,5 +1,5 @@
 // A WSL server's row in Settings › Servers (Desktop's `row.tsx`): its health, the distro's name
-// and the WSL badge, the OpenCode version it runs, Install or Update OpenCode when it needs it,
+// and the WSL badge, the myopenbuild version it runs, Install or Update myopenbuild when it needs it,
 // and its menu (Retry start, Remove).
 
 const ui = require("@opencode/ui");

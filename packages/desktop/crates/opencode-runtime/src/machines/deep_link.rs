@@ -1,5 +1,5 @@
-//! Parsing and local-path validation for `opencode-rune://` deep links
-//! (`packages/app/src/shell/deep-links/machine.ts`, `opencode#65803`, `opencode#64180`).
+//! Parsing and local-path validation for the app's own-scheme deep links (`myopenbuild://`;
+//! `packages/app/src/shell/deep-links/machine.ts`, `opencode#65803`, `opencode#64180`).
 
 /// An absolute folder on this computer: `/…` or `C:\…`. Rejects relative paths, `.`/`..`
 /// segments, UNC/network shares (`\\host\share`, `//host/share`, `/net/<host>`), and control or

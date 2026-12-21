@@ -35,9 +35,11 @@ pub(super) const MAX_PACK_BYTES: u32 = 4 * 1024 * 1024;
 /// Maximum module entries accepted from one `.psbcpack` archive. Matches `apps/desktop/web_plugins.rs`.
 pub(super) const MAX_PACK_MODULES: usize = 1024;
 
-/// Pre-baked English `dormant::Record`s captured from the real `opencode-web` build for all
-/// bundled web plugins. Entries are accepted only when `locale == "en"` and `record.hash` matches
-/// `sources::embedded_hash(id)`; stale entries fall back to `PageLater` recording automatically.
+/// Pre-baked English `dormant::Record`s for bundled web plugins. The fork ships this table empty:
+/// the upstream capture described upstream-branded contributions, and a record is only accepted
+/// when `locale == "en"` and `record.hash` matches `sources::embedded_hash(id)`, so stale entries
+/// would fall back to `PageLater` recording anyway. Entries may be re-captured from a fork
+/// `opencode-web` build later; until then every plugin records its own contributions on first wake.
 const PREBAKED_EN: &str = include_str!("../../../../assets/web-plugin-records-en.json");
 
 /// Shared parsed `.psbc` module entries `(rel_path, psbc_bytes)` for one built-in web plugin.

@@ -1,6 +1,6 @@
 //! Why a call to a server didn't give what it asked for, as the client saw it: no connection, no
-//! answer in time, OpenCode's own refusal (with the explanation it sent), or an answer that
-//! didn't come from OpenCode at all (a captive portal's sign-in page, a proxy's error page).
+//! answer in time, myopenbuild's own refusal (with the explanation it sent), or an answer that
+//! didn't come from myopenbuild at all (a captive portal's sign-in page, a proxy's error page).
 
 use std::fmt;
 use std::time::Duration;
@@ -29,15 +29,15 @@ pub enum WireKind {
     Dropped(String),
     /// The secure connection couldn't be set up (an untrusted certificate, say).
     Tls(String),
-    /// A redirect. OpenCode's API never redirects, so something on the network answered: a
+    /// A redirect. myopenbuild's API never redirects, so something on the network answered: a
     /// captive portal's sign-in page, a proxy, a wrong address.
     Redirected { status: u16, location: Option<String> },
-    /// An answer that isn't OpenCode's: a web page, another type, a body that doesn't parse.
+    /// An answer that isn't myopenbuild's: a web page, another type, a body that doesn't parse.
     NotOpenCode { status: u16, what: String },
-    /// OpenCode answered with an error status; `message` is its own explanation when it sent one,
+    /// myopenbuild answered with an error status; `message` is its own explanation when it sent one,
     /// `tag` its error's name (`SessionNotFoundError`).
     Status { status: u16, tag: Option<String>, message: Option<String> },
-    /// OpenCode's answer, without what the call needed from it.
+    /// myopenbuild's answer, without what the call needed from it.
     Shape(String),
     /// The response exceeded its inline budget. Length is the declared transfer length when
     /// the headers alone established the refusal, not the size of a tool string inside JSON.
@@ -48,8 +48,8 @@ pub enum WireKind {
     Other(String),
 }
 
-/// The words an error's text carries when the answer wasn't OpenCode's, so a reading of the text
-/// never takes it for OpenCode's refusal.
+/// The words an error's text carries when the answer wasn't myopenbuild's, so a reading of the text
+/// never takes it for myopenbuild's refusal.
 pub const NOT_OPENCODE: &str = "not myopenbuild's answer";
 
 impl WireError {
@@ -61,7 +61,7 @@ impl WireError {
         self.session_not_found = value;
     }
 
-    /// The HTTP status OpenCode answered with, when it refused.
+    /// The HTTP status myopenbuild answered with, when it refused.
     pub fn status(&self) -> Option<u16> {
         match self.kind {
             WireKind::Status { status, .. } => Some(status),
@@ -69,7 +69,7 @@ impl WireError {
         }
     }
 
-    /// Whether OpenCode answered HTTP `404` with its `SessionNotFoundError` JSON object
+    /// Whether myopenbuild answered HTTP `404` with its `SessionNotFoundError` JSON object
     /// (`packages/protocol/src/errors.ts`: `_tag`, `sessionID`, `message`) under a JSON
     /// `Content-Type`, rather than a proxy/captive-portal HTML, text, empty, or generic JSON 404.
     pub fn is_session_not_found(&self) -> bool {
@@ -103,7 +103,7 @@ impl WireError {
     }
 
     /// Whether a `2xx` HTML response (captive portal / SSO login wall) answered in place of
-    /// OpenCode's JSON/bytes. Restricted to `200..300` so `502`/`503`/`504` gateway HTML error
+    /// myopenbuild's JSON/bytes. Restricted to `200..300` so `502`/`503`/`504` gateway HTML error
     /// pages are never misclassified as auth walls.
     pub fn is_html_login_wall(&self) -> bool {
         matches!(
@@ -114,15 +114,15 @@ impl WireError {
     }
 
     /// Whether the error indicates expired/rejected credentials (`401`/`403`), an SSO/proxy
-    /// redirect (`3xx`), or a `2xx` HTML login wall answering in OpenCode's place.
+    /// redirect (`3xx`), or a `2xx` HTML login wall answering in myopenbuild's place.
     pub fn is_auth_or_redirect(&self) -> bool {
         matches!(self.kind, WireKind::Status { status: 401 | 403, .. } | WireKind::Redirected { .. })
             || self.is_html_login_wall()
     }
 
-    /// Whether the call certainly never reached OpenCode: no connection was made, a redirect
+    /// Whether the call certainly never reached myopenbuild: no connection was made, a redirect
     /// or `2xx` HTML login wall intercepted the request under `max_redirects(0)` (e.g. expired
-    /// Cloudflare Access / SSO), or OpenCode refused it (a 4xx or a pre-admission
+    /// Cloudflare Access / SSO), or myopenbuild refused it (a 4xx or a pre-admission
     /// `SkillLoadError`). A timeout, a dropped connection or any other 5xx may have arrived.
     pub fn failed_for_sure(&self) -> bool {
         matches!(self.kind, WireKind::Unreachable(_) | WireKind::Redirected { .. })
@@ -133,7 +133,7 @@ impl WireError {
 
     /// Whether the same call is worth asking again: the server may be rate-limiting (`429`), busy,
     /// or briefly gone. Other 4xx responses, a structured `SkillLoadError` (HTTP 502), or an
-    /// answer that isn't OpenCode's won't change on a retry.
+    /// answer that isn't myopenbuild's won't change on a retry.
     pub fn transient(&self) -> bool {
         matches!(self.kind, WireKind::Unreachable(_) | WireKind::TimedOut | WireKind::Dropped(_))
             || matches!(&self.kind, WireKind::Status { status: 429 | 502..=504, tag, .. } if tag.as_deref() != Some("SkillLoadError"))
@@ -378,10 +378,10 @@ fn is_session_not_found_json(v: &serde_json::Value) -> bool {
         && obj.get("message").and_then(serde_json::Value::as_str).is_some_and(|m| !m.is_empty())
 }
 
-/// OpenCode's explanation in an error's body: `{_tag, message}` (its errors), or the shapes older
+/// myopenbuild's explanation in an error's body: `{_tag, message}` (its errors), or the shapes older
 /// servers and proxies in front of them use (`{error: {message}}`, `{data: {message}}`,
 /// `{message}`); a short plain-text body as it is. Also reports whether a JSON object body matches
-/// OpenCode's `SessionNotFoundError` schema (`_tag`, `sessionID`, `message`).
+/// myopenbuild's `SessionNotFoundError` schema (`_tag`, `sessionID`, `message`).
 pub(crate) fn explanation(content_type: &str, body: &[u8]) -> (Option<String>, Option<String>, bool) {
     let text = String::from_utf8_lossy(&body[..body.len().min(64 << 10)]);
     if is_json(content_type) {

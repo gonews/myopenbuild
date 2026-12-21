@@ -370,7 +370,7 @@ model.plan = function plan(state, view, busy, selected, addable) {
     return { kind: "addable", key: "addable:" + pending.join("|"), distros };
 };
 
-// A configured distro's row (`wslRowView`): its OpenCode version, its install or update button,
+// A configured distro's row (`wslRowView`): its myopenbuild version, its install or update button,
 // whether Retry start and Remove are offered.
 model.row = function row(state, distro) {
     const job = state && hasOwn(state.distroJobs, distro) ? state.distroJobs[distro] : null;

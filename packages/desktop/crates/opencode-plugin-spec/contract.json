@@ -1,5 +1,5 @@
 {
-  "$comment": "The OpenCode plugin contract: the single source of truth for TypeScript plugin declarations (plugins/opencode.d.ts), plugin.toml schema, API docs and the host's Rust decoders. Edit this file, then run `cargo run -p opencode-plugin-spec -- --write`. Type strings use the canonical contract DSL; `integer` is a whole number (JS `number`), `buffer` maps to `Uint8Array`, and `*Async` methods return `Promise<T>`.",
+  "$comment": "The myopenbuild plugin contract: the single source of truth for TypeScript plugin declarations (plugins/opencode.d.ts), plugin.toml schema, API docs and the host's Rust decoders. Edit this file, then run `cargo run -p opencode-plugin-spec -- --write`. Type strings use the canonical contract DSL; `integer` is a whole number (JS `number`), `buffer` maps to `Uint8Array`, and `*Async` methods return `Promise<T>`.",
   "contract": "1.22",
   "versioning": {
     "format": "MAJOR.MINOR",
@@ -587,7 +587,7 @@
       { "value": "network", "since": "1.20", "doc": "Make outbound HTTP and WebSocket connections (`Http`, `WebSocket`)." },
       { "value": "workspace-write", "since": "1.20", "doc": "Write, rename, delete, download, or open workspace files externally (`Workspace.WriteFileAsync`, `CreateDirAsync`, `DeleteFileAsync`, `RenameFileAsync`, `SaveDownloadAsync`, `SaveFileAsAsync`, `OpenIn`)." },
       { "value": "terminal", "since": "1.20", "doc": "Create, attach to, and control workspace terminals (`Terminal`)." },
-      { "value": "server-write", "since": "1.20", "doc": "Send mutating requests to OpenCode servers (`Server.RequestAsync` non-GET/HEAD, `Server.PairAsync`, `Server.RpcAsync`, `Composer.SendAttachment`, and session-mutating `Commands.Run` ids: `session.undo`, `session.redo`, `session.compact`, `prompt.stop`)." },
+      { "value": "server-write", "since": "1.20", "doc": "Send mutating requests to myopenbuild servers (`Server.RequestAsync` non-GET/HEAD, `Server.PairAsync`, `Server.RpcAsync`, `Composer.SendAttachment`, and session-mutating `Commands.Run` ids: `session.undo`, `session.redo`, `session.compact`, `prompt.stop`)." },
       { "value": "servers", "since": "1.20", "doc": "Register server sources and switch connected servers (`ctx.AddServerSource`, `Servers.Connect`)." },
       { "value": "secrets", "since": "1.20", "doc": "Read, write, and delete credentials in the OS keychain (`Secrets`)." },
       { "value": "embeds", "since": "1.20", "doc": "Create and control embedded web views and browser tabs (`Embeds`, `Browser`, `Contracts.Use(\"browser\")`)." },
@@ -2807,7 +2807,7 @@
       { "name": "after", "type": "string?", "since": "1.15", "doc": "Modified file text after changes." },
       { "name": "status", "type": "CustomDiffFileStatus?", "since": "1.15", "doc": "Optional explicit file status; inferred from `before` and `after` when omitted." }
     ] },
-    { "name": "CliCommand", "kind": "record", "rust": true, "doc": "The host-resolved OpenCode CLI command and leading arguments (`App.CliCommand`).", "fields": [
+    { "name": "CliCommand", "kind": "record", "rust": true, "doc": "The host-resolved myopenbuild CLI command and leading arguments (`App.CliCommand`).", "fields": [
       { "name": "program", "type": "string", "since": "1.15", "doc": "Executable path or command name." },
       { "name": "args", "type": "{ string }", "since": "1.15", "doc": "Leading arguments to pass before subcommands." }
     ] },
@@ -3025,7 +3025,7 @@
       { "name": "SetGoUsage", "kind": "method", "rust": false, "rustReason": "floors fractional resetsAt floats, checks window half before decoding, and preserves legacy 'Models.SetGoUsage...' error messages", "sig": "(go: GoUsage?) -> ()", "since": "1.15", "doc": "Replaces this plugin's OpenCode Go usage meter in the model picker header. Pass `null | undefined` to clear it. Window halves only." },
       { "name": "Changed", "kind": "signal", "payload": "()", "doc": "Fires when the catalog changes." }
     ] },
-    { "name": "Server", "halves": ["window", "app"], "rust": true, "doc": "The OpenCode server this window works with: the server of the session or draft it shows, so a panel in a tab from another server talks to that server. A path that starts with `local:` goes to the app's own server. In the app half, the app's own server.", "members": [
+    { "name": "Server", "halves": ["window", "app"], "rust": true, "doc": "The myopenbuild server this window works with: the server of the session or draft it shows, so a panel in a tab from another server talks to that server. A path that starts with `local:` goes to the app's own server. In the app half, the app's own server.", "members": [
       { "name": "RequestAsync", "kind": "method", "rust": false, "rustReason": "leniently normalizes method case and defaults unknown HTTP methods to POST instead of rejecting unknown HttpMethod", "sig": "(method: HttpMethod, path: string, body: any?, options: ServerRequestOptions?) -> ServerResponse", "yields": true, "doc": "Sends a request with a JSON body, off the UI thread. Pass `options.server` to target any connected server." },
       { "name": "Resource", "kind": "method", "rust": false, "sig": "(path: string, version: MemoVersion, items: boolean?, options: ServerResourceOptions?) -> Resource", "doc": "A GET of `path`, cached until `version` changes. Safe in a render: it is synchronous, and the window redraws when the answer lands. With `items`, a list's answer comes split into `items` off the UI thread instead of decoded into `json`. Since 1.14, pass `options` (or an options object as the 3rd argument) with `server` to target any connected server." },
       { "name": "Invalidate", "kind": "method", "sig": "(prefix: string) -> ()", "doc": "Drops this plugin's cached reads whose path starts with `prefix`." },
@@ -3164,7 +3164,7 @@
       { "name": "Announce", "kind": "method", "rust": false, "rustReason": "preserves legacy error message 'App.Announce: invalid politeness ...'", "sig": "(message: string, politeness: AnnouncePoliteness?) -> ()", "since": "1.15", "doc": "Announces status text to assistive technology / screen readers (`\"polite\"` by default)." },
       { "name": "LocaleChanged", "kind": "signal", "payload": "string", "doc": "Fires with the new interface language." },
       { "name": "ReducedMotionChanged", "kind": "signal", "payload": "boolean", "since": "1.14", "doc": "Fires when the effective reduced-motion preference changes." },
-      { "name": "CliCommand", "kind": "method", "sig": "() -> CliCommand?", "since": "1.15", "doc": "Returns the OpenCode CLI command and prefix arguments resolved by the host, or `null | undefined` when unavailable." },
+      { "name": "CliCommand", "kind": "method", "sig": "() -> CliCommand?", "since": "1.15", "doc": "Returns the myopenbuild CLI command and prefix arguments resolved by the host, or `null | undefined` when unavailable." },
       { "name": "HostWindowCount", "kind": "method", "sig": "() -> integer", "since": "1.15", "doc": "Number of currently open main host windows." },
       { "name": "PluginOptions", "kind": "method", "sig": "() -> { [string]: any }", "since": "1.15", "doc": "This plugin's user-configured options object from `opencode.json`, or an empty object when unset." },
       { "name": "PluginDataDir", "kind": "method", "sig": "() -> string", "since": "1.15", "doc": "Per-plugin persistent data directory (`<data>/plugin-data/<id>`), strictly scoped to this plugin." },

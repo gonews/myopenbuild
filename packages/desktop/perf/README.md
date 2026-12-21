@@ -40,9 +40,9 @@ The primary is `launch.first_frame` (the app's `frame.first.presented`). The oth
 ## What it needs
 
 - **An exe per variant.** The bench never builds. Use CI's artifact (`build-opencode-rune-pr-windows-x64` of a pull request's run, the signed zip of a release) or a profiling build.
-- **A packaged Windows build is two files:** `opencode-desktop.exe` (thin) loads the app from `opencode-desktop.dll` beside it. Keep them together: copy the folder, not the exe. `exe:<folder>/opencode-desktop.exe` is still the target; the bench makes both files cold or warm. The PDB with the app's names is `opencode_desktop_app.pdb` (beside the library).
+- **A packaged Windows build is two files:** `myopenbuild-desktop.exe` (thin) loads the app from `myopenbuild-desktop.dll` beside it. Keep them together: copy the folder, not the exe. `exe:<folder>/myopenbuild-desktop.exe` is still the target; the bench makes both files cold or warm. The PDB with the app's names is `opencode_desktop_app.pdb` (beside the library).
 - **A build with symbols for stacks.** CI's artifacts carry no PDB or dSYM, so their stacks do not resolve. A profiling build is `cargo build --profile perf -p opencode-desktop` (the `perf` profile in `Cargo.toml`: optimised as `release-quick`, 16 codegen units and no cross-crate LTO, with line tables kept), which leaves `opencode-desktop.pdb` beside the exe on Windows. Read strobe's `! Coverage` line and its two resolved shares before trusting a hotspot table, and say which build a recording used.
-- **A fixture server.** The app is started with `--server`; the bench does not start OpenCode's own. Either servers already running (`OPENCODE_LAUNCH_SERVER_SMALL`, `OPENCODE_LAUNCH_SERVER_BIG`: their URLs) or `OPENCODE_LAUNCH_FIXTURE=<script>`, started as `bun <script> --port <p> --projects <n> --sessions <n> --messages <n>` once per size (ports `OPENCODE_LAUNCH_PORT_SMALL` 5871 and `OPENCODE_LAUNCH_PORT_BIG` 5872). The fixture is not in this repository yet.
+- **A fixture server.** The app is started with `--server`; the bench does not start myopenbuild's own. Either servers already running (`OPENCODE_LAUNCH_SERVER_SMALL`, `OPENCODE_LAUNCH_SERVER_BIG`: their URLs) or `OPENCODE_LAUNCH_FIXTURE=<script>`, started as `bun <script> --port <p> --projects <n> --sessions <n> --messages <n>` once per size (ports `OPENCODE_LAUNCH_PORT_SMALL` 5871 and `OPENCODE_LAUNCH_PORT_BIG` 5872). The fixture is not in this repository yet.
 - **`cold` and `first-new-build` replace the variant's exe file** with a new file of the same bytes at the same path before each launch (an unbuffered copy): point them at a copy of a build, not at the only one.
 - **A scanner's check of a new exe, paid before the timed launch.** A file named `staged` beside a variant's exe makes `cold` and `first-new-build` create a suspended process from the new file and end it before the timed launch, as the updater does to an exe it has staged and the setup to the one it installed. Two copies of one build, one with the file, compare the launch after an update with and without that step; in a folder a virus scanner reads it is most of the launch (dev-478 on Windows, where Defender scans: first frame 497 ms without, 45.7 ms with, `exp_b9fa23`).
 - **`warm` and `first` start with the exe's pages in memory.** Before each of their launches the bench touches every page of the exe's image (Windows), as a launch a moment earlier leaves them. Without it a machine short of memory drops the pages between launches and a "warm" launch reads them again before `main` (`main` at 85-1,873 ms instead of 20 in 5 of 24 launches; with it 2 of 24). `OPENCODE_LAUNCH_WARM_EXE=0` turns it off.
@@ -51,7 +51,7 @@ The primary is `launch.first_frame` (the app's `frame.first.presented`). The oth
 
 ## content.bench.ts: from the window to content
 
-A later launch that restores the session the window had open, against **OpenCode's own server** holding a real-size history (not the fixture): the app is given no `--server` and finds the server from `<state>/opencode/service.json`, as an installed copy does.
+A later launch that restores the session the window had open, against **myopenbuild's own server** holding a real-size history (not the fixture): the app is given no `--server` and finds the server from `<state>/opencode/service.json`, as an installed copy does.
 
 ```sh
 OPENCODE_BENCH_SERVER=http://127.0.0.1:<port> OPENCODE_BENCH_PASSWORD=<password> OPENCODE_BENCH_SESSION=<session id> \
@@ -66,7 +66,7 @@ OPENCODE_BENCH_SERVER=http://127.0.0.1:<port> OPENCODE_BENCH_PASSWORD=<password>
 
 Milestones: `launch.first_frame`, `launch.input_ready`, `launch.rows` (the first frame with the session's messages: the saved copy's), `launch.server`, `launch.content_live`, `launch.session_read`. No case ends at a row of the timeline: the saved copy puts the session's last turns in the first frame, so strobe finds them in its first read of the window and refuses to time them.
 
-- The server is yours to start: any `opencode serve` whose port is not 4096 (the app's default address, which a launch falls back to when the registered server is away: the bench refuses to run while something listens there).
+- The server is yours to start: any `myopenbuild serve` whose port is not 4096 (the app's default address, which a launch falls back to when the registered server is away: the bench refuses to run while something listens there).
 - `OPENCODE_BENCH_ENGINE=<folder>`: an installed browser engine (`<state>/co.anomaly.opencode/browser-engine/<version>` of a profile that has one), linked into each launch's home. Without it every launch starts the engine's download once its content is up.
 - Layout shifts: start the app with `--launch-trace <file> --launch-trace-shifts` and read `shifts` in its line (frames in which an element on screen moved, how many moved, and the first of them by name). It walks every frame's elements, so it is off in a timed launch.
 ## The pinned strobe, beside another install
@@ -124,7 +124,7 @@ strobe run --base "bun perf/macos-open.ts /path/Old.app" --head "bun perf/macos-
 `perf/linux-launch.ts` is the launch on a Linux desktop in one command, for a machine that has no strobe set up. It starts the app on the session it is run from (the real compositor and GPU), in a home of its own under the temporary folder, and prints each stage in µs from the spawn call: the app's own marks (`main.entered`, `window.create`, `window.native`, `gpu.adapter`, `gpu.device`, `renderer.ready`, `window.created`, `frame.first.presented`, `input.ready`).
 
 ```sh
-bun perf/linux-launch.ts /usr/bin/opencode-rune        # or the path of an unpacked build; a second argument is the launches per case (5)
+bun perf/linux-launch.ts /usr/bin/myopenbuild-desktop        # or the path of an unpacked build; a second argument is the launches per case (5)
 ```
 
 | Case | The launch |
@@ -133,7 +133,7 @@ bun perf/linux-launch.ts /usr/bin/opencode-rune        # or the path of an unpac
 | `cold` | A later launch with the exe's pages dropped from the page cache first (`posix_fadvise`, no root): the first launch after a boot or an update. |
 | `warm` | A later launch, everything in memory. |
 
-- With no OpenCode server at `OPENCODE_LAUNCH_SERVER_SMALL` the app has nothing to list: `content.live` is left out and each launch ends by the app's own fallback, about 12 s after it starts (the whole run takes about 4 minutes).
+- With no myopenbuild server at `OPENCODE_LAUNCH_SERVER_SMALL` the app has nothing to list: `content.live` is left out and each launch ends by the app's own fallback, about 12 s after it starts (the whole run takes about 4 minutes).
 - A published build's first launch of the home downloads the browser engine in the background (350 MB) and keeps it for the later ones; a build made without the release's engine pin fetches none. `OPENCODE_LAUNCH_SCRATCH` moves the home.
 - A launch that goes wrong is listed under the table: how long the process ran, how it ended, and the app's last word on stderr. The app writes its trace as the last step of its quit, so a launch whose window came up and whose quit then stalled is counted by the marks it printed and listed as "the quit wrote no trace"; one that printed no mark drew nothing and is not counted.
 - The app's clock on Linux starts at `/proc/self/stat`'s start time, which has 10 ms steps; the script counts from its own spawn call and `main.entered`'s wall-clock time instead.
@@ -143,7 +143,7 @@ bun perf/linux-launch.ts /usr/bin/opencode-rune        # or the path of an unpac
 
 Before refreshing any checked-in profile under `apps/desktop/pgo/`, compare **three builds of one unchanged commit** (`PGO-off`, current shipping `old-PGO`, and staged candidate `new-PGO`) with the same toolchain, flags, and artifact layout. Never overwrite `apps/desktop/pgo/*.profdata` until held-out launch and frame metrics confirm a win over both `PGO-off` and current shipping.
 
-### 1. Windows x64 shipped-DLL A/B (`opencode-desktop.exe` + `opencode-desktop.dll`)
+### 1. Windows x64 shipped-DLL A/B (`myopenbuild-desktop.exe` + `myopenbuild-desktop.dll`)
 
 Build all three variants through `apps/installer/scripts/package.ps1` using `-StageOnly` (or full archives) on one clean checkout:
 
@@ -177,14 +177,14 @@ pwsh -NoProfile -File apps/installer/scripts/package.ps1 -Out "$work\new" -Arch 
     -PgoProfile "$work\candidate.profdata" -StageOnly
 
 # Verify identical thin loader across all variants and record DLL hashes/sizes
-$offExe = "$work\off\stage\opencode-desktop.exe"
-$oldExe = "$work\old\stage\opencode-desktop.exe"
-$newExe = "$work\new\stage\opencode-desktop.exe"
+$offExe = "$work\off\stage\myopenbuild-desktop.exe"
+$oldExe = "$work\old\stage\myopenbuild-desktop.exe"
+$newExe = "$work\new\stage\myopenbuild-desktop.exe"
 if ((Get-FileHash $offExe).Hash -ne (Get-FileHash $oldExe).Hash -or (Get-FileHash $offExe).Hash -ne (Get-FileHash $newExe).Hash) {
     throw 'Thin loader mismatch across A/B variants.'
 }
 foreach ($v in 'off', 'old', 'new') {
-    $dll = Get-Item "$work\$v\stage\opencode-desktop.dll"
+    $dll = Get-Item "$work\$v\stage\myopenbuild-desktop.dll"
     [pscustomobject]@{ variant = $v; dllBytes = $dll.Length; sha256 = (Get-FileHash $dll).Hash.ToLowerInvariant() }
 }
 ```
@@ -230,7 +230,7 @@ Get-Content "$work\coverage.json"
            $env:RUNE_DIRS_ROOT = $dir
            $env:OPENCODE_RUNE_HOME = $dir
            $trace = "$dir\launch.jsonl"
-           $p = Start-Process -FilePath "$work\$v\stage\opencode-desktop.exe" -PassThru `
+           $p = Start-Process -FilePath "$work\$v\stage\myopenbuild-desktop.exe" -PassThru `
                -ArgumentList @('--fixture', "`"$fixture`"", '--scene', 'session', '--launch-trace', "`"$trace`"", '--launch-trace-quit', '2000')
            if (-not $p.WaitForExit(60000) -or $p.ExitCode -ne 0) { throw "Trial $pair/$v failed." }
            $r = Get-Content -Raw -LiteralPath $trace | ConvertFrom-Json
@@ -240,7 +240,7 @@ Get-Content "$work\coverage.json"
    $rows | Export-Csv "$work\offline-first-frame.csv" -NoTypeInformation
    $rows | Format-Table
    ```
-3. **Held-out representative fixture frame timing:** replay fixed interactive scripts excluded from the training driver (for example, `--fixture apps/desktop/assets/fixture.json --scene demo --window-script apps/desktop/scripts/send.json` and `apps/desktop/scripts/scroll.json` are held-out only when not run by your training command; note `pgo-train-macos.sh` already runs both in headless macOS training, so macOS evaluations should use separate held-out scripts) against the same packaged loader (`opencode-desktop.exe` + `opencode-desktop.dll`), holding window size, display, and power plan constant. Normalize host UI thread CPU by actual presented frames and record per-frame p50/p95 elapsed work separately from sidecar CPU (Office/CEF).
+3. **Held-out representative fixture frame timing:** replay fixed interactive scripts excluded from the training driver (for example, `--fixture apps/desktop/assets/fixture.json --scene demo --window-script apps/desktop/scripts/send.json` and `apps/desktop/scripts/scroll.json` are held-out only when not run by your training command; note `pgo-train-macos.sh` already runs both in headless macOS training, so macOS evaluations should use separate held-out scripts) against the same packaged loader (`myopenbuild-desktop.exe` + `myopenbuild-desktop.dll`), holding window size, display, and power plan constant. Normalize host UI thread CPU by actual presented frames and record per-frame p50/p95 elapsed work separately from sidecar CPU (Office/CEF).
 4. **Path resolution:** PowerShell script parameters (`-PgoProfile`, `-PgoStamp`, `-OutProfile`, `-CoverageReport`, `-RawDir`) resolve relative paths against the current working directory, whereas `build-app.sh` resolves relative `OPENCODE_RUNE_PGO_PROFILE` / `OPENCODE_RUNE_PGO_STAMP` against the repository root. Pass absolute paths when invoking from outside the repo root.
 
 ### 4. macOS `release-thin` thin-vs-thin A/B
@@ -258,7 +258,7 @@ OPENCODE_RUNE_VERSION=0.0.0-dev-1 OPENCODE_RUNE_BUILD_CHANNEL=dev OPENCODE_RUNE_
   OPENCODE_RUNE_TARGET=aarch64-apple-darwin OPENCODE_RUNE_PROFILE=release-thin OPENCODE_RUNE_PGO_TRAIN=1 \
   apps/desktop/scripts/build-app.sh "$WORK/train"
 OPENCODE_RUNE_PROFILE=release-thin OPENCODE_RUNE_PGO_OUT="$WORK/aarch64-apple-darwin-release-thin" \
-  apps/desktop/scripts/pgo-train-macos.sh "$WORK/train/OpenCode (Rune).app"
+  apps/desktop/scripts/pgo-train-macos.sh "$WORK/train/myopenbuild Dev.app"
 
 # 3) Profiled thin candidate build on the same unchanged tree
 OPENCODE_RUNE_VERSION=0.0.0-dev-1 OPENCODE_RUNE_BUILD_CHANNEL=dev OPENCODE_RUNE_BUNDLE_CLI=0 \
@@ -275,7 +275,7 @@ OPENCODE_RUNE_VERSION=0.0.0-dev-1 OPENCODE_RUNE_BUILD_CHANNEL=dev OPENCODE_RUNE_
 
 ```sh
 # Single machine (compare two local builds):
-bun run packages/desktop/perf/pre-release.ts --base <old>/opencode-desktop.exe --head <new>/opencode-desktop.exe
+bun run packages/desktop/perf/pre-release.ts --base <old>/myopenbuild-desktop.exe --head <new>/myopenbuild-desktop.exe
 
 # Single machine (compare two release tags):
 bun run packages/desktop/perf/pre-release.ts --base-tag v2.6.4 --head-tag v2.6.5 --thorough

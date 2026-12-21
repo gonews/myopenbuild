@@ -11681,7 +11681,7 @@ interface CustomDiffFile {
     status?: CustomDiffFileStatus;
 }
 
-/** The host-resolved OpenCode CLI command and leading arguments (`App.CliCommand`). */
+/** The host-resolved myopenbuild CLI command and leading arguments (`App.CliCommand`). */
 interface CliCommand {
     /**
      * Executable path or command name.
@@ -12295,7 +12295,7 @@ interface ModelsService {
     readonly Changed: Signal<[]>;
 }
 
-/** The OpenCode server this window works with: the server of the session or draft it shows, so a panel in a tab from another server talks to that server. A path that starts with `local:` goes to the app's own server. In the app half, the app's own server. Both halves: `ctx.GetService("Server")`. */
+/** The myopenbuild server this window works with: the server of the session or draft it shows, so a panel in a tab from another server talks to that server. A path that starts with `local:` goes to the app's own server. In the app half, the app's own server. Both halves: `ctx.GetService("Server")`. */
 interface ServerService {
     /** Sends a request with a JSON body, off the UI thread. Pass `options.server` to target any connected server. Async: returns a Promise (call with `await` from an async handler, task or signal callback). */
     RequestAsync<T = any>(method: HttpMethod, path: string, body?: any, options?: ServerRequestOptions): Promise<ServerResponse<T>>;
@@ -12690,7 +12690,7 @@ interface AppService {
      */
     readonly ReducedMotionChanged: Signal<[boolean]>;
     /**
-     * Returns the OpenCode CLI command and prefix arguments resolved by the host, or `null | undefined` when unavailable.
+     * Returns the myopenbuild CLI command and prefix arguments resolved by the host, or `null | undefined` when unavailable.
      * @since 1.15
      */
     CliCommand(): CliCommand | null;
@@ -13709,7 +13709,7 @@ interface WindowServices {
     readonly Sessions: SessionsService;
     /** The server's model catalog. */
     readonly Models: ModelsService;
-    /** The OpenCode server this window works with: the server of the session or draft it shows, so a panel in a tab from another server talks to that server. A path that starts with `local:` goes to the app's own server. In the app half, the app's own server. */
+    /** The myopenbuild server this window works with: the server of the session or draft it shows, so a panel in a tab from another server talks to that server. A path that starts with `local:` goes to the app's own server. In the app half, the app's own server. */
     readonly Server: ServerService;
     /** The servers the app lists. */
     readonly Servers: ServersService;
@@ -14057,7 +14057,7 @@ interface AppServices {
     readonly Sessions: SessionsService;
     /** The server's model catalog. */
     readonly Models: ModelsService;
-    /** The OpenCode server this window works with: the server of the session or draft it shows, so a panel in a tab from another server talks to that server. A path that starts with `local:` goes to the app's own server. In the app half, the app's own server. */
+    /** The myopenbuild server this window works with: the server of the session or draft it shows, so a panel in a tab from another server talks to that server. A path that starts with `local:` goes to the app's own server. In the app half, the app's own server. */
     readonly Server: ServerService;
     /** The servers the app lists. */
     readonly Servers: ServersService;

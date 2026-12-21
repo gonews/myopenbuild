@@ -1202,7 +1202,7 @@ string_enum! {
         WorkspaceWrite = "workspace-write",
         /// Create, attach to, and control workspace terminals (`Terminal`).
         Terminal = "terminal",
-        /// Send mutating requests to OpenCode servers (`Server.RequestAsync` non-GET/HEAD, `Server.PairAsync`, `Server.RpcAsync`, `Composer.SendAttachment`, and session-mutating `Commands.Run` ids: `session.undo`, `session.redo`, `session.compact`, `prompt.stop`).
+        /// Send mutating requests to myopenbuild servers (`Server.RequestAsync` non-GET/HEAD, `Server.PairAsync`, `Server.RpcAsync`, `Composer.SendAttachment`, and session-mutating `Commands.Run` ids: `session.undo`, `session.redo`, `session.compact`, `prompt.stop`).
         ServerWrite = "server-write",
         /// Register server sources and switch connected servers (`ctx.AddServerSource`, `Servers.Connect`).
         Servers = "servers",

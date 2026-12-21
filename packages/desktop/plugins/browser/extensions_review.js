@@ -7,7 +7,7 @@ const DIALOG_TITLE = Object.freeze({ size: 15, weight: "medium", lineHeight: 20,
 const WARN_LABEL = Object.freeze({ size: 13, weight: "medium", lineHeight: 18, color: "status-warning", wrap: true });
 const STRONG_LINE = Object.freeze({ size: 13, weight: "medium", lineHeight: 18, color: "text-chrome", wrap: true });
 
-// Only display permissions that OpenCode actually grants; stripped/unsupported permissions
+// Only display permissions that myopenbuild actually grants; stripped/unsupported permissions
 // are disclosed under "Not supported:" below so they are never shown as granted (READER-7 F4).
 const GRANTED_PERMS = new Set([
     "activeTab",

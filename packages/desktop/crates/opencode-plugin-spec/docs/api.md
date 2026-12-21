@@ -169,7 +169,7 @@ The server's model catalog. Halves: window, app.
 
 ### Server
 
-The OpenCode server this window works with: the server of the session or draft it shows, so a panel in a tab from another server talks to that server. A path that starts with `local:` goes to the app's own server. In the app half, the app's own server. Halves: window, app.
+The myopenbuild server this window works with: the server of the session or draft it shows, so a panel in a tab from another server talks to that server. A path that starts with `local:` goes to the app's own server. In the app half, the app's own server. Halves: window, app.
 
 | Member | Type | Description |
 |---|---|---|
@@ -391,7 +391,7 @@ The running app. Halves: window, app.
 | `.Announce` | `(message: string, politeness?: AnnouncePoliteness) => void` | Announces status text to assistive technology / screen readers (`"polite"` by default). Since 1.15. |
 | `.LocaleChanged` | `Signal<[string]>` | Fires with the new interface language. |
 | `.ReducedMotionChanged` | `Signal<[boolean]>` | Fires when the effective reduced-motion preference changes. Since 1.14. |
-| `.CliCommand` | `() => CliCommand \| null` | Returns the OpenCode CLI command and prefix arguments resolved by the host, or `null \| undefined` when unavailable. Since 1.15. |
+| `.CliCommand` | `() => CliCommand \| null` | Returns the myopenbuild CLI command and prefix arguments resolved by the host, or `null \| undefined` when unavailable. Since 1.15. |
 | `.HostWindowCount` | `() => number` | Number of currently open main host windows. Since 1.15. |
 | `.PluginOptions` | `() => Record<string, any>` | This plugin's user-configured options object from `opencode.json`, or an empty object when unset. Since 1.15. |
 | `.PluginDataDir` | `() => string` | Per-plugin persistent data directory (`<data>/plugin-data/<id>`), strictly scoped to this plugin. Since 1.15. |
@@ -1892,7 +1892,7 @@ A privileged host capability a plugin requests in `plugin.toml` (`capabilities =
 | `"network"` | Make outbound HTTP and WebSocket connections (`Http`, `WebSocket`). Since 1.20. |
 | `"workspace-write"` | Write, rename, delete, download, or open workspace files externally (`Workspace.WriteFileAsync`, `CreateDirAsync`, `DeleteFileAsync`, `RenameFileAsync`, `SaveDownloadAsync`, `SaveFileAsAsync`, `OpenIn`). Since 1.20. |
 | `"terminal"` | Create, attach to, and control workspace terminals (`Terminal`). Since 1.20. |
-| `"server-write"` | Send mutating requests to OpenCode servers (`Server.RequestAsync` non-GET/HEAD, `Server.PairAsync`, `Server.RpcAsync`, `Composer.SendAttachment`, and session-mutating `Commands.Run` ids: `session.undo`, `session.redo`, `session.compact`, `prompt.stop`). Since 1.20. |
+| `"server-write"` | Send mutating requests to myopenbuild servers (`Server.RequestAsync` non-GET/HEAD, `Server.PairAsync`, `Server.RpcAsync`, `Composer.SendAttachment`, and session-mutating `Commands.Run` ids: `session.undo`, `session.redo`, `session.compact`, `prompt.stop`). Since 1.20. |
 | `"servers"` | Register server sources and switch connected servers (`ctx.AddServerSource`, `Servers.Connect`). Since 1.20. |
 | `"secrets"` | Read, write, and delete credentials in the OS keychain (`Secrets`). Since 1.20. |
 | `"embeds"` | Create and control embedded web views and browser tabs (`Embeds`, `Browser`, `Contracts.Use("browser")`). Since 1.20. |
@@ -5671,7 +5671,7 @@ One file entry passed to `Diff.FromFiles`.
 
 ### CliCommand
 
-The host-resolved OpenCode CLI command and leading arguments (`App.CliCommand`).
+The host-resolved myopenbuild CLI command and leading arguments (`App.CliCommand`).
 
 | Field | Type | Description |
 |---|---|---|
