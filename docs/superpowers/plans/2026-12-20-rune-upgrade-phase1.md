@@ -454,9 +454,9 @@ git commit -m "feat(cli): mount brand transform and point updater at myopenbuild
 ### Task 7: ⑥ 安装链（structural + brand，在上游新 base 上重apply）
 
 **Files:**
-- 根 `install`、`packages/cli/src/services/retained-image.ts`（+test）
-- `packages/desktop/plugins/ssh/*.js`、`packages/desktop/plugins/wsl/*.js`（Rune JS 插件，远程链新落点）
-- `packages/cli/src/commands/handlers/pair.ts`、`packages/cli/src/ssh-askpass.ts`（CLI 侧远程链）
+- 根 `install`、`packages/cli/src/services/retained-image.ts`（+test，**仅 2 行**，见 Step 3 修正）
+- `packages/desktop/plugins/ssh/command.js`、`packages/desktop/plugins/wsl/runtime.js`（+service.js 注释；Rune JS 插件远程链。**ssh/bootstrap.js 零身份引用不动**；view/row/model/dialog/locales 显示面归 Phase 2，见 Step 4 边界）
+- `packages/cli/src/commands/handlers/pair.ts`（+pair-remote-consent.test.ts）。**ssh-askpass.ts 移除**：控制器核验零身份引用（仅 OPENCODE_SSH_ASKPASS_* env 键，功能白名单），无需改动。
 
 **依赖：** Task 1（Brand）、Task 6（updater curl）
 
@@ -483,33 +483,48 @@ git diff d98c6c183c...main -- install   # fork 意图
 
 `APP=myopenbuild`、`SOURCE_APP=myopenbuild`；`package_name="myopenbuild-cli-$target"`（unscoped，删 `package_scope`/`@opencode-ai` fallback）；metadata `myopenbuild.com/update/api/latest/cli/npm`；filename `myopenbuild-cli-…tgz`；**删 `install_legacy_shim`（opencode2）**；banner/docs/tmp-dir 品牌化；usage `curl -fsSL https://myopenbuild.com/install | bash`。**`INSTALL_DIR` 保持 `$HOME/.opencode/bin`**（功能路径）。
 
-- [ ] **Step 3: retained-image.ts 探测**
+- [ ] **Step 3: retained-image.ts 探测（控制器修正：faithful 2 行，pattern 保留）**
 
-`src/services/retained-image.ts`：curl-install 探测 `path.resolve(home,".opencode","bin","myopenbuild.exe")`（原 opencode.exe）；hard-link 模式 `/^myopenbuild-(?:service|upgrade)-(\d+)-[0-9a-f]+\.exe$/`（原 opencode-）。配套 test 改。`installed(home)` 的 node_modules/winget 判定随 binary 名改。
+旧 fork diff 核验（源+测试各 1 行）：`installed(home)` curl-install 探测 `path.resolve(home,".opencode","bin","myopenbuild.exe")`（原 opencode.exe，L64）；配套 test L70 probe case 同步。**hard-link pattern `/^opencode-(?:service|upgrade)-…/` 与 target 名保留 opencode- 前缀**——旧 fork 未改（内部工件名非显示串；且改 pattern 会使旧 fork 安装遗留的 opencode-* 链接失配、sweep/relocate 漏清，过渡期孤儿风险）；test 链接名 fixture/tmp 前缀 `opencode-retained-`/node_modules fixture 路径（测 node_modules 分支，名字无关）均保留。registry 记 residual。
 
 > 整体移动约束：install + updater curl（Task 6）+ retained-image 探测必须同步，否则 Windows 升级/卸载断。
 
-- [ ] **Step 4: ssh/wsl 远程链移植到 Rune JS 插件**
+- [ ] **Step 4: ssh/wsl 远程链移植到 Rune JS 插件（控制器已逐行映射 v2.6.5 落点）**
 
-旧 `gui-plugins/src/{ssh,wsl}/remote-cli.ts` 源已消亡；新落点 `packages/desktop/plugins/ssh/command.js`（+ wsl，已核验存在）。设计 §2 ⑥ 的「`features/connect`」是 connect 功能区的高层指代——具体 remote-cli 安装逻辑落在 JS 插件 `desktop/plugins/{ssh,wsl}`（本阶段），Rust `features/connect` crate 的品牌化（view.rs POPULAR 等）属 Phase 2：
-- `discoverScript` `command -v opencode`→`command -v myopenbuild`
-- `binaryPath` `desktop-ssh/${version}/opencode`→`…/myopenbuild`
-- `archiveUrl` `@opencode/cli-${target}`→`myopenbuild-cli-${target}`（npm `registry.npmjs.org/myopenbuild-cli-<target>/-/myopenbuild-cli-…tgz`）
-- `installScript` `package/bin/opencode`→`package/bin/myopenbuild`
-- `latestBeta` `registry.npmjs.org/myopenbuild/beta`
-- 安装器 URL `myopenbuild.com/install`
+旧 `gui-plugins/src/{ssh,wsl}/remote-cli.ts` 源已消亡（旧 diff 存档 t7-old-remote-diff.txt：ssh 12+/12−、wsl 3+/3−、bootstrap binaryPath 1 行、bootstrap.test archiveUrl 断言 1 行、retained-image 1 行）。v2.6.5 落点映射：
 
-CLI 侧 `pair.ts`（one-time link/QR/RemoteTunnel 显示串）、`ssh-askpass.ts`（env 前缀 `OPENCODE_SSH_ASKPASS_*` 保持功能白名单；OpenSSH 调用的 binary 名随 rename）。
+**ssh/command.js**（bootstrap.js 零引用）：
+- L445-448 discoverScript：`command -v opencode`→`myopenbuild`；`$HOME/.opencode/bin/opencode`→`…/myopenbuild`；cache glob `.opencode/desktop-ssh/*/opencode`→`*/myopenbuild`
+- L476 binaryPath：`desktop-ssh/${version}/opencode`→`…/myopenbuild`
+- L507 archiveUrl：`registry.npmjs.org/myopenbuild-cli-${target}/-/myopenbuild-cli-${target}-${version}.tgz`（unscoped tarball 名=包名，与 Task 5 pack.ts/install 口径一致）
+- L514 latest：`registry.npmjs.org/myopenbuild-cli-${target}/latest`
+- L519 destination + L525 installScript：`.opencode/desktop-ssh/${version}/myopenbuild`；`package/bin/myopenbuild` chmod/verify/mv
+- L3 注释 "its OpenCode service"→myopenbuild（注释准确性）
+- **L418 state 路径 `opencode/service*.json` 保留**（CLI 功能 state 目录）
+
+**wsl/runtime.js**（v2.6.5  discovery 面远大于旧 fork 单候选——re-derive 全候选 binary 名随 rename）：
+- L74-100 DISCOVER_SCRIPT：全部候选 binary 名 opencode→myopenbuild（~/.opencode/bin、PATH 扫描、~/.local/bin、/usr/local/bin、/usr/bin；目录结构保留。fork 无 package-managed 发行，/usr/bin 等候选为 parity 死候选，无害；registry 记录「不再发现上游 opencode 安装」语义）
+- L195 installScript：`raw.githubusercontent.com/anomalyco/opencode/v2/install`→`https://myopenbuild.com/install`（旧 fork 意图）；L197 verify `$HOME/.opencode/bin/myopenbuild --version`
+- 注释 binary/产品名随 rename（L3/L15/L71/L188/L203/L329/L471/L682 等，准确性）；**L281 PATH-prepend 循环纯目录名保留**
+- **保留**：state/config 路径 `opencode`（L114-115 XDG_CONFIG_HOME/opencode、L527/531 state opencode/service*.json）、`__oc_` 内部前缀、函数参数名 `opencode`（内部标识符，脚本引用传入路径）、OPENCODE_* env 键
+- **wsl/service.js**：L19 basicAuth user "opencode" **保留**（协议凭据）；L1/L55 注释产品名随 rename
+
+**Phase 2 边界（本任务不动）**：plugins/{ssh,wsl} 的 view/row/model/dialog.js UI 显示串与 locales/*.json 显示值（"Install OpenCode" 等）、updater/whatsnew.js changelog URL、context/sprites.js 注释——桌面显示面品牌化归 Phase 2。**内部标识符永久保留**：`install-opencode` action ID、`opencodeChecks` state 键、i18n 键名（如 onboarding.distroStatus.opencodeMissing——键保留值 Phase 2 品牌化）。desktop AGENTS.md：JS 插件 CommonJS Psychoscript、零 Rust 改动、desktop 无测试不加测试。
+
+**CLI 侧 pair.ts**（控制器已核测试断言）：L77 "This will expose your OpenCode server to the internet." **surgical**（pair-remote-consent.test.ts L114 断言）→ myopenbuild server；lowercase 命令词 7 处 re-derive（L19/69/79/109/114/148/150 `opencode service/pair …`→`myopenbuild …`，binary 已 rename、transform 不触 lowercase；L79 同时被 test L116 断言）；test L114/116 同步。`OpenCode` client import/make 标识符保留。ssh-askpass.ts 零改动。
 
 - [ ] **Step 5: 验证 + 提交**
 
 ```powershell
 # 从 packages/cli
-bun test --timeout 30000 test/updater-install.test.ts   # retained-image + curl 断言
-bash -n install   # 语法检查（若本机有 bash；否则 pwsh 解析或 WSL）
-# 从 packages/desktop（Rune JS 插件无 cargo 测试，语法/品牌核对）
-bun script/brand/check.ts   # 远程链显示串
-git add install packages/cli/src/services/retained-image.ts packages/cli/test packages/desktop/plugins/ssh packages/desktop/plugins/wsl packages/cli/src/commands/handlers/pair.ts packages/cli/src/ssh-askpass.ts
+bun test --timeout 30000 test/retained-image.test.ts test/pair-remote-consent.test.ts test/updater-install.test.ts
+bash -n install   # Git bash 语法检查（C:\Program Files\Git\bin\bash.exe；无则 WSL）
+# JS 插件语法门（desktop 无测试；brand check 只扫 cli dist，对 JS 插件无意义——控制器修正）
+node --check packages/desktop/plugins/ssh/command.js
+node --check packages/desktop/plugins/wsl/runtime.js
+node --check packages/desktop/plugins/wsl/service.js
+# 品牌核对：grep 改动文件确认安装链无残留 opencode identity（功能白名单除外）
+git add install packages/cli/src/services/retained-image.ts packages/cli/test/retained-image.test.ts packages/cli/test/pair-remote-consent.test.ts packages/desktop/plugins/ssh/command.js packages/desktop/plugins/wsl/runtime.js packages/desktop/plugins/wsl/service.js packages/cli/src/commands/handlers/pair.ts
 git commit -m "feat(cli): rebrand install chain and port remote cli to rune plugins"
 ```
 
@@ -649,7 +664,7 @@ git commit -m "test(cli-rs): regenerate fixtures against branded cli"
 | ⑦/⑨ release pipeline | Phase 4/5 重建（rune_update 契约见 `docs/fork/rune-feed-contract.md`）|
 | cli-rs fixtures | 变换形态——对 fork 构建再生成 |
 
-更新功能白名单段、`BINARY_ALLOWANCES` 计数（Task 1 新增 #23，共 23）、已知 residual（`"OC | "` 前缀、tar 名 `opencode-image.tar`、dev-mode 上游品牌、lowercase 命令词、lexer 已知盲点、provider 空串 apiKey 绕过 `=== undefined` gate、blanket tools:true、**TS↔Rust model picker 既有 parity 分歧**——TS sortModelOptions pin 3 provider+name 排序，Rust model.rs 11 POPULAR_PROVIDERS 无 name tiebreak（google/openai 序不同）；myopenbuild 两侧一致置顶，upstream-owned 非 fork 回归；model.rs:73 doc comment 引已死 app catalog order.ts 亦 upstream-owned；**协议/内部标识保留**：acp/agent.ts `agent({name:"opencode"})` ACP 身份、standalone/server-connection basic-auth username "opencode"、Effect service keys "@opencode/cli/…"；**re-derive 改进**：acp/service.ts terminal-auth command 词随 rename（旧 fork 遗漏，Task 8 补）；postinstall.mjs 安装期错误串/CPU 消息（旧 fork 遗漏，Task 8 补）；**包装残留（Task 5 质量审查发现，faithful 保留+追踪）**：`nix/opencode.nix` 装 `dist/cli-*/bin/opencode`（rename 后失配，旧 fork 未动，后续包装任务处置）、`patches/install-korean-ime-fix.sh`（上游已陈旧，引不存在的 packages/opencode 路径）、`.github/workflows/check-test.yml` turbo filter `@opencode/cli^...` 与 `.github/release/*`（publish-npm.sh expected-name gate、opencode2-node archive 名、package/bin/opencode 解包）——Codeup 上 inert 白名单，若回 GitHub CI 须随 rename；`pack.ts opencodeSourceBinary` 死条件（command===binary 两腿皆然，postinstall 泛化回退兼容，继承死代码可选后续清理））。剔除陈旧行 `plugin/src/gui/vite.ts` 挂载（main HEAD 实际不存在）。merge-surface 会计按 `git diff v2.6.5...HEAD` 重算。
+更新功能白名单段、`BINARY_ALLOWANCES` 计数（Task 1 新增 #23，共 23）、已知 residual（`"OC | "` 前缀、tar 名 `opencode-image.tar`、dev-mode 上游品牌、lowercase 命令词、lexer 已知盲点、provider 空串 apiKey 绕过 `=== undefined` gate、blanket tools:true、**TS↔Rust model picker 既有 parity 分歧**——TS sortModelOptions pin 3 provider+name 排序，Rust model.rs 11 POPULAR_PROVIDERS 无 name tiebreak（google/openai 序不同）；myopenbuild 两侧一致置顶，upstream-owned 非 fork 回归；model.rs:73 doc comment 引已死 app catalog order.ts 亦 upstream-owned；**协议/内部标识保留**：acp/agent.ts `agent({name:"opencode"})` ACP 身份、standalone/server-connection basic-auth username "opencode"、Effect service keys "@opencode/cli/…"；**re-derive 改进**：acp/service.ts terminal-auth command 词随 rename（旧 fork 遗漏，Task 8 补）；postinstall.mjs 安装期错误串/CPU 消息（旧 fork 遗漏，Task 8 补）；updater.ts retry 命令词 7 处随 rename（旧 fork 遗漏，Task 6 补）；pair.ts lowercase 命令词 7 处随 rename（Task 7）；**包装残留（Task 5 质量审查发现，faithful 保留+追踪）**：`nix/opencode.nix` 装 `dist/cli-*/bin/opencode`（rename 后失配，旧 fork 未动，后续包装任务处置）、`patches/install-korean-ime-fix.sh`（上游已陈旧，引不存在的 packages/opencode 路径）、`.github/workflows/check-test.yml` turbo filter `@opencode/cli^...` 与 `.github/release/*`（publish-npm.sh expected-name gate、opencode2-node archive 名、package/bin/opencode 解包）——Codeup 上 inert 白名单，若回 GitHub CI 须随 rename；`pack.ts opencodeSourceBinary` 死条件（command===binary 两腿皆然，postinstall 泛化回退兼容，继承死代码可选后续清理）；**Task 7 预核 residual**：retained-image hard-link pattern/target `opencode-` 前缀保留（内部工件名，旧 fork 意图，避免过渡期旧链接孤儿）；WSL DISCOVER_SCRIPT 全候选改名后不再发现上游 opencode 安装（fork 远程链只管 myopenbuild，/usr/bin 等成 parity 死候选）；ssh-askpass.ts 零身份引用无需改动；**Phase 2 桌面显示面边界**：plugins/{ssh,wsl} view/row/model/dialog UI 串+locales 显示值、updater/whatsnew changelog URL、Rust features/connect 品牌化——内部标识符（install-opencode action、opencodeChecks、i18n 键名）永久保留）。剔除陈旧行 `plugin/src/gui/vite.ts` 挂载（main HEAD 实际不存在）。merge-surface 会计按 `git diff v2.6.5...HEAD` 重算。
 
 - [ ] **Step 2: 出口判据逐项核验**
 
@@ -723,4 +738,5 @@ git commit -m "docs(fork): rewrite registry for v2.6.5 baseline with intent disp
 - **Task 4 ✅**（commit `6c07b64a79`，3 文件 8+/8−）：oauth.ts clientMetadata 三值 + litellm.ts client_name/instructions + oauth.test.ts 断言（TDD red 44/1→green 45 pass/133 expects）。白名单确认未动：CLIENT_METADATA_URL（opencode.ai/oauth/opencode/client.json）、clientInfo.name。litellm sanity 15 pass。spec ✅ 含轻量质量判定（字符串精确、断言 pin 真实 DCR payload、无越界扫荡）——机械任务按计划「必要时 quality review」条款免独立质量审。**Group B（2/3/4）闭合。**
 - **Task 5 预检（控制器）**：vite-host 消费者恰为计划 4 dev 文件；无其他 workspace 包依赖 @opencode/cli（改名封闭）；旧 fork commands.ts 改 fallback+description（归 Task 8）；**增补 Task 8**：acp/service.ts terminal-auth command 词随 rename（旧 fork 遗漏）；acp/agent.ts ACP name、basic-auth username、Effect service keys 保留（协议/内部标识）。Task 7 install 七条决策已预解除（is_v1 移除——非 inert 乃主动损坏；fallback/package_scope 移除；CPU 检查保留+品牌化；INSTALL_DIR 保持）。
 - **Task 5 ✅**（commit `03cce1231c`，24 文件 +142/−182；中途取消一次，原会话续接补齐测试/lock/门后 amend 闭合）：CLI 发布身份 clean rename——package.json name/bin/brand-dep、bin git mv+opencode2 删、build/build-node/pack/vite.node.config、4 dev imports、Dockerfile、turbo、fetch-cli.mjs、service-smoke 一行（旧 fork publish 意图，初版清单遗漏经跟进补入并 smoke 全生命周期 exit 0）、commands.ts 仅 L73 fallback（控制器批准例外：测试从源码跑无 define）、6 identity 测试 TDD red 9/6→green 15 pass/101 expects。门：build --single --skip-install 产出 dist/cli-windows-x64/bin/myopenbuild.exe（276MB，subpkg name myopenbuild-cli-windows-x64，--version/--help USAGE 品牌化，DESCRIPTION 仍 OpenCode 属预期 pre-Task 6/8）；turbo --filter=myopenbuild 1/1 绿（2336 文件无类型错）；lock 经 spec+quality 双重程序化证明身份级惰性（1361 specs 零增减、sha512 零变化、1479→1461 纯 hoist 去重、6 linux-gnu 包 libc 元数据、无 mirror URL）。spec ✅（10 项证据）、quality **Yes**（零 Critical/Important；命名契约五面机械一致、legacyCommand 删除超旧 fork 完整度、白名单外科保留且 basic-auth 仍被积极断言）。Minor 处置：nix/opencode.nix+patches/install-korean-ime-fix.sh+.github CI/release 脚本包装残留记 registry 追踪（faithful 保留）；pack.ts opencodeSourceBinary 死条件继承保留；postinstall.mjs 显示串增补入 Task 8（不入二进制 brand check 抓不到，旧 fork 亦遗漏）；build-node 标记 transient 与 acp terminal-auth transient 由 Task 8 闭合；fetch-cli destName↔Rust 耦合 Phase 2 闭合（代码现场已注释）。commit 混入 5 行计划文档编辑（已发生，接受；后续任务指示 implementer 不 stage 控制器计划编辑）。
-- **Task 6 预检（控制器）**：brand check 门序语义核定——check 扫二进制裸字节（binaryBrandLeaks），非 transform 包显示串 Task 8 才扫荡 → Task 6 新鲜二进制审计预期暴露待扫荡泄漏，三分类门（功能→anchored allowance+正/负测试；transform 漏网→必修 bug；非 transform 显示串→pending-sweep 清单交 Task 8，不加 allowance 不越界）。Task 8 扫荡后重建再审计须清零；Task 10 出口对新鲜构建审计。api-skill 再生成缺口补入：opencode-api-skill.test.ts 逐字节比对 render() 与已提交 md，挂载后必须 generate:api-skill 再生成并提交（旧 fork 303c52aeb2 精确形态已核：注释块+import+INDEX_HEADER+render 返回双 wrap；该 commit 再生成 api.md+api/session/index.md）。Brand 导出面确认（siteURL/updateAPIBaseURL），cli 已有 @myopenbuild/brand dep。usage.tsx hoist 方案预核（goName 完整字面量，5 处标题模板，不动 planName/body/experiments）。
+- **Task 6 预检（控制器）**：brand check 门序语义核定——check 扫二进制裸字节（binaryBrandLeaks），非 transform 包显示串 Task 8 才扫荡 → Task 6 新鲜二进制审计预期暴露待扫荡泄漏，三分类门（功能→anchored allowance+正/负测试；transform 漏网→必修 bug；非 transform 显示串→pending-sweep 清单交 Task 8，不加 allowance 不越界）。Task 8 扫荡后重建再审计须清零；Task 10 出口对新鲜构建审计。api-skill 再生成缺口补入：opencode-api-skill.test.ts 逐字节比对 render() 与已提交 md，挂载后必须 generate:api-skill 再生成并提交（旧 fork 303c52aeb2 精确形态已核：注释块+import+INDEX_HEADER+render 返回双 wrap；该 commit 再生成 api.md+api/session/index.md）。Brand 导出面确认（siteURL/updateAPIBaseURL），cli 已有 @myopenbuild/brand dep。usage.tsx hoist 方案预核（goName 完整字面量，5 处标题模板，不动 planName/body/experiments）。updater 旧 fork 10 hunks 精确核（t6-old-updater-diff.txt）：大写未改串归 transform（L52/248/413/544/553，测试不断言）；lowercase retry 命令词 7 处 re-derive（L249/334/381/462/545/584/602）；brew formula/URL/installedFormula 检测功能保留。test diff 65+/65−（t6-old-updater-test-diff.txt）：node define gate opencode2-node→myopenbuild-node 双侧；brew 引用与 opencode-ai@1.0.0 负 fixture 保留。build.ts 挂载精确形态核（import+首匹配注释+appAssetsPlugin 后 solidPlugin 前；旧 fork 仅 build.ts 挂载，build-node/vite.node 零挂载）。
+- **Task 7 预检（控制器）**：旧 fork 远程链 diff 全核（t7-old-remote-diff.txt 7550B：ssh remote-cli 12+/12−、wsl 3+/3−、bootstrap binaryPath+test 各 1、retained-image 源+test 各 1）。v2.6.5 落点逐行映射：ssh/command.js L445-448/476/507/514/519/525（bootstrap.js 零引用）；wsl/runtime.js DISCOVER_SCRIPT L74-100 全候选+installScript L195/197（L281 纯目录保留；state/config opencode 路径保留；service.js basicAuth user 保留）。**计划修正**：retained-image pattern opencode- 保留（旧 fork 未改，内部工件名+过渡期孤儿风险）仅 2 行 faithful；ssh-askpass.ts 零身份引用移除清单；pair.ts L77 surgical（pair-remote-consent.test.ts L114/116 断言）+lowercase 命令词 7 处；Step 5 门修正（brand check 对 JS 插件无意义→node --check 语法门+grep 核对；补 retained-image/pair-remote-consent 测试）。Phase 2 边界：插件 UI 显示串/locales 值/whatsnew changelog URL；内部标识符（install-opencode/opencodeChecks/i18n 键）永久保留。desktop AGENTS.md 约束注入：CommonJS Psychoscript、零 Rust 改动、desktop 无测试。
