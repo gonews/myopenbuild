@@ -46,6 +46,7 @@ members = [
     "features/windows",
     "features/workspace-tools",
     "crates/authenticode",
+    "crates/brand",
     "crates/browser-extensions",
     "crates/browser-pane",
     "crates/browser-policy",

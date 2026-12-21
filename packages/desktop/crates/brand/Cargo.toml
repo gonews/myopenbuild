@@ -1,0 +1,9 @@
+[package]
+name = "opencode-brand"
+version = "0.0.1"
+description = "myopenbuild identity constants generated from packages/brand (script/brand/rust.ts)"
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
