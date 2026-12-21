@@ -291,7 +291,9 @@ pub fn scan_roots() -> Vec<(Tier, PathBuf)> {
         if let Some(data) = (env.data_dir)() {
             push(Tier::User, data.join("plugins"));
             if let Some(parent) = data.parent() {
-                push(Tier::User, parent.join("rune-opencode").join("plugins"));
+                // A channel build's own folder (myopenbuild.stable, .debug, .pr-N) shares the
+                // base channel's user plugins beside it.
+                push(Tier::User, parent.join(opencode_brand::DATA_DIR_SLUG).join("plugins"));
             }
         }
         if let Some(cfg_dir) = std::env::var_os("OPENCODE_CONFIG_DIR").filter(|v| !v.is_empty()) {
