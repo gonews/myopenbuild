@@ -678,11 +678,11 @@ opencode.ai 服务）的显示串 KEEP 上游名，走 RUST_FILE_ALLOWANCES 精�
   锁步 **KEEP**（豁免）；unpaid.rs FEATURED "OpenCode" 豁免保留（注明：t! 双分支覆盖，回落实际永不渲染）。
 
 **Steps:**
-- [ ] desktop.ts --write（.rs 范围）+ 逐文件人工复核 dry-run 清单（SWEEP/KEEP/豁免三组）
-- [ ] 锁步校验：t!/msg 回落 ↔ rune/en.json 同值（抽查 20 + 全量 diff 复核）
-- [ ] plugin-spec codegen 标题 + cargo run -p opencode-plugin-spec 再生成 contract/docs/samples（入库不手改）
-- [ ] assets theme/themes/fixture 显示名 + app.manifest/setup.manifest + adapter.rs frame key
-- [ ] 验证（构建 + plugin-spec --check + tables-check + .rs 组泄漏仅剩豁免 + fixture 目视）与提交（2 commits）+ 控制器记账
+- [x] desktop.ts --write（.rs 范围）+ 逐文件人工复核 dry-run 清单（SWEEP/KEEP/豁免三组）
+- [x] 锁步校验：t!/msg 回落 ↔ rune/en.json 同值（抽查 20 + 全量 diff 复核）
+- [x] plugin-spec codegen 标题 + cargo run -p opencode-plugin-spec 再生成 contract/docs/samples（入库不手改）
+- [x] assets theme/themes/fixture 显示名 + app.manifest/setup.manifest + adapter.rs frame key
+- [x] 验证（构建 + plugin-spec --check + tables-check + .rs 组泄漏仅剩豁免 + fixture 目视）与提交（2 commits）+ 控制器记账
 
 ### 机制与范围
 
@@ -1283,3 +1283,53 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
   T7 恢复值的 Rust 回落锁步 KEEP；unpaid.rs FEATURED 豁免注明 t! 双分支覆盖回落永不渲染。
 - **brand check 弧**：338 → 148（locales 190 归零，剩余全为非 locale 组，T8/T9 扫）。
 - **registry**：T7 surgical 子节 + LOCALE_KEY_ALLOWANCES 机制已登记；official 层 fork 化 + sync 禁令闭合。
+
+### Task 8 — APPROVE（双轮只读 review 均 APPROVE，无代码修复项；冠词 nit 控制器 inline 修复）
+
+- **Commits**：`a56a8ced56` feat(desktop): sweep rust display literals to myopenbuild（66 文件）；
+  `51799dc8d4` chore(desktop): regenerate plugin contract artifacts（3 生成物各 1 行标题）；
+  控制器小修复 `a6b5a287f4` fix(desktop): correct article in session-view fixture text
+  （"an myopenbuild" → "a myopenbuild"，扫荡冠词未随动，双轮 review 均flag）。合 69+1 文件。
+- **双轮 review**：重复送达致二次派发（均只读无冲突）；第一轮 A1–E19、第二轮权威 A1–G26 全 PASS。
+  第二轮深事实链：引擎 bundle 名 KEEP 系 `tar_zst::Policy::strict_bundle(ENGINE_BUNDLE_NAME)`
+  解包校验 + opencode.ai 官方下载源所必需（改名即解包失败）；redaction 按路径段匹配且
+  APP_IDS allowlist 双覆盖 myopenbuild + opencode-rune（前缀改名零耦合）；service.rs
+  "non-OpenCode errors" 扫荡安全（NonOpenCodeError 判定纯状态码驱动无字符串匹配）。
+- **P2.17 分类**：126 条 .rs 泄漏 = 76 SWEEP + 50 新 KEEP；全量 1509 行 diff 逐 hunk 复核无误扫/漏扫。
+  豁免表 21→49 条 **0 空转**（独立脚本逐条验证）；70 raw KEEP 全 ↔ 豁免命中；
+  HOST_HTML 整串豁免与源码逐字节相等（1951 B，唯一 OpenCode token = X-OpenCode-Mcp-App 功能头，
+  无显示残留；子短语负例测试在案）；go_refusal Plus/Teams 空转条目删除正确
+  （真实字面量 OpenCode Go Plus/Teams 被 Go lookahead 排除）；unpaid FEATURED 注释注明
+  t! 双分支覆盖回落永不渲染（reviewer 独立核实 L77–105）。
+- **协调改名锁步**：crash 前缀 4 写（place/win/unix/fault_log）+ 1 读（crash.rs strip_prefix）
+  + 帧行 place L358/L402 + 注释全改 "myopenbuild "，全仓 grep 零孤儿解析端；
+  日志前缀 36 处/19 文件 → "myopenbuild:"；功能标识全 KEEP（telemetry OTLP service.name、
+  perf app key ↔ strobe.json、rune-drive wire 协议、idb 持久化键（改名孤儿化 web 存储）、
+  diag build_id、deep_links 跨构建接受列表 ["opencode-rune","opencode","rune"]、上游 issue/repo 引用）。
+- **cli.rs**：死候选 share/opencode* 三行删除（799→793 ≤800）；package-linux.sh staging
+  证据核实（slug ∈ myopenbuild 族，无打包产生上游目录+fork CLI 名组合）；exe-stem 活候选保留。
+- **boot.rs wasm fallback** → brand PRODUCT_NAME/_BETA/_DEV（镜像 win_install::default_name）；
+  **wasm 预存缺陷登记**：web.ps1 -Check exit 101，唯一 E0599 web_sys::Window::location @
+  connect_screen/mod.rs:501（基线前 8ce8bcb5b0 已存在，T8 零改动该文件）——环境性/上游残留，
+  非 T8 引入，web 构建任务（Phase 4）处理。
+- **锁步**：send_reason 全 24 常量 ↔ rune/en.json 逐字相等；capabilities ServerWrite ↔
+  rune.plugins.trust.capabilities.serverWrite；IN_USE 单一源；wire_error Display↔parse 往返同常量。
+  **updater 20 处 fallback 已扫、catalog 延后 T9 = 设计内瞬态**（msg()=builtin_message("updater",…)
+  catalog 优先，plugins/updater/locales/en.json 13 值仍 OpenCode，运行时渲染旧文案至 T9 闭合；
+  键/占位符两侧完好，tables-check updater 63/63 locale 100%）——本记录补 reviewer 观察项 2。
+- **P2.6 落地**：app.manifest MyOpenBuild.Desktop / setup.manifest MyOpenBuild.Desktop.Setup；
+  adapter.rs frame key MyOpenBuildMain（mac 窗口帧保存键一次性重置 = 干净断裂预期，reviewer 确认）；
+  dictation SOURCE "myopenbuild"。主题名四处 + appearance 回落锁步，消费全 id 基（oc-2 KEEP）无第五处失配。
+- **plugin-spec**：commit 2 恰 3 生成物（opencode.d.ts/plugin.schema.json/docs/api.md）仅标题扫，
+  --check exit 0（70 文件匹配 contract 1.22）；writing-a-plugin.md 零改动（L216 数据目录失实留 T9）。
+- **验证（双份独立重跑）**：cargo build exit 0（警告全在未改文件）；tables-check 全量含 step 4 绿；
+  102 pass/0 fail（307 expect）；brand check **22**（js 17 + toml 3 + markup 2，.rs 未豁免 0，
+  与 T7 非 locale 基线逐行一致）；locales glob 0；desktop.ts dry-run 0；--version 横幅不变；
+  隔离 fixture 35s 不崩（stderr 6 条 myopenbuild: 前缀、0 条 opencode-rune:，数据目录落
+  data/myopenbuild slug；sidecar contender exit 1 系 target/debug 无 bundled CLI 环境性，与扫荡无关）。
+- **brand check 弧**：148 → **22**（.rs 126 归零：76 扫 + 50 豁免）。
+- **观察项处置**：release.yml L1143 旧 --version 门（上游惰性树零变更边界，登记 residual）；
+  陈旧 doc 注释（wire_error.rs:51–52 "OpenCode's"、links/parse/motion_log/deep_links/dialog/deep_link
+  的 opencode-rune:// scheme 引用、perf/README L127 示例）→ T9 注释同步追加项；
+  跨版本持久文本（旧 last-fault.txt 头/旧 outbox 错误文本）解析优雅降级（Option/None）= 协调改名固有瞬态。
+- **registry**：T8 surgical 子节已登记；T5 指派的 crash 前缀/cli.rs 死候选/variant.ts 三项跟进闭合。

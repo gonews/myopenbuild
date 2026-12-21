@@ -224,7 +224,8 @@ fresh build (zero leaks at Phase 1 exit).
 Red baseline at T1: 370 leaks / 259 files (.rs 158/59 files, locales 190, plugins JS 17, toml 3,
 html 1, webmanifest 1) — `D:\tmp\p2-t1-red-baseline.txt` + counts. Expected-red arc: sweeps T7–T9
 burn it down; exit gate T13 zero. Arc so far: 370 (T1) → 356 (T2) → 347 (T3) → 338 (T4/T5/T6)
-→ **148 (T7: locales 190 → 0 via sweep + key-scoped allowances)**.
+→ **148 (T7: locales 190 → 0 via sweep + key-scoped allowances)** → **22 (T8: .rs 126 → 0
+via 76 sweeps + 50 new allowances; remaining js 17 + toml 3 + markup 2 = T9 scope)**.
 
 #### T2 win-install identity + clean break + data dirs — `cb0acd1ca8` + `4550c112fc` + `62925b665f` (+fixes `cef1d01c06` + `7810050725`)
 
@@ -236,15 +237,16 @@ burn it down; exit gate T13 zero. Arc so far: 370 (T1) → 356 (T2) → 347 (T3)
 | `apps/desktop/.../system/dirs.rs`, `plugin_host/runtime/sources.rs`, `surfaces/glitch/split.rs`, `features/updater/src/config_os.rs` (forbidden_data_dirs only), `features/export-logs/src/redact/paths.rs` | Data dirs keyed by fork slug `myopenbuild` (+.debug/.stable/.beta/.pr-N); plugin sibling scan + glitch scratch keyed too; forbidden list keeps upstream rune-opencode* protection AND adds fork family | Upstream adds data dirs: keep fork slug keying + both families in forbidden/redact lists; `official()`/`engine()` coexistence reads untouched |
 | `script/brand/{shared,shared.test}.ts` | electron.rs exe-name allowances converged (deleted with CHANNELS); precision test synced to live entries | Allowances converge with sweeps; test must track allowance table |
 
-Brand check 370→356 (win-install group 12→0). Residuals for sweeps: opencode-storage import
-comments + plugin-spec writing-a-plugin.md data-dir description still say rune-opencode
-(lowercase — LEAK_PATTERN does not catch; explicit grep needed).
+Brand check 370→356 (win-install group 12→0). Residuals for sweeps: ~~opencode-storage import
+comments~~ **done T8 `a56a8ced56`** (%APPDATA%\myopenbuild sync); plugin-spec
+writing-a-plugin.md data-dir description still says rune-opencode (lowercase — LEAK_PATTERN
+does not catch; explicit grep needed; T9).
 
 #### T3 bundled CLI naming coupling — `749f35962d`
 
 | File | Intent | Merge checkpoint |
 | --- | --- | --- |
-| `apps/desktop/.../sidecar/cli.rs` | executable/dev_executable/cli_binary names from brand; two-round system fallback (fork first, upstream coexistence kept); official readers pinned to upstream names; version file/threads/ERR_CLI_NOT_FOUND fork | Upstream sidecar churn: keep fork-first two-round fallback + pinned official readers (`find_official_app_cli` 9 literals, `find_official_staged_cli` upstream name); **799/800 lines — Rule 8 headroom exhausted, shrink before adding** |
+| `apps/desktop/.../sidecar/cli.rs` | executable/dev_executable/cli_binary names from brand; two-round system fallback (fork first, upstream coexistence kept); official readers pinned to upstream names; version file/threads/ERR_CLI_NOT_FOUND fork | Upstream sidecar churn: keep fork-first two-round fallback + pinned official readers (`find_official_app_cli` 9 literals, `find_official_staged_cli` upstream name); **793/800 lines after T8 dead-candidate deletion — Rule 8 headroom 7 lines** |
 | `apps/desktop/.../sidecar/{mod,process,trampoline}.rs`, `shell/menus/app_menu.rs` | Comment-only sync to renamed artifacts | Comments follow behavior; no functional divergence |
 | `apps/desktop/.../system/install_cli.rs` | macOS install targets/Resources/osascript/tmp names → myopenbuild; `~/.opencode` functional dir kept | Upstream macOS install changes: keep fork names + functional dir |
 | `features/updater/src/{config,config_os}.rs` + `Cargo.toml` | EXCLUDED_SIBLING_BINARIES first entry + extra_warm_binaries (mac/linux) + linux version file → brand CLI names; other excluded entries are cargo names KEEP | Updater identity T4 continues here; keep cargo-name exclusions |
@@ -252,9 +254,10 @@ comments + plugin-spec writing-a-plugin.md data-dir description still say rune-o
 
 Observations (non-blocking): fork npm shim not searched in fork fallback round (latent,
 best-effort; product decision); beta slug missing from self-exclusion (upstream parity);
-cli.rs L411–415 hardcoded upstream share slugs become dead candidates after T5 (optional
+~~cli.rs L411–415 hardcoded upstream share slugs become dead candidates after T5 (optional
 cleanup → LINUX_PACKAGE_NAME*); service.rs L203 comment + `opencode-rune:` log prefixes
-(mod.rs L709/cli.rs L369) sweep with T8.
+(mod.rs L709/cli.rs L369) sweep with T8~~ **done T8 `a56a8ced56`** (dead candidates deleted,
+793 lines; log prefixes renamed in lockstep across 19 files).
 
 #### T4 updater identity constants — `1045d44720`
 
@@ -311,6 +314,30 @@ fallback parity. URL rulings: site links www.opencode.ai→www.myopenbuild.com (
 kept) + docs troubleshooting ×3 (fork precedent service-contender); localhost/LAN example URLs
 and upstream service URLs KEEP. Inflection rules (da/no/sv/fi/hr/bs) + de hyphen normalization
 are re-runnable rules in desktop.ts, not hand edits.
+
+#### T8 rust display literals + coordinated prefix renames — `a56a8ced56` + `51799dc8d4` (+nit `a6b5a287f4`)
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| ~37 .rs files (updater_progress/updater_fallback/surfaces updater, boot window titles, plain_error/wire_error/send_reason, storage IN_USE, settings_window/perf panel/keep_awake/dictation SOURCE/aux_windows/desktop-thin MessageBox, app_control/rune_mcp/genui MCP descriptions, themes name 4-site, service log display names) | Fork-self display strings swept to myopenbuild (P2.17 referent rule); t!/msg fallbacks lockstep with rune/en.json | Upstream display churn: re-classify by referent (upstream provider/integration KEEP vs fork-self SWEEP); fallback↔catalog lockstep re-verify |
+| `features/export-logs/src/crash.rs` + `last_exit/{place,os/win,os/unix,fault_log}.rs` | Crash-marker prefix `opencode-rune ` → `myopenbuild ` coordinated (4 writers + 1 reader + frame lines + comments); zero orphan parsers verified | **Protocol rename must stay write/read lockstep**; old persisted last-fault.txt headers degrade gracefully (Option/None) — inherent clean-break transient |
+| 19 files log prefixes (bridge/poll/worker/pool/boot/sidecar/deep_links/inbox/fulltext) | `opencode-rune:` → `myopenbuild:` (36 sites); functional identifiers KEEP: telemetry OTLP service.name, perf app key (↔strobe.json), rune-drive wire protocol, idb storage key (rename orphans web storage), diag build_id, deep_links cross-build accept list, redact APP_IDS allowlist (path-segment matching, covers both families) | Upstream log/protocol churn: display prefixes follow fork; functional identifiers never swept |
+| `apps/desktop/.../sidecar/cli.rs` | Dead share/opencode* candidates deleted (799→793 lines); staging evidence: no packaging puts fork CLI name under upstream share dirs | Rule 8 headroom restored (7 lines); live exe-stem candidate covers fork layout |
+| `apps/desktop/.../launch/boot.rs` (wasm branch) | window_title fallback → brand PRODUCT_NAME/_BETA/_DEV (mirrors win_install::default_name) | Generated brand constants — regenerate via rust.ts, never hand-merge |
+| `apps/desktop/assets/windows/app.manifest`, `apps/installer/setup.manifest`, `windows/adapter.rs`, `features/dictation/src/lib.rs` | SxS identity MyOpenBuild.Desktop[.Setup]; mac frame key MyOpenBuildMain (one-time window-frame reset = clean break); dictation SOURCE myopenbuild (P2.6) | Upstream manifest/frame churn: keep fork identity; frame key reset is deliberate, never re-add legacy keys |
+| `script/brand/shared.ts` + `shared.test.ts` | Allowances 21→49 (0 no-op, script-verified): 50 new KEEP literals (cookies keychain/icons/sources coexistence reads, engine bundle names — **load-bearing: tar_zst strict_bundle unpack validation + opencode.ai download source**, connect/story provider names, HOST_HTML whole-body 1951 B exact); go_refusal no-ops deleted; unpaid fallback-never-renders note | Allowances converge with sweeps; HOST_HTML entry must byte-match source (test reads real file); engine bundle names KEEP until Phase 3 feed decision |
+| `crates/opencode-plugin-spec/{ts,schema,docs}.rs` + 3 generated artifacts | Codegen titles swept; contract.json/opencode.d.ts/plugin.schema.json/docs/api.md regenerated (--check 70 files match 1.22) | Generated — regenerate via cargo run -p opencode-plugin-spec, never hand-edit |
+
+Transient (designed, closes T9): updater 20 swept Rust fallbacks vs plugins/updater/locales
+catalog (13 OpenCode values) — msg() resolves catalog first, UI shows upstream text until T9
+sweeps plugin locales; keys/placeholders intact both sides.
+
+Phase 2 residuals added: `.github/workflows/release.yml` L1143 `--version` gate still expects
+`opencode-rune` (upstream inert tree, never touched; would fail if ever activated — fork uses
+build-installers.yml); wasm pre-existing E0599 `web_sys::Window::location` @
+connect_screen/mod.rs:501 (predates T8, web.ps1 -Check exit 101 — Phase 4 web build item);
+stale doc comments (wire_error.rs "OpenCode's", links/parse/motion_log/deep_links/dialog
+`opencode-rune://` scheme refs, perf/README L127 example) → T9 comment sync.
 
 ## Functional whitelist (KEEP — never sweep)
 
@@ -580,8 +607,10 @@ fileURLToPath infra adaptation — not added logic.
   scratch keyed; forbidden/redact lists keep upstream protection + fork family).
 - ~~Display sweep: `opencode-i18n` (64 locales)~~ **done T7 `98341e1989`+`5c9c136870`**
   (locales group zero; upstream-identity values restored under LOCALE_KEY_ALLOWANCES; sync.ts
-  re-sync forbidden). Remaining: features crates display strings (T8); wordmark/splash assets;
-  egg removal per my.2; web UI (`apps/web` WASM) same treatment (T9–T11).
+  re-sync forbidden). ~~features crates display strings (T8)~~ **done T8 `a56a8ced56`+`51799dc8d4`**
+  (.rs group zero unexempted; crash/log prefixes lockstep; P2.6 manifests/frame key/dictation).
+  Remaining: wordmark/splash assets + egg removal per my.2 (T10); web UI (`apps/web` WASM) +
+  plugins JS/locales + metadata (T9); icons (T11).
 - Desktop plugin display boundary: `plugins/{ssh,wsl}` UI strings/locales display values/
   whatsnew changelog URL; internal identifiers permanent KEEP (whitelist).
 - ~~`Brand` constants: scheme/publisher/binary names added when the Rust generator needs them;
