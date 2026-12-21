@@ -340,8 +340,9 @@ function goNotice(error: NonNullable<SessionMessageAssistant["error"]>, resets: 
   const refusal = GoRefusal.decode(error.response?.body)
   if (!refusal) return
   const plan = GoRefusal.planName(refusal.product)
-  // The brand transform rebrands static template segments only, so an `OpenCode ${plan}` title
-  // would lose its kept upstream integration name. Hoist the full display name instead.
+  // The transform rebrands static template segments only: `OpenCode ${plan}` would lose the kept name.
+  // Hoisted full literals survive because "Go" follows "OpenCode" in the same literal (LEAK_PATTERN's
+  // keep-list lookahead); a bare `"OpenCode "` prefix would still rebrand, so never `"OpenCode " + plan`.
   const goName = plan === "Go Teams" ? "OpenCode Go Teams" : plan === "Go Plus" ? "OpenCode Go Plus" : "OpenCode Go"
   const links = [refusal.action, refusal.secondary].flatMap((action) =>
     action ? [{ label: `${goActionLabel(action.kind, plan)}:`, href: action.url }] : [],

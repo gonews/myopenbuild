@@ -76,8 +76,10 @@ export const BINARY_ALLOWANCES: ReadonlyArray<RegExp> = [
   // length field with the pool flag bit, so extended words like "OpenCode accounts" still fail.
   /[^ -~]OpenCode account[ -~]\x00\x00\x80/g,
   // the provider display name's pool entry sits directly before the provider id entry:
-  // "OpenCode" then the next entry's 8-byte length field, hash, and the id "opencode"
+  // "OpenCode" then the next entry's u32 length field (value 8, the length of "opencode"), hash, and the id "opencode"
   // (observed in the windows-x64 binary; the minified-code forms are the entries above).
+  // Pool ordering is platform-specific: if this leak re-surfaces on another platform, re-derive
+  // the allowance from that binary's bytes; do not widen this entry to paper over it.
   /OpenCode\x08\x00\x00\x80[\s\S]{4}opencode/g,
 ]
 
