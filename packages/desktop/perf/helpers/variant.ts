@@ -31,11 +31,10 @@ const EXCLUDED_MAC_BINARIES = new Set([
 const EXCLUDED_WIN_BINARIES = new Set(["opencode.exe", "ssh.exe", "wsl.exe"])
 
 const PREFERRED_MAC_BINARIES = [
-  "opencode-desktop",
-  "OpenCode",
-  "OpenCode Dev",
-  "opencode-dev",
-  "opencode-rune",
+  "myopenbuild-desktop",
+  "myopenbuild",
+  "myopenbuild Dev",
+  "myopenbuild Beta",
 ]
 
 const ISOLATED_UNSET_PREFIXES = ["OPENCODE_", "OTEL_", "SENTRY_", "RUNE_", "WGPU_", "XDG_"]
@@ -231,7 +230,9 @@ function shouldUnsetEnv(key: string): boolean {
 function findExecutableInDir(dir: string): string | null {
   if (!existsSync(dir)) return null
   const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
-  // On case-insensitive NTFS, omit `myopenbuild.exe` so it cannot match the `myopenbuild-cli.exe` shim.
+  // Win candidates prefer the packaged `myopenbuild-desktop.exe` so they never resolve the
+  // `myopenbuild-cli.exe` shim; the fallback scan below excludes the upstream `opencode.exe`
+  // (coexistence) plus helper/setup binaries.
   const candidates = process.platform === "win32"
     ? ["myopenbuild-desktop.exe"]
     : ["myopenbuild-desktop", "myopenbuild", "myopenbuild Dev", "myopenbuild Beta"]

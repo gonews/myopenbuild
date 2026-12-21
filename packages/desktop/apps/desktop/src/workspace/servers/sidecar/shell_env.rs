@@ -52,7 +52,7 @@ fn strip_appimage_env(env: &mut BTreeMap<String, String>) {
     }
 }
 
-/// Builds the full environment map for spawning `opencode serve --service`, matching official
+/// Builds the full environment map for spawning `myopenbuild serve --service`, matching official
 /// Desktop's `preferApplicationEnvironment` + `ensureLoopbackNoProxy` + AppImage env stripping
 /// (`packages/desktop/src/main/lifecycle/environment.ts:49-60,136-147`,
 /// `packages/client/src/service-contender.ts:13-25`, `opencode#67594`).
@@ -192,7 +192,7 @@ pub(super) fn saved_service_env(
     Some(saved)
 }
 
-/// Merges saved service environment variables into `env` for spawning `opencode serve --service`.
+/// Merges saved service environment variables into `env` for spawning `myopenbuild serve --service`.
 /// Bun reads startup variables such as `NODE_EXTRA_CA_CERTS` only when the process starts, so
 /// they must be present in the spawn environment
 /// (`packages/desktop/src/main/service/service-options.ts:21-23`).

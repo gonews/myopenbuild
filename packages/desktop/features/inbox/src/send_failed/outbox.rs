@@ -198,7 +198,7 @@ fn stored_prompts(host: &mut dyn SendFailedHost, server: &str, rows: Result<Vec<
                 let unsent = host.unsent_mut();
                 let can_fallback = matches!(&unsent.store, Store::Reading { server: s, load } if s.as_str() == server && load.reads.is_empty());
                 if can_fallback {
-                    opencode_kernel::diag_eprintln!("opencode-rune: outbox not readable, kept in memory: {e}");
+                    opencode_kernel::diag_eprintln!("myopenbuild: outbox not readable, kept in memory: {e}");
                     unsent.store = Store::Memory;
                 }
                 can_fallback

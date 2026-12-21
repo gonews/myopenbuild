@@ -317,7 +317,7 @@ pub fn open(s: &mut App, url: &str, tx: &mut Tx) {
                 .step(DeepLinkEvent::Received(DeepLink::Folder(Queued { server, dir, prompt })), |server| ready.iter().any(|r| r == server));
             run(s, effects, tx);
         }
-        _ => eprintln!("opencode-rune: ignored a link it doesn't open: {}", redact_for_log(url)),
+        _ => eprintln!("myopenbuild: ignored a link it doesn't open: {}", redact_for_log(url)),
     }
 }
 

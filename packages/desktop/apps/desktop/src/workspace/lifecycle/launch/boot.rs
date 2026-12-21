@@ -44,7 +44,7 @@ pub fn warm_gpu_if_asked() {
     if std::env::args().nth(1).as_deref() != Some("--warm-gpu") { return; }
     let code = match rune::warm_gpu_cache() {
         Ok(()) => 0,
-        Err(why) => { eprintln!("opencode-rune: the GPU's cache was not made: {why}"); 1 }
+        Err(why) => { eprintln!("myopenbuild: the GPU's cache was not made: {why}"); 1 }
     };
     std::process::exit(code);
 }
@@ -103,12 +103,12 @@ pub fn unwind_check_if_asked() {
     std::process::exit(if caught && alone && dropped == 34 { 0 } else { 1 });
 }
 
-/// Window title (`"OpenCode"` on stable, `"OpenCode Dev"` on dev/local, or `OPENCODE_RUNE_WINDOW_TITLE`).
+/// Window title (`opencode_brand::PRODUCT_NAME`/`_BETA`/`_DEV` by channel, or `OPENCODE_RUNE_WINDOW_TITLE`).
 pub fn window_title() -> &'static str {
     #[cfg(not(target_arch = "wasm32"))]
     let fallback = win_install::default_name(option_env!("OPENCODE_RUNE_BUILD_CHANNEL"));
     #[cfg(target_arch = "wasm32")]
-    let fallback = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") { Some("stable") => "OpenCode", Some("beta") => "OpenCode (Rune) Beta", _ => "OpenCode Dev" };
+    let fallback = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") { Some("stable") => opencode_brand::PRODUCT_NAME, Some("beta") => opencode_brand::PRODUCT_NAME_BETA, _ => opencode_brand::PRODUCT_NAME_DEV };
     option_env!("OPENCODE_RUNE_WINDOW_TITLE").unwrap_or(fallback)
 }
 
@@ -507,7 +507,7 @@ pub(super) fn spawn_probe_waking(s: &App, beta_tabs: bool, fallback_fixture: boo
             out.send(Ready { server: Some(server), first: Some(first), ..Default::default() }).ok();
             if let Some(w) = &wake { w(); }
         }) {
-            eprintln!("opencode-rune: failed to spawn first reads: {e}");
+            eprintln!("myopenbuild: failed to spawn first reads: {e}");
         }
     }
     #[cfg(not(target_arch = "wasm32"))]
@@ -577,7 +577,7 @@ pub(super) fn spawn_probe_waking(s: &App, beta_tabs: bool, fallback_fixture: boo
                 if fallback {
                     Ready::default()
                 } else {
-                    let msg = start_err.unwrap_or_else(|| format!("No OpenCode server responded at {}", actual.base));
+                    let msg = start_err.unwrap_or_else(|| format!("No myopenbuild server responded at {}", actual.base));
                     Ready { server: Some(actual), first: Some(Err(msg)), ..Default::default() }
                 }
             } else {
@@ -595,7 +595,7 @@ pub(super) fn spawn_probe_waking(s: &App, beta_tabs: bool, fallback_fixture: boo
             notify();
         };
         if let Err(e) = rune::task::spawn("opencode-first", work) {
-            eprintln!("opencode-rune: failed to spawn first reads: {e}");
+            eprintln!("myopenbuild: failed to spawn first reads: {e}");
         }
     }
     (rx, accepted)

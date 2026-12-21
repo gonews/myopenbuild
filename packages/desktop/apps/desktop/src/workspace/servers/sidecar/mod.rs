@@ -170,7 +170,7 @@ pub fn disable() {
             return;
         }
         if let Err(err) = service::stop(&file, service::PtyMode::Clear, service::DEFAULT_TIMING) {
-            eprintln!("opencode-rune: failed to stop local background service: {err}");
+            eprintln!("myopenbuild: failed to stop local background service: {err}");
         }
     });
 }
@@ -421,7 +421,7 @@ pub fn shutdown_on_quit(stop_service: bool) {
     let env = shell_env::cached_service_env(isolated);
     let Some(file) = registration_file(false, isolated, Some(&env)) else { return };
     if let Err(err) = service::stop(&file, service::PtyMode::Clear, service::QUIT_TIMING) {
-        eprintln!("opencode-rune: failed to stop local background service on quit: {err}");
+        eprintln!("myopenbuild: failed to stop local background service on quit: {err}");
     }
 }
 
@@ -615,7 +615,7 @@ fn spawn_connect(attempt: Attempt, mode: ConnectMode, policy: VersionPolicy, can
             }
             Err(error) => {
                 if !cancel.load(Ordering::Acquire) && !m.disposed.load(Ordering::Acquire) {
-                    eprintln!("opencode-rune: local background service failed: {error}");
+                    eprintln!("myopenbuild: local background service failed: {error}");
                     let meta = if policy == VersionPolicy::RequireBundled {
                         DispatchMeta::RestartFailed(version_notice::classify_restart_error(&error))
                     } else {
@@ -644,7 +644,7 @@ fn spawn_verify(attempt: Attempt, cancel: Arc<AtomicBool>) {
             }
             Err(error) => {
                 if !cancel.load(Ordering::Acquire) && !m.disposed.load(Ordering::Acquire) {
-                    eprintln!("opencode-rune: local background service verification failed: {error}");
+                    eprintln!("myopenbuild: local background service verification failed: {error}");
                     dispatch(m, Event::VerifyFailed { attempt, error });
                 }
             }
@@ -706,7 +706,7 @@ fn ensure_service(mode: ConnectMode, policy: VersionPolicy, disposed: &AtomicBoo
     {
         let keys: Vec<&str> = saved.keys().map(String::as_str).collect();
         eprintln!(
-            "opencode-rune: applying saved background service env keys: {}",
+            "myopenbuild: applying saved background service env keys: {}",
             keys.join(", ")
         );
         shell_env::apply_saved_service_env(&mut env, saved);

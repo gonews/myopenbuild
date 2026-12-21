@@ -54,7 +54,7 @@ fn prompt(s: &mut App, tx: &mut Tx) {
             "messageID": format!("msg_zzzzmention{n:04}"),
             "text": text,
             "agents": [{ "name": "explore", "mention": at("@explore") }],
-            "skills": [{ "id": "opencode", "name": "OpenCode", "mention": at("@opencode") }],
+            "skills": [{ "id": "opencode", "name": "myopenbuild", "mention": at("@opencode") }],
             "files": [
                 { "uri": "file:///repo/assets/screenshot.png", "name": "screenshot.png", "mime": "image/png", "mention": at("@assets/screenshot.png") },
                 { "uri": "file:///repo/src/stream.rs", "name": "stream.rs", "mime": "text/plain", "mention": at("@src/stream.rs") },

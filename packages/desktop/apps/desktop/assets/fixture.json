@@ -70,8 +70,8 @@
  "skills": [
   {
    "id": "opencode",
-   "name": "OpenCode",
-   "description": "Questions about OpenCode itself."
+   "name": "myopenbuild",
+   "description": "Questions about myopenbuild itself."
   }
  ],
  "models": [

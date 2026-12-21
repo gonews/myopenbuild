@@ -366,7 +366,7 @@ fn resolve_uncached(env: &BTreeMap<String, String>, isolated: bool) -> Result<Re
                 #[cfg(target_os = "linux")]
                 Err(err) if std::env::var_os("APPDIR").is_none() => {
                     eprintln!(
-                        "opencode-rune: failed to stage bundled CLI ({err}); falling back to {}",
+                        "myopenbuild: failed to stage bundled CLI ({err}); falling back to {}",
                         bundled.display()
                     );
                     (bundled, None)
@@ -407,12 +407,6 @@ fn find_bundled_cli(isolated: bool) -> Option<PathBuf> {
         if let Some(stem) = exe.file_stem().and_then(|s| s.to_str()) {
             candidates.push(prefix.join("share").join(stem).join(name));
         }
-        if build_channel() == "stable" {
-            candidates.push(prefix.join("share").join("opencode").join(name));
-        } else {
-            candidates.push(prefix.join("share").join("opencode-dev").join(name));
-        }
-        candidates.push(prefix.join("share").join("opencode-rune").join(name));
     }
     candidates.into_iter().find(|p| p.is_file())
 }

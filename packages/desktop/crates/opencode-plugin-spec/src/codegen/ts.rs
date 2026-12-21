@@ -18,7 +18,7 @@ use super::{GENERATED, Out};
 
 pub fn definitions(c: &Contract) -> Result<String, String> {
     let mut o = Out::default();
-    o.line(&format!("// OpenCode plugin contract {}: TypeScript ambient declarations for Psychoscript JS plugins.", c.contract));
+    o.line(&format!("// myopenbuild plugin contract {}: TypeScript ambient declarations for Psychoscript JS plugins.", c.contract));
     o.line(&format!("// {GENERATED}"));
     o.line("// Type-check plugins with `tsc --noEmit -p plugins/tsconfig.json`.");
     o.blank();

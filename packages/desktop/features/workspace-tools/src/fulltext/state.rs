@@ -169,7 +169,7 @@ impl State {
             ) if answered == query && answered_scope == scope => {
                 // Said once, when it turns off, not on every question.
                 if !matches!(shown, Last::Off) {
-                    opencode_kernel::diag_eprintln!("opencode-rune: message text isn't searched: {why}");
+                    opencode_kernel::diag_eprintln!("myopenbuild: message text isn't searched: {why}");
                 }
                 *self = State::Off { query, scope };
                 None

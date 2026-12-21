@@ -109,12 +109,106 @@ export const RUST_FILE_ALLOWANCES: ReadonlyArray<{ file: RegExp; literal: string
   { file: /sidecar[\\/]cli\.rs$/, literal: "/opt/OpenCode Dev" }, // official Linux install directory
   { file: /net-trust[\\/]src[\\/]sidecar[\\/]mod\.rs$/, literal: "OpenCode" }, // SIDECAR_USER_AGENT upstream compatibility
   { file: /browser[\\/]github_pr\.rs$/, literal: "OpenCode" }, // same upstream user agent
-  { file: /connect[\\/]src[\\/]unpaid\.rs$/, literal: "OpenCode" }, // kept integration display name (registry allowlist)
-  { file: /kit[\\/]src[\\/]model[\\/]go_refusal\.rs$/, literal: "OpenCode Plus" }, // kept upstream plan display name
-  { file: /kit[\\/]src[\\/]model[\\/]go_refusal\.rs$/, literal: "OpenCode Teams" }, // kept upstream plan display name
+  // Upstream integration display name (registry functional allowlist): provider id "opencode" is the
+  // upstream opencode.ai Console/Zen service. FEATURED's "OpenCode" fallback never renders \u2014 both
+  // branches of featured_providers() resolve opencode via t!("provider.connect.opencode.name").
+  { file: /connect[\\/]src[\\/]unpaid\.rs$/, literal: "OpenCode" },
   { file: /client[\\/]http\.rs$/, literal: "X-OpenCode-Capabilities" }, // client protocol header
   { file: /kit[\\/]src[\\/]client\.rs$/, literal: "X-OpenCode-Capabilities" }, // client protocol header
-  { file: /mcp-apps[\\/]src[\\/]server\.rs$/, literal: "X-OpenCode-Mcp-App" }, // MCP app protocol header
+  // MCP app host page: exempt the whole HOST_HTML body \u2014 its only OpenCode tokens are the functional
+  // X-OpenCode-Mcp-App request header, and a sub-phrase entry cannot exempt a mixed literal.
+  { file: /mcp-apps[\\/]src[\\/]server\.rs$/, literal: `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+html,body,iframe{margin:0;padding:0;width:100%;height:100%;border:0;overflow:hidden;display:block;background:transparent;}
+</style>
+</head>
+<body>
+<iframe id="f" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" allow="camera 'none'; microphone 'none'; geolocation 'none'; display-capture 'none'; clipboard-read 'none'; clipboard-write 'none'; usb 'none'; serial 'none'; hid 'none'; bluetooth 'none'"></iframe>
+<script>
+(() => {
+  const f = document.getElementById("f");
+  const tz = () => {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; }
+    catch { return "UTC"; }
+  };
+  const send = (message) => {
+    if (!message || typeof message !== "object") return;
+    fetch("./msg", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-OpenCode-Mcp-App": "1" },
+      body: JSON.stringify({ message, timeZone: tz() }),
+    }).catch(() => {});
+  };
+  window.addEventListener("message", (event) => {
+    if (!f || event.source !== f.contentWindow) return;
+    send(event.data);
+  });
+  const applyBg = (theme, color) => {
+    document.documentElement.style.colorScheme = theme === "dark" ? "dark" : "light";
+    if (color) {
+      document.documentElement.style.background = color;
+      document.body.style.background = color;
+    }
+  };
+  const es = new EventSource("./events");
+  es.onmessage = (event) => {
+    let pkt;
+    try { pkt = JSON.parse(event.data); } catch { return; }
+    if (pkt.kind === "bg") {
+      applyBg(pkt.theme, pkt.color);
+      return;
+    }
+    if (pkt.kind === "rpc" && f && f.contentWindow) {
+      f.contentWindow.postMessage(pkt.data, "*");
+    }
+  };
+  fetch("./doc", { headers: { "X-OpenCode-Mcp-App": "1" } })
+    .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+    .then((html) => { f.srcdoc = html; })
+    .catch(() => {});
+})();
+</script>
+</body>
+</html>
+` }, // MCP app host page (functional X-OpenCode-Mcp-App header)
+  // Upstream coexistence: browser-pane imports the official Electron OpenCode app's cookies \u2014 macOS
+  // keychain service/account pairs, Linux Secret Service attributes, and the official install paths.
+  { file: /cookies[\\/]electron\.rs$/, literal: "OpenCode Key" }, // official Electron keychain account
+  { file: /cookies[\\/]electron\.rs$/, literal: "OpenCode" }, // official Electron keychain account
+  { file: /cookies[\\/]electron\.rs$/, literal: "OpenCode Beta Safe Storage" }, // official Electron keychain service
+  { file: /cookies[\\/]electron\.rs$/, literal: "OpenCode Beta Key" }, // official Electron keychain account
+  { file: /cookies[\\/]electron\.rs$/, literal: "OpenCode Beta" }, // official Electron keychain account
+  { file: /cookies[\\/]electron\.rs$/, literal: "OpenCode Dev Safe Storage" }, // official Electron keychain service
+  { file: /cookies[\\/]electron\.rs$/, literal: "OpenCode Dev Key" }, // official Electron keychain account
+  { file: /cookies[\\/]electron\.rs$/, literal: "OpenCode Dev" }, // official Electron keychain account
+  { file: /cookies[\\/]icons\.rs$/, literal: "OpenCode" }, // official Electron app bundle/install name
+  { file: /cookies[\\/]icons\.rs$/, literal: "OpenCode.exe" }, // official Electron Windows executable
+  { file: /cookies[\\/]icons\.rs$/, literal: "OpenCode Beta" }, // official Electron app bundle/install name
+  { file: /cookies[\\/]icons\.rs$/, literal: "OpenCode Beta.exe" }, // official Electron Windows executable
+  { file: /cookies[\\/]icons\.rs$/, literal: "OpenCode Dev" }, // official Electron app bundle/install name
+  { file: /cookies[\\/]icons\.rs$/, literal: "OpenCode Dev.exe" }, // official Electron Windows executable
+  { file: /cookies[\\/]sources\.rs$/, literal: "OpenCode" }, // official Electron browser source display name
+  { file: /cookies[\\/]sources\.rs$/, literal: "OpenCode Beta" }, // official Electron browser source display name
+  { file: /cookies[\\/]sources\.rs$/, literal: "OpenCode Dev" }, // official Electron browser source display name
+  // Official engine install bundle names (bare Windows/Linux folder name; the .app variants are above).
+  { file: /browser-pane[\\/]src[\\/]installer\.rs$/, literal: "OpenCode Browser Engine" }, // official engine bundle name
+  { file: /office[\\/]src[\\/]engine[\\/]installer\.rs$/, literal: "OpenCode Office Engine" }, // official engine bundle name
+  { file: /browser-engine[\\/]src[\\/]cef_runtime\.rs$/, literal: "OpenCode Browser" }, // official CEF keychain account
+  // Upstream provider/integration display names (provider id "opencode" = opencode.ai Console/Zen):
+  // connect scenes, model-picker stories, and the composer/free-limit provider seeds all name it.
+  { file: /dialogs[\\/]connect[\\/]scenes\.rs$/, literal: "Sign in with OpenCode" }, // upstream provider sign-in scene
+  { file: /dialogs[\\/]connect[\\/]scenes\.rs$/, literal: "OpenCode" }, // upstream integration display name
+  { file: /dialogs[\\/]connect[\\/]scenes\.rs$/, literal: "Personal / OpenCode" }, // upstream provider display name
+  { file: /model_picker[\\/]story\.rs$/, literal: "Anomaly / OpenCode" }, // upstream provider display name
+  { file: /model_picker[\\/]story\.rs$/, literal: "NVIDIA / OpenCode" }, // upstream provider display name
+  { file: /model_picker[\\/]story\.rs$/, literal: "OpenCode" }, // upstream provider display name
+  { file: /model_picker[\\/]preset_story\.rs$/, literal: "Anomaly / OpenCode API" }, // upstream provider display name
+  { file: /dialogs[\\/]settings[\\/]stories\.rs$/, literal: "OpenCode" }, // upstream integration display name
+  { file: /shell[\\/]view[\\/]composer\.rs$/, literal: "OpenCode" }, // upstream provider seed display name
+  { file: /session[\\/]composer[\\/]free_limit\.rs$/, literal: "OpenCode" }, // upstream provider group display name
 ]
 
 // Registered contexts allowed to carry a bare OpenCode inside compiled desktop binaries

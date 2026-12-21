@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 import {
   RUST_BINARY_ALLOWANCES,
   RUST_SOURCE,
@@ -150,7 +152,27 @@ describe("rustFileAllowed", () => {
     expect(rustFileAllowed("D:/x/packages/desktop/features/office/src/engine/installer.rs", "OpenCode Office Engine.app")).toBe(true)
     expect(rustFileAllowed("D:/x/packages/desktop/crates/opencode-kit/src/client.rs", "X-OpenCode-Capabilities")).toBe(true)
     expect(rustFileAllowed("D:/x/packages/desktop/crates/opencode-kit/src/client/http.rs", "X-OpenCode-Capabilities")).toBe(true)
-    expect(rustFileAllowed("D:/x/packages/desktop/features/mcp-apps/src/server.rs", "X-OpenCode-Mcp-App")).toBe(true)
+    // Upstream coexistence cookie reads: the official Electron OpenCode keychain items, install
+    // paths, and browser-source display names (P2.17 KEEP — the referent is the upstream app).
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/browser-pane/src/cookies/electron.rs", "OpenCode Key")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/browser-pane/src/cookies/electron.rs", "OpenCode Beta Safe Storage")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/browser-pane/src/cookies/electron.rs", "OpenCode Dev Key")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/browser-pane/src/cookies/icons.rs", "OpenCode.exe")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/browser-pane/src/cookies/icons.rs", "OpenCode Beta.exe")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/browser-pane/src/cookies/sources.rs", "OpenCode Dev")).toBe(true)
+    // Official engine install bundle names (bare Windows/Linux folder) and the CEF keychain account.
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/browser-pane/src/installer.rs", "OpenCode Browser Engine")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/features/office/src/engine/installer.rs", "OpenCode Office Engine")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/apps/browser-engine/src/cef_runtime.rs", "OpenCode Browser")).toBe(true)
+    // Upstream provider/integration display names (provider id "opencode" = opencode.ai Console/Zen).
+    expect(rustFileAllowed("D:/x/packages/desktop/apps/desktop/src/dialogs/connect/scenes.rs", "Sign in with OpenCode")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/apps/desktop/src/dialogs/connect/scenes.rs", "Personal / OpenCode")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/apps/desktop/src/dialogs/model_picker/story.rs", "Anomaly / OpenCode")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/apps/desktop/src/dialogs/model_picker/story.rs", "NVIDIA / OpenCode")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/apps/desktop/src/dialogs/model_picker/preset_story.rs", "Anomaly / OpenCode API")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/apps/desktop/src/dialogs/settings/stories.rs", "OpenCode")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/apps/desktop/src/shell/view/composer.rs", "OpenCode")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/apps/desktop/src/session/composer/free_limit.rs", "OpenCode")).toBe(true)
   })
   test("never exempts other display literals in the same file or the same literal elsewhere", () => {
     expect(rustFileAllowed("D:/x/packages/desktop/crates/win-install/src/win/electron.rs", "OpenCode is great")).toBe(false)
@@ -159,7 +181,24 @@ describe("rustFileAllowed", () => {
     expect(rustFileAllowed("D:/x/packages/desktop/crates/win-install/src/win/electron.rs", "OpenCode.exe")).toBe(false)
     expect(rustFileAllowed("D:/x/packages/desktop/crates/opencode-ui/src/lib.rs", "OpenCode.exe")).toBe(false)
     expect(rustFileAllowed("D:/x/packages/desktop/crates/opencode-kit/src/client/http.rs", "X-OpenCode-Mcp-App")).toBe(false)
-    expect(rustFileAllowed("D:/x/packages/desktop/crates/browser-pane/src/cookies/electron.rs", "OpenCode Key")).toBe(false)
+    // The MCP host page exempts the whole HOST_HTML body, never the bare header sub-phrase.
+    expect(rustFileAllowed("D:/x/packages/desktop/features/mcp-apps/src/server.rs", "X-OpenCode-Mcp-App")).toBe(false)
+    // A KEEP literal is exempt only in its registered file, never elsewhere; other display literals
+    // in the same file still leak, and the Go variant is not over-exempted by the provider name.
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/browser-pane/src/cookies/sources.rs", "OpenCode Key")).toBe(false)
+    expect(rustFileAllowed("D:/x/packages/desktop/apps/desktop/src/dialogs/connect/scenes.rs", "OpenCode is great")).toBe(false)
+    expect(rustFileAllowed("D:/x/packages/desktop/apps/desktop/src/dialogs/model_picker/story.rs", "NVIDIA / OpenCode Go")).toBe(false)
+    // The go_refusal Plus/Teams no-op exemptions converged away: the real literals are "OpenCode Go
+    // Plus"/"OpenCode Go Teams" (LEAK_PATTERN's Go lookahead excludes them), so nothing is registered.
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/opencode-kit/src/model/go_refusal.rs", "OpenCode Plus")).toBe(false)
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/opencode-kit/src/model/go_refusal.rs", "OpenCode Go Plus")).toBe(false)
+  })
+  test("exempts the whole MCP host page body, whose only OpenCode tokens are the functional header", () => {
+    const server = fileURLToPath(new URL("../../packages/desktop/features/mcp-apps/src/server.rs", import.meta.url))
+    const body = rustLiteralBodies(readFileSync(server, "utf8")).find((b) => b.includes("X-OpenCode-Mcp-App"))
+    expect(body).toBeTruthy()
+    expect(rustFileAllowed(server, body!)).toBe(true)
+    expect(rustFileAllowed(server, "X-OpenCode-Mcp-App")).toBe(false)
   })
 })
 
