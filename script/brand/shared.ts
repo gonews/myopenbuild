@@ -83,6 +83,44 @@ export const BINARY_ALLOWANCES: ReadonlyArray<RegExp> = [
   /OpenCode\x08\x00\x00\x80[\s\S]{4}opencode/g,
 ]
 
+// File-level exact exemptions for the desktop audit: upstream coexistence names that must
+// keep reading official artifacts (the Electron install, the official browser/office engines,
+// the official Desktop sidecar fallback) plus functional wire values. An entry exempts only
+// the exact literal body in a file its regex matches — never other display strings in that
+// file. Entries that match no real literal today are harmless; the sweep tasks converge them.
+export const RUST_FILE_ALLOWANCES: ReadonlyArray<{ file: RegExp; literal: string }> = [
+  // Upstream Electron coexistence reads: win-install's electron.rs residual guards detect the
+  // official installer's binaries; browser-pane imports the official profile's keychain item;
+  // browser-engine keeps the official CEF keychain service name; the engine installers stage
+  // the official bundle names; the sidecar keeps the official Desktop fallback path segment.
+  { file: /win-install[\\/]src[\\/]win[\\/]electron\.rs$/, literal: "OpenCode.exe" },
+  { file: /win-install[\\/]src[\\/]win[\\/]electron\.rs$/, literal: "OpenCode Dev.exe" },
+  { file: /win-install[\\/]src[\\/]win[\\/]electron\.rs$/, literal: "Uninstall OpenCode.exe" },
+  { file: /browser-pane[\\/]src[\\/]/, literal: "OpenCode Safe Storage" }, // official Electron/CEF keychain item
+  { file: /browser-engine[\\/]src[\\/]/, literal: "OpenCode Browser Safe Storage" }, // official CEF keychain service
+  { file: /(browser-pane|office)[\\/]src[\\/]/, literal: "OpenCode Browser Engine.app" }, // official engine bundle name
+  { file: /(browser-pane|office)[\\/]src[\\/]/, literal: "OpenCode Office Engine.app" }, // official engine bundle name
+  { file: /sidecar[\\/]cli\.rs$/, literal: "OpenCode" }, // official Desktop fallback path segment (refine once the sweep verifies the real literal)
+  { file: /net-trust[\\/]src[\\/]sidecar[\\/]mod\.rs$/, literal: "OpenCode" }, // SIDECAR_USER_AGENT upstream compatibility
+  { file: /browser[\\/]github_pr\.rs$/, literal: "OpenCode" }, // same upstream user agent
+  { file: /connect[\\/]src[\\/]unpaid\.rs$/, literal: "OpenCode" }, // kept integration display name (registry allowlist)
+  { file: /kit[\\/]src[\\/]model[\\/]go_refusal\.rs$/, literal: "OpenCode Plus" }, // kept upstream plan display name
+  { file: /kit[\\/]src[\\/]model[\\/]go_refusal\.rs$/, literal: "OpenCode Teams" }, // kept upstream plan display name
+  { file: /client[\\/]http\.rs$/, literal: "X-OpenCode-Capabilities" }, // client protocol header
+  { file: /kit[\\/]src[\\/]client\.rs$/, literal: "X-OpenCode-Capabilities" }, // client protocol header
+  { file: /mcp-apps[\\/]src[\\/]server\.rs$/, literal: "X-OpenCode-Mcp-App" }, // MCP app protocol header
+]
+
+// Registered contexts allowed to carry a bare OpenCode inside compiled desktop binaries
+// (exe/dll). Empty until the exit tasks re-derive entries from real build bytes;
+// binaryBrandLeaks applies them with the same whole-span coverage check as BINARY_ALLOWANCES.
+export const RUST_BINARY_ALLOWANCES: ReadonlyArray<RegExp> = []
+
+/** Whether a file-level allowance exempts exactly this literal body in this file. */
+export function rustFileAllowed(file: string, body: string): boolean {
+  return RUST_FILE_ALLOWANCES.some((allowance) => allowance.file.test(file) && allowance.literal === body)
+}
+
 // Vite appends `?query` to module ids in dev; Bun hands the plain path to onLoad.
 const SUFFIX = "(?:[?#].*)?"
 
@@ -99,8 +137,9 @@ const I18N_FILE = new RegExp(
 )
 
 // Workspace trees whose display strings ship in built artifacts: the surviving TS packages
-// of v2.6.5. The Electron-era `app`/`gui-plugins`/`session-ui` trees are gone, and `desktop`
-// is now a Rust workspace whose branding is a separate phase, so none of them is scoped here.
+// of v2.6.5. The Electron-era `app`/`gui-plugins`/`session-ui` trees are gone. `desktop` is
+// now a Rust workspace: check.ts audits its display strings (RUST_SOURCE below) and they are
+// rebranded surgically in the Rust sources, so the bundler transform does not scope it here.
 // Every package here was surveyed for functional OpenCode literals; only the winget id above
 // was found. Deliberately NOT scoped: `core` (never, per the fork's rule), `client`/`sdk`
 // (protocol tokens: X-OpenCode-Capabilities, OpenCode.make/create, @opencode/sdk/OpenCode),
@@ -108,6 +147,17 @@ const I18N_FILE = new RegExp(
 // the ui theme files (oc-2.json's display `name`); vite serves JSON modules as JS.
 const FORK_SOURCE = new RegExp(
   `[\\\\/]packages[\\\\/](?:ui|protocol|schema|cli|tui)[\\\\/]src[\\\\/].*\\.(?:tsx?|json)${SUFFIX}$`,
+  "i",
+)
+
+// The Rune desktop workspace trees whose Rust sources check.ts audits: apps/, crates/, and
+// features/. The workspace target/ tree sits outside them, and the lookahead also rejects any
+// nested target/ build directory a glob might sweep in. The leading boundary accepts both
+// absolute paths and the cwd-relative paths Glob.scan hands back. This is an audit scope, not
+// a transform scope: brandFiles stays TS-only because desktop display strings are rebranded
+// surgically in the Rust sources, never by the bundler plugin.
+export const RUST_SOURCE = new RegExp(
+  `(?:^|[\\\\/])packages[\\\\/]desktop[\\\\/](?:apps|crates|features)[\\\\/](?!target[\\\\/]).*\\.rs$`,
   "i",
 )
 
@@ -148,17 +198,19 @@ export function transformBrandText(text: string): string {
  * Bare leak spans in raw compiled-binary text, for the artifact audit. `raw` is the latin1
  * decoding of the binary: its strings are ASCII, so LEAK_PATTERN applies to raw text, but
  * identifiers and minified values are inseparable there — every registered context in
- * BINARY_ALLOWANCES is anchored and must cover the whole leak span. Returns each surviving
- * leak with printable context for reporting.
+ * BINARY_ALLOWANCES (plus any `extraAllowances`, e.g. RUST_BINARY_ALLOWANCES for desktop
+ * binaries) is anchored and must cover the whole leak span. Returns each surviving leak with
+ * printable context for reporting.
  */
-export function binaryBrandLeaks(raw: string): string[] {
+export function binaryBrandLeaks(raw: string, extraAllowances: ReadonlyArray<RegExp> = []): string[] {
+  const allowances = extraAllowances.length === 0 ? BINARY_ALLOWANCES : [...BINARY_ALLOWANCES, ...extraAllowances]
   const leak = new RegExp(LEAK_PATTERN.source, "g")
   const leaks: string[] = []
   let match: RegExpExecArray | null
   while ((match = leak.exec(raw)) !== null) {
     const start = match.index
     const end = start + match[0].length
-    if (coveredByAllowance(raw, start, end)) continue
+    if (coveredByAllowance(raw, start, end, allowances)) continue
     const context = raw.slice(Math.max(0, start - 60), end + 60).replace(/[^\x20-\x7e]/g, ".")
     leaks.push(`...${context}...`)
     if (match[0].length === 0) leak.lastIndex++
@@ -167,11 +219,11 @@ export function binaryBrandLeaks(raw: string): string[] {
 }
 
 /** Whether a registered allowance's matched span contains the leak span [start, end). */
-function coveredByAllowance(raw: string, start: number, end: number): boolean {
+function coveredByAllowance(raw: string, start: number, end: number, allowances: ReadonlyArray<RegExp>): boolean {
   const lo = Math.max(0, start - 160)
   const hi = Math.min(raw.length, end + 160)
   const window = raw.slice(lo, hi)
-  for (const pattern of BINARY_ALLOWANCES) {
+  for (const pattern of allowances) {
     pattern.lastIndex = 0
     let match: RegExpExecArray | null
     while ((match = pattern.exec(window)) !== null) {
@@ -621,4 +673,111 @@ export function literalBodies(code: string): string[] {
     i++
   }
   return bodies
+}
+
+/**
+ * String-literal bodies in Rust sources for the desktop audit: double-quoted strings
+ * (including byte strings b"…") and raw strings r"…" / r#"…"# / r##"…"## (and their raw byte
+ * variants br"…" / br#"…"#). Comments are skipped — line, doc, and block comments, which nest
+ * in Rust. Bodies stay escape-preserving like literalBodies so LEAK_PATTERN sees the source
+ * text; raw-string bodies are verbatim. Unterminated literals contribute nothing.
+ */
+export function rustLiteralBodies(text: string): string[] {
+  const bodies: string[] = []
+  let i = 0
+  while (i < text.length) {
+    const c = text[i]!
+    if (c === "/" && text[i + 1] === "/") {
+      const newline = text.indexOf("\n", i + 2)
+      i = newline === -1 ? text.length : newline + 1
+      continue
+    }
+    if (c === "/" && text[i + 1] === "*") {
+      i = skipRustBlockComment(text, i)
+      continue
+    }
+    if (c === "r" || c === "b") {
+      const open = rustRawStringOpen(text, i)
+      if (open) {
+        const end = scanRustRaw(text, open.bodyStart, open.hashes)
+        if (end === -1) {
+          i = text.length
+          continue
+        }
+        bodies.push(text.slice(open.bodyStart, end - open.hashes - 1))
+        i = end
+        continue
+      }
+    }
+    if (c === '"' || (c === "b" && text[i + 1] === '"')) {
+      const start = c === "b" ? i + 1 : i
+      const end = scanQuoted(text, start, '"')
+      // Only a properly terminated literal contributes a body; an unterminated quote stops
+      // at the raw newline so the following lines still scan.
+      if (text[end - 1] === '"') bodies.push(text.slice(start + 1, end - 1))
+      i = end
+      continue
+    }
+    i++
+  }
+  return bodies
+}
+
+/** Index just past the block comment opening at `start`; Rust block comments nest. */
+function skipRustBlockComment(text: string, start: number): number {
+  let depth = 1
+  let i = start + 2
+  while (i < text.length && depth > 0) {
+    if (text[i] === "/" && text[i + 1] === "*") {
+      depth++
+      i += 2
+      continue
+    }
+    if (text[i] === "*" && text[i + 1] === "/") {
+      depth--
+      i += 2
+      continue
+    }
+    i++
+  }
+  return i
+}
+
+/** The raw-string opener at `i` (optional b prefix, r, hashes, quote), or undefined. */
+function rustRawStringOpen(text: string, i: number): { bodyStart: number; hashes: number } | undefined {
+  // The prefix must start a token: an identifier ending in r/b (foobar"…") is not a raw string.
+  if (i > 0 && /[A-Za-z0-9_]/.test(text[i - 1]!)) return undefined
+  let j = i
+  if (text[j] === "b") j++
+  if (text[j] !== "r") return undefined
+  j++
+  let hashes = 0
+  while (text[j] === "#") {
+    hashes++
+    j++
+  }
+  if (text[j] !== '"') return undefined
+  return { bodyStart: j + 1, hashes }
+}
+
+/**
+ * Index just past the closing delimiter of the raw string whose body starts at `bodyStart`
+ * with `hashes` opening hashes, or -1 when unterminated. Raw strings have no escapes: the
+ * body ends at the first quote followed by exactly the opening hash count.
+ */
+function scanRustRaw(text: string, bodyStart: number, hashes: number): number {
+  let j = bodyStart
+  while (j < text.length) {
+    const quote = text.indexOf('"', j)
+    if (quote === -1) return -1
+    let end = quote + 1
+    let seen = 0
+    while (seen < hashes && text[end] === "#") {
+      end++
+      seen++
+    }
+    if (seen === hashes) return end
+    j = quote + 1
+  }
+  return -1
 }

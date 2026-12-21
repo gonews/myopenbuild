@@ -1,5 +1,15 @@
 import { describe, expect, test } from "bun:test"
-import { binaryBrandLeaks, brandFiles, literalBodies, transformBrandSource, transformBrandText } from "./shared"
+import {
+  RUST_BINARY_ALLOWANCES,
+  RUST_SOURCE,
+  binaryBrandLeaks,
+  brandFiles,
+  literalBodies,
+  rustFileAllowed,
+  rustLiteralBodies,
+  transformBrandSource,
+  transformBrandText,
+} from "./shared"
 
 describe("transformBrandSource", () => {
   test("replaces the product name inside string literals only", () => {
@@ -90,6 +100,88 @@ describe("literalBodies", () => {
   })
 })
 
+describe("rustLiteralBodies", () => {
+  test("collects double-quoted bodies with escapes preserved", () => {
+    expect(rustLiteralBodies(String.raw`let s = "OpenCode \"quoted\" \\ path"; let t = "plain";`)).toEqual([
+      String.raw`OpenCode \"quoted\" \\ path`,
+      "plain",
+    ])
+  })
+  test("collects raw strings at every hash level", () => {
+    expect(rustLiteralBodies(`let a = r"OpenCode"; let b = r#"OpenCode "x""#; let c = r##"OpenCode "# inner"##;`)).toEqual([
+      "OpenCode",
+      `OpenCode "x"`,
+      `OpenCode "# inner`,
+    ])
+  })
+  test("collects byte strings and raw byte strings", () => {
+    expect(rustLiteralBodies(`let a = b"OpenCode"; let b = br#"OpenCode"#;`)).toEqual(["OpenCode", "OpenCode"])
+  })
+  test("skips line, doc, and nested block comments", () => {
+    const code = [
+      `// "OpenCode"`,
+      `//! "OpenCode"`,
+      `/// "OpenCode"`,
+      `/* "OpenCode" */`,
+      `/* outer /* "OpenCode" */ still comment */ let s = "OpenCode";`,
+    ].join("\n")
+    expect(rustLiteralBodies(code)).toEqual(["OpenCode"])
+  })
+  test("a quote inside a comment never opens a string", () => {
+    expect(rustLiteralBodies(`/* " */ let s = "OpenCode"; // "OpenCode"`)).toEqual(["OpenCode"])
+  })
+  test("an unterminated quote stops at the newline", () => {
+    expect(rustLiteralBodies(`let s = "OpenCode\nlet t = "real";`)).toEqual(["real"])
+  })
+  test("an escaped backslash before the closing quote still terminates", () => {
+    expect(rustLiteralBodies(String.raw`let s = "OpenCode\\"; let t = "next";`)).toEqual([String.raw`OpenCode\\`, "next"])
+  })
+  test("identifier characters before r do not form a raw-string prefix", () => {
+    expect(rustLiteralBodies(`foobar"OpenCode"`)).toEqual(["OpenCode"])
+  })
+})
+
+describe("rustFileAllowed", () => {
+  test("exempts exactly the registered literal in the registered file", () => {
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/win-install/src/win/electron.rs", "OpenCode.exe")).toBe(true)
+    expect(rustFileAllowed("D:\\x\\packages\\desktop\\crates\\win-install\\src\\win\\electron.rs", "Uninstall OpenCode.exe")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/browser-pane/src/cookies/electron.rs", "OpenCode Safe Storage")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/apps/browser-engine/src/cef_runtime.rs", "OpenCode Browser Safe Storage")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/features/office/src/engine/installer.rs", "OpenCode Office Engine.app")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/opencode-kit/src/client.rs", "X-OpenCode-Capabilities")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/opencode-kit/src/client/http.rs", "X-OpenCode-Capabilities")).toBe(true)
+    expect(rustFileAllowed("D:/x/packages/desktop/features/mcp-apps/src/server.rs", "X-OpenCode-Mcp-App")).toBe(true)
+  })
+  test("never exempts other display literals in the same file or the same literal elsewhere", () => {
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/win-install/src/win/electron.rs", "OpenCode is great")).toBe(false)
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/win-install/src/win/electron.rs", "OpenCode.exe.extra")).toBe(false)
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/opencode-ui/src/lib.rs", "OpenCode.exe")).toBe(false)
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/opencode-kit/src/client/http.rs", "X-OpenCode-Mcp-App")).toBe(false)
+    expect(rustFileAllowed("D:/x/packages/desktop/crates/browser-pane/src/cookies/electron.rs", "OpenCode Key")).toBe(false)
+  })
+})
+
+describe("RUST_SOURCE", () => {
+  test("matches the desktop workspace Rust trees on both separators", () => {
+    expect(RUST_SOURCE.test("D:/x/packages/desktop/apps/desktop/src/main.rs")).toBe(true)
+    expect(RUST_SOURCE.test("D:\\x\\packages\\desktop\\crates\\brand\\src\\lib.rs")).toBe(true)
+    expect(RUST_SOURCE.test("D:/x/packages/desktop/features/updater/src/engine.rs")).toBe(true)
+    // Glob.scan hands back cwd-relative paths; they must match too.
+    expect(RUST_SOURCE.test("packages/desktop/crates/brand/src/lib.rs")).toBe(true)
+    expect(RUST_SOURCE.test("packages\\desktop\\apps\\desktop\\src\\main.rs")).toBe(true)
+  })
+  test("rejects target dirs, other desktop trees, other packages, and non-Rust files", () => {
+    expect(RUST_SOURCE.test("D:/x/packages/desktop/target/debug/build/x.rs")).toBe(false)
+    expect(RUST_SOURCE.test("D:/x/packages/desktop/tools/x.rs")).toBe(false)
+    expect(RUST_SOURCE.test("D:/x/packages/desktop/scripts/x.rs")).toBe(false)
+    expect(RUST_SOURCE.test("D:/x/packages/cli/src/main.rs")).toBe(false)
+    expect(RUST_SOURCE.test("D:/x/packages/desktop/apps/web/index.html")).toBe(false)
+  })
+  test("the desktop binary allowance table starts empty", () => {
+    expect(RUST_BINARY_ALLOWANCES).toEqual([])
+  })
+})
+
 describe("binaryBrandLeaks", () => {
   test("registered functional and upstream contexts carry no leak", () => {
     const raw = [
@@ -136,6 +228,11 @@ describe("binaryBrandLeaks", () => {
     expect(binaryBrandLeaks("OpenCode Web Search requires authentication (HTTP 401)")).toEqual([
       "...OpenCode Web Search requires authentication (HTTP 401)...",
     ])
+  })
+  test("extra allowances cover registered desktop binary contexts without touching the base table", () => {
+    expect(binaryBrandLeaks("title\x00OpenCode\x00done")).toEqual(["...title.OpenCode.done..."])
+    expect(binaryBrandLeaks("title\x00OpenCode\x00done", [/OpenCode/g])).toEqual([])
+    expect(binaryBrandLeaks("title\x00OpenCode\x00done", [/Other/g])).toEqual(["...title.OpenCode.done..."])
   })
 })
 
