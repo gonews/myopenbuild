@@ -398,7 +398,7 @@ Authoritative source: the plan's 执行记录 (`docs/superpowers/plans/2026-12-2
 ## Merge-surface accounting (recomputed at Task 10)
 
 `git diff v2.6.5...HEAD --stat`: **237 files changed** (218 M + 1 R + 1 D + 17 A),
-≈4.9k insertions / ≈0.7k deletions (including this registry). **48 fork commits, linear — zero upstream merges**
+≈5.0k insertions / ≈0.7k deletions (including this registry). **48 fork commits, linear — zero upstream merges**
 (6 Phase-0 docs/infra + 42 Phase-1 task commits). By area (each path counted once):
 
 | Area | Paths | Notes |
