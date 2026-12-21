@@ -46,7 +46,7 @@ function bundleExe(bundle: string): string {
     const m = readFileSync(plist, "utf8").match(/<key>CFBundleExecutable<\/key>\s*<string>([^<]+)<\/string>/)
     if (m?.[1]) return join(bundle, "Contents", "MacOS", m[1].trim())
   }
-  return join(bundle, "Contents", "MacOS", "opencode-desktop")
+  return join(bundle, "Contents", "MacOS", "myopenbuild-desktop")
 }
 
 async function launch(bundle: string, root: string, extra: string[], quit: number, way: string) {
@@ -78,7 +78,7 @@ if (profile !== "first" && !existsSync(join(tpl, "ready"))) {
 const root = mkdtempSync(join(SCRATCH, "run-"))
 try {
   if (profile !== "first") cpSync(tpl, root, { recursive: true })
-  const bundle = profile === "cold" ? join(root, "copy", "OpenCode Rune.app") : bundleArg
+  const bundle = profile === "cold" ? join(root, "copy", "myopenbuild.app") : bundleArg
   if (profile === "cold") {
     mkdirSync(join(root, "copy"), { recursive: true })
     Bun.spawnSync(["cp", "-R", bundleArg, bundle])

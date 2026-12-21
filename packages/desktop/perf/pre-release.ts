@@ -25,7 +25,7 @@ const CLI_SUITES = new Set<string>(HEADLESS_SUITE)
 const NATIVE_SUITES = new Set<string>(["launch", "interactions", "streaming", "content"])
 const BUSY_COMPILERS = new Set(["cargo", "rustc", "lld-link", "lld", "ld64.lld", "rust-lld"])
 const EXCLUDED_MAC_BINARIES = new Set(["opencode-cli", "opencode-pty", "opencode-browser-engine", "opencode-office-engine"])
-const PREFERRED_MAC_BINARIES = ["opencode-desktop", "OpenCode", "OpenCode Dev", "opencode-dev", "opencode-rune"]
+const PREFERRED_MAC_BINARIES = ["myopenbuild-desktop", "myopenbuild", "myopenbuild Dev", "myopenbuild Beta"]
 const DOWNLOAD_TIMEOUT_MS = 10 * 60 * 1000
 const MEMORY_PROBE_TARGETS: ReadonlyArray<{ suite: string; filter?: string }> = [
   { suite: "interactions", filter: "scroll-busy" },
@@ -926,14 +926,14 @@ function sameFsPath(a: string, b: string): boolean {
 export function candidateAssetsForPlatform(platform: string, arch: string): string[] {
   const normalizedArch = arch === "arm64" ? "arm64" : arch === "x64" ? "x64" : arch
   if (platform === "win32") {
-    return [`opencode-desktop-win-${normalizedArch}.zip`, `opencode-desktop-win-${normalizedArch}.tar.zst`]
+    return [`myopenbuild-desktop-win-${normalizedArch}.zip`, `myopenbuild-desktop-win-${normalizedArch}.tar.zst`]
   }
   if (platform === "darwin") {
-    return [`opencode-desktop-mac-${normalizedArch}.zip`, `opencode-desktop-mac-${normalizedArch}.dmg`]
+    return [`myopenbuild-desktop-mac-${normalizedArch}.zip`, `myopenbuild-desktop-mac-${normalizedArch}.dmg`]
   }
   if (platform === "linux") {
     const linuxArch = normalizedArch === "x64" ? "x86_64" : normalizedArch
-    return [`opencode-desktop-linux-${linuxArch}.tar.zst`]
+    return [`myopenbuild-desktop-linux-${linuxArch}.tar.zst`]
   }
   return []
 }
@@ -978,16 +978,16 @@ function findDesktopBinary(rootDir: string, depth = 0): string | null {
   if (depth > 3 || !existsSync(rootDir)) return null
   if (process.platform === "darwin" && rootDir.endsWith(".app")) return resolveMacAppExecutable(rootDir)
   if (process.platform === "win32") {
-    const direct = path.join(rootDir, "opencode-desktop.exe")
+    const direct = path.join(rootDir, "myopenbuild-desktop.exe")
     if (existsSync(direct) && statSync(direct).isFile()) return direct
   }
   if (process.platform === "linux") {
-    const direct = path.join(rootDir, "opencode-desktop")
+    const direct = path.join(rootDir, "myopenbuild")
     if (existsSync(direct) && statSync(direct).isFile()) return direct
   }
   const entries = readdirSync(rootDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
   if (process.platform === "darwin") {
-    const appEntry = entries.find((e) => e.isDirectory() && !e.isSymbolicLink() && /^OpenCode.*\.app$/i.test(e.name))
+    const appEntry = entries.find((e) => e.isDirectory() && !e.isSymbolicLink() && /^myopenbuild.*\.app$/i.test(e.name))
     if (appEntry) return resolveMacAppExecutable(path.join(rootDir, appEntry.name))
   }
   for (const entry of entries) {
@@ -2280,8 +2280,8 @@ function printDryRun(options: Options): void {
   }
 
   const strobeCmd = resolveStrobeCommand(options.strobe)
-  const baseExe = options.base ?? `<cache>/${options.baseTag}/opencode-desktop`
-  const headExe = options.head ?? `<cache>/${options.headTag}/opencode-desktop`
+  const baseExe = options.base ?? `<cache>/${options.baseTag}/myopenbuild-desktop`
+  const headExe = options.head ?? `<cache>/${options.headTag}/myopenbuild-desktop`
   const baseDir = options.base ? variantFolderForCli(options.base) : `<cache>/${options.baseTag}`
   const headDir = options.head ? variantFolderForCli(options.head) : `<cache>/${options.headTag}`
   const label = options.label ?? `${process.platform}-${process.arch}`

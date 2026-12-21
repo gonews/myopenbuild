@@ -1,6 +1,6 @@
 #!/bin/sh
 # Stamps the release version into apps/desktop/Cargo.toml and Cargo.lock so
-# `opencode-desktop --version` reports it. Release/PR CI builds only; never committed.
+# `myopenbuild-desktop --version` reports it. Release/PR CI builds only; never committed.
 #
 #   apps/desktop/scripts/set-crate-version.sh <source root> <version>
 set -eu

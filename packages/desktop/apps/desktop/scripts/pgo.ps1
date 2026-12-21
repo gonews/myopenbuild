@@ -4,9 +4,9 @@
 #   1. builds the instrumented binary for the named target (`--target <triple>` keeps build scripts
 #      and proc macros uninstrumented):
 #        - `-Layout dll` (default, shipped Windows layout): instruments ONLY `opencode-desktop-library`
-#          (`opencode-desktop.dll`, with `OPENCODE_RUNE_BUNDLE_ASSETS=1` and externalized `i18n/`),
+#          (`opencode_desktop_app.dll`, with `OPENCODE_RUNE_BUNDLE_ASSETS=1` and externalized `i18n/`),
 #          builds `opencode-desktop-thin` (`opencode-desktop.exe`) uninstrumented, and stages them
-#          together in a fresh run folder;
+#          together as `myopenbuild-desktop.exe` / `myopenbuild-desktop.dll` in a fresh run folder;
 #        - `-Layout one-file`: retains the standalone `opencode-desktop.exe` training build;
 #   2. runs `-Train` inside a fresh sealed root as `<Train> --exe <staged exe> --raw <folder>` with
 #      `LLVM_PROFILE_FILE=<raw>\train-%m-%p.profraw` pre-populated (training commands running
@@ -103,16 +103,16 @@ $appBin = Join-Path $targetDir "$triple/release"
 try {
     if ($Layout -eq 'dll') {
         # Match apps/installer/scripts/package.ps1: externalize non-English locales into i18n/ beside
-        # opencode-desktop.exe so opencode-desktop.dll carries the exact shipped asset/codegen layout.
+        # myopenbuild-desktop.exe so myopenbuild-desktop.dll carries the exact shipped asset/codegen layout.
         $env:OPENCODE_RUNE_BUNDLE_ASSETS = '1'
         & (Join-Path $root 'apps/desktop/scripts/release.ps1') -Target $triple -Cargo $Cargo -Package opencode-desktop-library -Instrument
         if ($LASTEXITCODE -ne 0) { throw 'the instrumented DLL build failed' }
-        # Build the thin loader WITHOUT instrumentation so only opencode-desktop.dll writes counts.
+        # Build the thin loader WITHOUT instrumentation so only myopenbuild-desktop.dll writes counts.
         Invoke-Cargo @('build', '--release', '--target', $triple, '-p', 'opencode-desktop-thin')
 
         New-Item -ItemType Directory -Force $stageDir | Out-Null
-        $exe = Join-Path $stageDir 'opencode-desktop.exe'
-        $dll = Join-Path $stageDir 'opencode-desktop.dll'
+        $exe = Join-Path $stageDir 'myopenbuild-desktop.exe'
+        $dll = Join-Path $stageDir 'myopenbuild-desktop.dll'
         Copy-Item -LiteralPath (Join-Path $appBin 'opencode-desktop-thin.exe') -Destination $exe -Force
         Copy-Item -LiteralPath (Join-Path $appBin 'opencode_desktop_app.dll') -Destination $dll -Force
         $i18nSrc = Join-Path $appBin 'i18n'

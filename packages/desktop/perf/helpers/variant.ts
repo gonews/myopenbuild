@@ -231,10 +231,10 @@ function shouldUnsetEnv(key: string): boolean {
 function findExecutableInDir(dir: string): string | null {
   if (!existsSync(dir)) return null
   const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
-  // On case-insensitive NTFS, omit `OpenCode.exe` so it cannot match the `opencode.exe` CLI shim.
+  // On case-insensitive NTFS, omit `myopenbuild.exe` so it cannot match the `myopenbuild-cli.exe` shim.
   const candidates = process.platform === "win32"
-    ? ["opencode-desktop.exe", "OpenCode Dev.exe"]
-    : ["opencode-desktop", "OpenCode", "OpenCode Dev"]
+    ? ["myopenbuild-desktop.exe"]
+    : ["myopenbuild-desktop", "myopenbuild", "myopenbuild Dev", "myopenbuild Beta"]
 
   for (const name of candidates) {
     const full = join(dir, name)
@@ -252,7 +252,7 @@ function findExecutableInDir(dir: string): string | null {
       if (!e.isFile() || !/\.exe$/i.test(e.name)) return false
       const lower = e.name.toLowerCase()
       if (EXCLUDED_WIN_BINARIES.has(lower)) return false
-      if (lower.startsWith("opencode-update-helper") || lower.startsWith("rune-update-helper")) return false
+      if (lower.startsWith("myopenbuild-update-helper") || lower.startsWith("rune-update-helper")) return false
       if (lower.includes("setup") || lower.includes("uninstall")) return false
       return true
     })

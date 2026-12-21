@@ -1,33 +1,33 @@
 #!/usr/bin/env bash
-# Builds OpenCode.app / OpenCode Dev.app into OUT, ad-hoc signed, for the desktop release and PR
+# Builds myopenbuild.app / myopenbuild Dev.app into OUT, ad-hoc signed, for the desktop release and PR
 # workflows. opencode-rune-sign-macos.sh signs it with the Developer ID afterwards. Local dev
-# installs (ai.opencode.desktop.local) use apps/desktop/scripts/bundle.sh and are never touched here.
+# installs (cn.myopenbuild.desktop.local) use apps/desktop/scripts/bundle.sh and are never touched here.
 #
 #   apps/desktop/scripts/build-app.sh OUT
 #
 # Environment:
 #   OPENCODE_RUNE_VERSION        (stamped into apps/desktop/Cargo.toml first)
 #   OPENCODE_RUNE_BUILD_CHANNEL  (compiled in; `opencode-desktop --version` prints both)
-#   OPENCODE_RUNE_APP_NAME       (default: "OpenCode" on stable, "OpenCode Dev" on dev/other)
-#   OPENCODE_RUNE_EXECUTABLE     (default: "OpenCode" on stable, "OpenCode Dev" on dev, "opencode-desktop" on other)
+#   OPENCODE_RUNE_APP_NAME       (default: "myopenbuild" on stable, "myopenbuild Dev" on dev/other)
+#   OPENCODE_RUNE_EXECUTABLE     (default: "myopenbuild" on stable, "myopenbuild Dev" on dev, "myopenbuild-desktop" on other)
 #   OPENCODE_RUNE_SQUIRREL_BRIDGE (1 bundles the minimal Squirrel.framework ShipIt relaunch shim for
 #                                 Electron -> Rune cutover; default: 1 on stable/dev, 0 on beta/other)
 #   OPENCODE_RUNE_LEGACY_MACOS_TRAMPOLINE (1 bundles a signed Mach-O exec trampoline at
 #                                 Contents/MacOS/opencode-desktop when CFBundleExecutable differs so
 #                                 live dev Rune builds such as 0.0.0-dev-1450 can stage and apply
 #                                 in-place updates; default: 1 on dev, 0 on stable/beta/other)
-#   OPENCODE_RUNE_BUNDLE_ID      (default: "ai.opencode.desktop" on stable, "ai.opencode.desktop.dev" on dev,
-#                                 "ai.opencode.desktop.local" on other)
+#   OPENCODE_RUNE_BUNDLE_ID      (default: "cn.myopenbuild.desktop" on stable, "cn.myopenbuild.desktop.dev" on dev,
+#                                 "cn.myopenbuild.desktop.beta" on beta, "cn.myopenbuild.desktop.local" on other)
 #   OPENCODE_RUNE_ICON           (default: "$ROOT/apps/desktop/assets/icon-prod/icon.icns" on stable, plus its
 #                                 Liquid Glass icon.icon compiled to Assets.car when actool is there;
 #                                 "$ROOT/apps/desktop/assets/icon-dev/icon.icns" on dev/other)
-#   OPENCODE_RUNE_URL_SCHEME     (default: "opencode" on stable/dev; "opencode-local" on other)
+#   OPENCODE_RUNE_URL_SCHEME     (default: "myopenbuild" on stable/dev; "myopenbuild-beta" on beta; "myopenbuild-local" on other)
 #   OPENCODE_RUNE_TARGET         (optional Cargo target triple, e.g. x86_64-apple-darwin)
 #   OPENCODE_RUNE_PROFILE        (default: "release"; e.g. "release-thin" for faster dev CI; a pull request
 #                                 from a branch with "thin-build" in its name builds release-thin)
-#   OPENCODE_RUNE_SYMBOLS        (folder for opencode-desktop.dSYM.zip; default: $RUNNER_TEMP/macos, else OUT)
+#   OPENCODE_RUNE_SYMBOLS        (folder for myopenbuild-desktop.dSYM.zip; default: $RUNNER_TEMP/macos, else OUT)
 #   OPENCODE_RUNE_KEEP_SYMBOLS   (1 ships the exe with its symbol names and writes no dSYM)
-#   OPENCODE_RUNE_BUNDLE_CLI     (0 skips bundling Contents/Resources/opencode-cli + opencode-cli.version from npm;
+#   OPENCODE_RUNE_BUNDLE_CLI     (0 skips bundling Contents/Resources/myopenbuild-cli + myopenbuild-cli.version from npm;
 #                                 default 1, matching official Desktop)
 #   OPENCODE_RUNE_LAYERS         (1 ships part of the app's code as a library in Contents/Frameworks beside a
 #                                 smaller exe (apps/desktop/layers/layers.txt), so the first launch of a new
@@ -57,43 +57,43 @@ OUT=${1:?usage: build-app.sh OUT}
 : "${OPENCODE_RUNE_VERSION:?Set OPENCODE_RUNE_VERSION}"
 : "${OPENCODE_RUNE_BUILD_CHANNEL:?Set OPENCODE_RUNE_BUILD_CHANNEL}"
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
-# Match official OpenCode channel identities, executables, and icons (packages/desktop/src/main/identity.ts).
+# Match the fork's channel identities, executables, and icons (crates/brand).
 # Squirrel.Mac renames the installed bundle to <CFBundleExecutable>.app on update, so packaged stable/dev
-# channels keep Electron's CFBundleExecutable ("OpenCode" / "OpenCode Dev") and ship a minimal
+# channels use the product-name CFBundleExecutable ("myopenbuild" / "myopenbuild Dev") and ship a minimal
 # Squirrel.framework ShipIt relaunch shim for the one-time Electron -> Rune cutover.
 case "$OPENCODE_RUNE_BUILD_CHANNEL" in
   stable)
-    PRODUCT_NAME=OpenCode
-    DEFAULT_EXE_NAME=OpenCode
-    DEFAULT_BUNDLE_ID=ai.opencode.desktop
-    DEFAULT_URL_SCHEME=opencode
+    PRODUCT_NAME=myopenbuild
+    DEFAULT_EXE_NAME=myopenbuild
+    DEFAULT_BUNDLE_ID=cn.myopenbuild.desktop
+    DEFAULT_URL_SCHEME=myopenbuild
     ICON_DIR=$ROOT/apps/desktop/assets/icon-prod
     DEFAULT_SQUIRREL_BRIDGE=1
     DEFAULT_LEGACY_MACOS_TRAMPOLINE=0
     ;;
   dev)
-    PRODUCT_NAME="OpenCode Dev"
-    DEFAULT_EXE_NAME="OpenCode Dev"
-    DEFAULT_BUNDLE_ID=ai.opencode.desktop.dev
-    DEFAULT_URL_SCHEME=opencode
+    PRODUCT_NAME="myopenbuild Dev"
+    DEFAULT_EXE_NAME="myopenbuild Dev"
+    DEFAULT_BUNDLE_ID=cn.myopenbuild.desktop.dev
+    DEFAULT_URL_SCHEME=myopenbuild
     ICON_DIR=$ROOT/apps/desktop/assets/icon-dev
     DEFAULT_SQUIRREL_BRIDGE=1
     DEFAULT_LEGACY_MACOS_TRAMPOLINE=1
     ;;
   beta)
-    PRODUCT_NAME="OpenCode (Rune) Beta"
-    DEFAULT_EXE_NAME=opencode-desktop
-    DEFAULT_BUNDLE_ID=anomaly.opencode-rune.beta
-    DEFAULT_URL_SCHEME=opencode-rune-beta
+    PRODUCT_NAME="myopenbuild Beta"
+    DEFAULT_EXE_NAME=myopenbuild-desktop
+    DEFAULT_BUNDLE_ID=cn.myopenbuild.desktop.beta
+    DEFAULT_URL_SCHEME=myopenbuild-beta
     ICON_DIR=$ROOT/apps/desktop/assets
     DEFAULT_SQUIRREL_BRIDGE=0
     DEFAULT_LEGACY_MACOS_TRAMPOLINE=0
     ;;
   *)
-    PRODUCT_NAME="OpenCode Dev"
-    DEFAULT_EXE_NAME=opencode-desktop
-    DEFAULT_BUNDLE_ID=ai.opencode.desktop.local
-    DEFAULT_URL_SCHEME=opencode-local
+    PRODUCT_NAME="myopenbuild Dev"
+    DEFAULT_EXE_NAME=myopenbuild-desktop
+    DEFAULT_BUNDLE_ID=cn.myopenbuild.desktop.local
+    DEFAULT_URL_SCHEME=myopenbuild-local
     ICON_DIR=$ROOT/apps/desktop/assets/icon-dev
     DEFAULT_SQUIRREL_BRIDGE=0
     DEFAULT_LEGACY_MACOS_TRAMPOLINE=0
@@ -505,7 +505,7 @@ if [ -n "$expected_arch" ] && command -v lipo >/dev/null 2>&1; then
 fi
 
 if [ "$cross" = "0" ]; then
-  EXPECTED_VER="opencode-rune $OPENCODE_RUNE_VERSION ($OPENCODE_RUNE_BUILD_CHANNEL)"
+  EXPECTED_VER="myopenbuild $OPENCODE_RUNE_VERSION ($OPENCODE_RUNE_BUILD_CHANNEL)"
   if [ "$pgo_mode" = train ]; then
     smoke_raw=$(mktemp -d "${TMPDIR:-/tmp}/pgo-version.XXXXXX")
     ACTUAL_VER=$(LLVM_PROFILE_FILE="$smoke_raw/version-%m-%p.profraw" "$BIN" --version)
@@ -537,20 +537,20 @@ cp "$BIN" "$APP_EXE"
 if [ "${OPENCODE_RUNE_KEEP_SYMBOLS:-0}" != "1" ]; then
   SYMBOLS=${OPENCODE_RUNE_SYMBOLS:-${RUNNER_TEMP:+$RUNNER_TEMP/macos}}
   [ -n "$SYMBOLS" ] && [ -d "$SYMBOLS" ] || SYMBOLS=$OUT
-  rm -rf "$OUT/opencode-desktop.dSYM" "$SYMBOLS/opencode-desktop.dSYM.zip"
-  dsymutil "$BIN" -o "$OUT/opencode-desktop.dSYM" 2>&1 | grep -v 'no debug symbols in executable' >&2 || true
-  [ "$(dwarfdump --uuid "$OUT/opencode-desktop.dSYM" | awk '{ print $2 }')" = "$(dwarfdump --uuid "$BIN" | awk '{ print $2 }')" ] || {
-    echo "opencode-desktop.dSYM does not carry the exe's UUID" >&2
+  rm -rf "$OUT/myopenbuild-desktop.dSYM" "$SYMBOLS/myopenbuild-desktop.dSYM.zip"
+  dsymutil "$BIN" -o "$OUT/myopenbuild-desktop.dSYM" 2>&1 | grep -v 'no debug symbols in executable' >&2 || true
+  [ "$(dwarfdump --uuid "$OUT/myopenbuild-desktop.dSYM" | awk '{ print $2 }')" = "$(dwarfdump --uuid "$BIN" | awk '{ print $2 }')" ] || {
+    echo "myopenbuild-desktop.dSYM does not carry the exe's UUID" >&2
     exit 1
   }
-  /usr/bin/ditto -c -k --keepParent "$OUT/opencode-desktop.dSYM" "$SYMBOLS/opencode-desktop.dSYM.zip"
-  rm -rf "$OUT/opencode-desktop.dSYM"
+  /usr/bin/ditto -c -k --keepParent "$OUT/myopenbuild-desktop.dSYM" "$SYMBOLS/myopenbuild-desktop.dSYM.zip"
+  rm -rf "$OUT/myopenbuild-desktop.dSYM"
   strip "$APP_EXE" 2>&1 | grep -v 'will invalidate the code signature' >&2 || true
   [ "$(stat -f %z "$APP_EXE")" -lt "$(stat -f %z "$BIN")" ] || {
     echo "strip left $EXE_NAME as large as it was" >&2
     exit 1
   }
-  echo "$EXE_NAME: $(stat -f %z "$BIN") -> $(stat -f %z "$APP_EXE") bytes without symbol names; they are in $SYMBOLS/opencode-desktop.dSYM.zip" >&2
+  echo "$EXE_NAME: $(stat -f %z "$BIN") -> $(stat -f %z "$APP_EXE") bytes without symbol names; they are in $SYMBOLS/myopenbuild-desktop.dSYM.zip" >&2
 fi
 if [ "$LAYERS" = 1 ]; then
   mkdir -p "$APP/Contents/Frameworks"
@@ -569,23 +569,23 @@ if [ "$LAYERS" = 1 ]; then
     done
   done
   if [ "${OPENCODE_RUNE_KEEP_SYMBOLS:-0}" != "1" ]; then
-    rm -rf "$OUT/opencode-desktop-libraries" "$SYMBOLS/opencode-desktop-libraries.dSYM.zip"
-    mkdir -p "$OUT/opencode-desktop-libraries"
+    rm -rf "$OUT/myopenbuild-desktop-libraries" "$SYMBOLS/myopenbuild-desktop-libraries.dSYM.zip"
+    mkdir -p "$OUT/myopenbuild-desktop-libraries"
   fi
   for name in "${libraries[@]}"; do
     library="$APP/Contents/Frameworks/$name"
     install_name_tool -id "@executable_path/../Frameworks/$name" "$library" 2>&1 | grep -v 'will invalidate the code signature' >&2 || true
     if [ "${OPENCODE_RUNE_KEEP_SYMBOLS:-0}" != "1" ]; then
       # The names the other files bind to stay; the local ones go into a dSYM, as the exe's do.
-      dsymutil "$(dirname "$BIN")/$name" -o "$OUT/opencode-desktop-libraries/$name.dSYM" 2>&1 | grep -v 'no debug symbols in executable' >&2 || true
+      dsymutil "$(dirname "$BIN")/$name" -o "$OUT/myopenbuild-desktop-libraries/$name.dSYM" 2>&1 | grep -v 'no debug symbols in executable' >&2 || true
       strip -x "$library" 2>&1 | grep -v 'will invalidate the code signature' >&2 || true
     fi
     codesign --force --sign - "$library"
     echo "code library: $(stat -f %z "$library") bytes in Contents/Frameworks/$name" >&2
   done
   if [ "${OPENCODE_RUNE_KEEP_SYMBOLS:-0}" != "1" ]; then
-    /usr/bin/ditto -c -k --keepParent "$OUT/opencode-desktop-libraries" "$SYMBOLS/opencode-desktop-libraries.dSYM.zip"
-    rm -rf "$OUT/opencode-desktop-libraries"
+    /usr/bin/ditto -c -k --keepParent "$OUT/myopenbuild-desktop-libraries" "$SYMBOLS/myopenbuild-desktop-libraries.dSYM.zip"
+    rm -rf "$OUT/myopenbuild-desktop-libraries"
   fi
   echo "code libraries: ${#libraries[@]} beside an exe of $(stat -f %z "$APP_EXE") bytes" >&2
 fi
@@ -750,7 +750,7 @@ if [ "$LAYERS" = 1 ] && [ "$cross" = "0" ]; then
   else
     pkg_ver=$("$APP_EXE" --version)
   fi
-  [ "$pkg_ver" = "opencode-rune $OPENCODE_RUNE_VERSION ($OPENCODE_RUNE_BUILD_CHANNEL)" ] || {
+  [ "$pkg_ver" = "myopenbuild $OPENCODE_RUNE_VERSION ($OPENCODE_RUNE_BUILD_CHANNEL)" ] || {
     echo "the packaged $EXE_NAME does not run with its libraries in Contents/Frameworks" >&2
     exit 1
   }

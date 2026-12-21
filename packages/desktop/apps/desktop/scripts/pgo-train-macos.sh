@@ -45,7 +45,7 @@ set -euo pipefail
 APP=$(cd "$1" && pwd)
 SERVER=${2:-}
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
-EXE_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Contents/Info.plist" 2>/dev/null || printf 'opencode-desktop')
+EXE_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Contents/Info.plist" 2>/dev/null || printf 'myopenbuild-desktop')
 EXE="$APP/Contents/MacOS/$EXE_NAME"
 # rustc is the repository's (rust-toolchain.toml), whatever folder this is called from.
 cd "$ROOT"

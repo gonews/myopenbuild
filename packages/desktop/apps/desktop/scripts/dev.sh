@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-command dev build and install of "OpenCode Dev.app" into ~/Applications.
+# One-command dev build and install of "myopenbuild Dev.app" into ~/Applications.
 #   apps/desktop/scripts/dev.sh              build (dev-fast profile), install, relaunch with --live
 #   apps/desktop/scripts/dev.sh --release    same with the release profile
 # Skips the relaunch when the binary is unchanged.
@@ -7,9 +7,9 @@ set -uo pipefail
 export PATH="$HOME/bin:$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
-APP_NAME=${OPENCODE_RUNE_APP_NAME:-OpenCode Dev}
+APP_NAME=${OPENCODE_RUNE_APP_NAME:-myopenbuild Dev}
 APP="$HOME/Applications/$APP_NAME.app"
-INSTALLED="$APP/Contents/MacOS/opencode-desktop"
+INSTALLED="$APP/Contents/MacOS/myopenbuild-desktop"
 STAMP="$HOME/.cache/opencode-rune-build-sha"
 PROFILE=dev-fast; CARGO_FLAGS=(--profile dev-fast)
 for a in "$@"; do
@@ -35,7 +35,7 @@ if [ "$PROFILE" = dev-fast ] \
 fi
 
 say() { echo "$(date '+%F %T') $*"; }
-pids() { local p; for p in $(pgrep -x opencode-desktop); do ps -o command= -p "$p" | grep -qF "$INSTALLED" && echo "$p"; done | sort | tr '\n' ' '; }
+pids() { local p; for p in $(pgrep -x myopenbuild-desktop); do ps -o command= -p "$p" | grep -qF "$INSTALLED" && echo "$p"; done | sort | tr '\n' ' '; }
 overlaps() { local p; for p in $1; do case " $2 " in *" $p "*) return 0;; esac; done; return 1; }
 
 start=$SECONDS

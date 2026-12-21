@@ -1,18 +1,18 @@
 #!/bin/sh
-# Launches a packaged OpenCode (Rune).app with a throwaway HOME and an unreachable --server port
+# Launches a packaged myopenbuild.app with a throwaway HOME and an unreachable --server port
 # for a few seconds and fails if it exits early. Verifies headless snapshot rendering first when
 # OPENCODE_RUNE_SMOKE_HEADLESS=1 (for CI runners with no GUI WindowServer session).
-#   apps/desktop/scripts/smoke-app.sh "<OpenCode (Rune).app>"
+#   apps/desktop/scripts/smoke-app.sh "<myopenbuild.app>"
 set -eu
 
-[ "$#" -eq 1 ] || { echo "Usage: $0 <OpenCode (Rune).app>" >&2; exit 1; }
+[ "$#" -eq 1 ] || { echo "Usage: $0 <myopenbuild.app>" >&2; exit 1; }
 bundle=$1
 seconds=${OPENCODE_RUNE_SMOKE_SECONDS:-10}
 home=$(mktemp -d "${TMPDIR:-/tmp}/opencode-rune-smoke.XXXXXX")
 pid=
 trap '[ -z "$pid" ] || kill -KILL "$pid" 2>/dev/null || true; rm -rf "$home"' EXIT HUP INT TERM
 
-exe_name=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$bundle/Contents/Info.plist" 2>/dev/null || printf 'opencode-desktop')
+exe_name=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$bundle/Contents/Info.plist" 2>/dev/null || printf 'myopenbuild-desktop')
 exe="$bundle/Contents/MacOS/$exe_name"
 [ -x "$exe" ] || { echo "Missing executable $exe" >&2; exit 1; }
 

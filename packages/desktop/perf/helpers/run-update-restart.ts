@@ -226,7 +226,7 @@ async function main(): Promise<void> {
       }
       const artifact = process.arch === "arm64" ? "windows-arm64" : "windows-x64"
       const receipt = JSON.stringify({
-        app: "OpenCode Dev",
+        app: "myopenbuild Dev",
         artifact,
         channel: "dev",
         method: "direct",
@@ -235,7 +235,7 @@ async function main(): Promise<void> {
       writeFileSync(join(root, "install.json"), receipt)
       writeFileSync(join(staged, "install.json"), receipt)
 
-      helperExe = join(updates, `opencode-update-helper-${process.pid}.exe`)
+      helperExe = join(updates, `myopenbuild-update-helper-${process.pid}.exe`)
       linkOrCopy(join(staged, exeName), helperExe)
       if (dllSrc) {
         linkOrCopy(join(staged, basename(dllSrc)), helperExe.replace(/\.exe$/i, ".dll"))

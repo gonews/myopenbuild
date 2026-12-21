@@ -16,7 +16,7 @@ name: build-installers
 #   - No code signing or notarization: macOS apps are ad-hoc signed (Gatekeeper warns on
 #     first launch), Windows setups are unsigned (SmartScreen warns). Installers still work.
 #   - No PGO (OPENCODE_NO_PGO=1) and faster cargo profiles (release-thin / release-quick).
-#   - The bundled opencode-cli is downloaded from the official npm dev dist-tag by
+#   - The bundled myopenbuild-cli is downloaded from the official npm dev dist-tag by
 #     scripts/fetch-cli.mjs instead of being built from this checkout.
 #   - Linux browser/office engine SHA-256 pins resolve from the public opencode.ai/update
 #     feed, exactly like the official build; macOS/Windows use the compiled-in publisher
@@ -147,17 +147,17 @@ jobs:
           mkdir -p "$RUNNER_TEMP/raw" "$RUNNER_TEMP/out"
           OPENCODE_RUNE_MAX_GLIBC=2.31 OPENCODE_LINUX_REQUIRE_ZST=1 \
             bash apps/desktop/scripts/package-linux.sh "target/release-quick/opencode-desktop" "$RUNNER_TEMP/raw"
-          stem="$RUNNER_TEMP/raw/OpenCode-Rune-$OPENCODE_RUNE_VERSION-linux-$ARCH"
+          stem="$RUNNER_TEMP/raw/myopenbuild-$OPENCODE_RUNE_VERSION-linux-$ARCH"
           if [ "$ARCH" = x64 ]; then
-            mv "$stem.AppImage" "$RUNNER_TEMP/out/opencode-desktop-linux-x86_64.AppImage"
-            mv "$stem.deb" "$RUNNER_TEMP/out/opencode-desktop-linux-amd64.deb"
-            mv "$stem.rpm" "$RUNNER_TEMP/out/opencode-desktop-linux-x86_64.rpm"
-            mv "$stem.tar.zst" "$RUNNER_TEMP/out/opencode-desktop-linux-x86_64.tar.zst"
+            mv "$stem.AppImage" "$RUNNER_TEMP/out/myopenbuild-desktop-linux-x86_64.AppImage"
+            mv "$stem.deb" "$RUNNER_TEMP/out/myopenbuild-desktop-linux-amd64.deb"
+            mv "$stem.rpm" "$RUNNER_TEMP/out/myopenbuild-desktop-linux-x86_64.rpm"
+            mv "$stem.tar.zst" "$RUNNER_TEMP/out/myopenbuild-desktop-linux-x86_64.tar.zst"
           else
-            mv "$stem.AppImage" "$RUNNER_TEMP/out/opencode-desktop-linux-arm64.AppImage"
-            mv "$stem.deb" "$RUNNER_TEMP/out/opencode-desktop-linux-arm64.deb"
-            mv "$stem.rpm" "$RUNNER_TEMP/out/opencode-desktop-linux-aarch64.rpm"
-            mv "$stem.tar.zst" "$RUNNER_TEMP/out/opencode-desktop-linux-arm64.tar.zst"
+            mv "$stem.AppImage" "$RUNNER_TEMP/out/myopenbuild-desktop-linux-arm64.AppImage"
+            mv "$stem.deb" "$RUNNER_TEMP/out/myopenbuild-desktop-linux-arm64.deb"
+            mv "$stem.rpm" "$RUNNER_TEMP/out/myopenbuild-desktop-linux-aarch64.rpm"
+            mv "$stem.tar.zst" "$RUNNER_TEMP/out/myopenbuild-desktop-linux-arm64.tar.zst"
           fi
 
       # ---- macOS ------------------------------------------------------------------------
@@ -174,10 +174,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/app" "$RUNNER_TEMP/out"
           apps/desktop/scripts/build-app.sh "$RUNNER_TEMP/app"
           if [ "$ARCH" = arm64 ]; then
-            OPENCODE_RUNE_SMOKE_HEADLESS=1 apps/desktop/scripts/smoke-app.sh "$RUNNER_TEMP/app/OpenCode Dev.app"
+            OPENCODE_RUNE_SMOKE_HEADLESS=1 apps/desktop/scripts/smoke-app.sh "$RUNNER_TEMP/app/myopenbuild Dev.app"
           fi
-          /usr/bin/ditto -c -k --norsrc --keepParent "$RUNNER_TEMP/app/OpenCode Dev.app" \
-            "$RUNNER_TEMP/out/OpenCode-Rune-$OPENCODE_RUNE_VERSION-macos-$ARCH.zip"
+          /usr/bin/ditto -c -k --norsrc --keepParent "$RUNNER_TEMP/app/myopenbuild Dev.app" \
+            "$RUNNER_TEMP/out/myopenbuild-$OPENCODE_RUNE_VERSION-macos-$ARCH.zip"
 
       # ---- Windows ----------------------------------------------------------------------
 
@@ -220,5 +220,5 @@ jobs:
           gh release create "v$OPENCODE_RUNE_VERSION" installers/* \
             --repo "${{ github.repository }}" \
             --prerelease \
-            --title "OpenCode Desktop $OPENCODE_RUNE_VERSION (unsigned)" \
-            --notes "Unsigned CI builds from ${{ github.sha }}. macOS: right-click -> Open on first launch (or xattr -dr com.apple.quarantine). Windows: expect a SmartScreen prompt. The bundled opencode-cli is the official npm dev build."
+            --title "myopenbuild Desktop $OPENCODE_RUNE_VERSION (unsigned)" \
+            --notes "Unsigned CI builds from ${{ github.sha }}. macOS: right-click -> Open on first launch (or xattr -dr com.apple.quarantine). Windows: expect a SmartScreen prompt. The bundled myopenbuild-cli is the official npm dev build."
