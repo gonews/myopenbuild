@@ -533,11 +533,11 @@ bundled CLI 不可见、静默回落系统 opencode。本任务原子闭合。
 **目标**：设计 L95；P2.2/P2.6。staged 名/产物名/横幅四处锁步。
 
 **Steps:**
-- [ ] boot.rs L59 + lib.rs L575 版本横幅（brand VERSION_BANNER_PREFIX）
-- [ ] package.ps1 stem/staging exe/dll/one-file 名 + --version 门 + fetch-cli 消息 + 注释
-- [ ] desktop-thin LIBRARY + thin/library/desktop build.rs embed 名 + installer build.rs setup 图标资源名
-- [ ] set-crate-version.sh/strobe.json/perf variant+pre-release/build-installers.yml/release+build-app+package-linux+smoke+validate+bundle+dev+pgo 脚本/clippy/dev-fast/web.ps1（cargo 名 KEEP vs staged/产物名改，逐个分类）
-- [ ] 验证（构建 + --version 横幅 + release-thin 打包冒烟，PGO 环境失败则 dev profile 兜底）与提交（2 commits）
+- [x] boot.rs L59 + lib.rs L575 版本横幅（brand VERSION_BANNER_PREFIX）
+- [x] package.ps1 stem/staging exe/dll/one-file 名 + --version 门 + fetch-cli 消息 + 注释
+- [x] desktop-thin LIBRARY + thin/library/desktop build.rs embed 名 + installer build.rs setup 图标资源名
+- [x] set-crate-version.sh/strobe.json/perf variant+pre-release/build-installers.yml/release+build-app+package-linux+smoke+validate+bundle+dev+pgo 脚本/clippy/dev-fast/web.ps1（cargo 名 KEEP vs staged/产物名改，逐个分类）
+- [x] 验证（构建 + --version 横幅 + release-thin 打包冒烟，PGO 环境失败则 dev profile 兜底）与提交（2 commits）
 
 ### 落点（现值已预核）
 
@@ -1202,3 +1202,30 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
   识别，但 harness 硬链接使 refresh 为 same_file no-op，apply 热路径不受阻）+ variant.ts L255
   helper 前缀过滤——**T5 落点清单显式纳入**（同 harness 族锁步）。
 - **registry**：T4 surgical 子节已登记；Phase 3 pending 信任钉/feed 重写留待明确。
+
+### Task 5 — APPROVE（spec review A1–E19 全 PASS，无代码修复项）
+
+- **Commits**：`4f88fca6c7` feat(desktop): rename packaged binaries and version banner（12 文件）；
+  `829ba5fa48` chore(desktop): align packaging scripts and ci artifact names（18 文件）；合 30 文件 +203/−202。
+- **验证（双份）**：cargo build 三包 exit 0；`cargo run -- --version` = **myopenbuild 0.0.1 (local)**；
+  **release-thin 打包冒烟全过**（12m06s 全量 + thin 3.8s + setup 21.5s，-NoPgo，BUNDLE_CLI=0）：
+  staged myopenbuild-desktop.exe（372,736 B 薄加载器）+ dll（206 MB）；门过；packaged exe 实测
+  **myopenbuild 2.6.5-my.0 (dev)**（reviewer 独立解包重跑）；产物 myopenbuild-2.6.5-my.0-windows-x64
+  .zip（87.4 MB）/.tar.zst（83.1 MB）/-setup.exe（84.1 MB）；brand check 338 不变（小写功能名不计泄漏）；
+  bun test 76 pass（reviewer 首跑 1 例超时系与 cargo 并行 CPU 竞争，单独重跑全绿——环境性）。
+- **三个重点裁定**：①THIN_VERSION 1.1.1→1.1.2 **合理**——build.rs 约定"main.rs 行为变更即升版"，
+  LIBRARY 名变更属行为变更；唯一消费点是 PE 版本资源，无运行时兼容门；②crash/诊断 "opencode-rune "
+  前缀保留**正确**——crash.rs 解析的是 last-fault.txt 崩溃标记头（place/win/unix/fault_log 四写入端
+  硬编码同前缀），与 --version 横幅无关，写读匹配；**协调改名属 T8（只改一端会断裂）**；
+  ③cli.rs 拒绝可选清理**理由事实不正确**（reviewer 核实：L411–415 在 share/opencode* 下探测的是
+  fork CLI 名，无任何打包产生该组合 = 死候选，非上游兼容逻辑）——清理可选不做可接受，
+  **记录表述已纠正，T8 顺手清理**。
+- **perf 锁步全落地**：variant.ts 候选/helper 过滤、run-update-restart.ts receipt+helper 名、
+  pre-release.ts 三平台 stem/.app 正则（DEFAULT_REPO/DEFAULT_FILES_BASE KEEP=Phase 3）、
+  macos-open.ts、strobe.json 仅注释（app key opencode-rune KEEP）。
+- **T8 追加清单（reviewer 观察）**：crash 前缀写读五文件协调改名；cli.rs L411–415 死候选清理；
+  variant.ts L33 PREFERRED_MAC_BINARIES 仍上游名（dev bundle legacy trampoline 优先命中多一跳 exec，
+  功能可用）+ L234 注释失准（EXCLUDED_WIN_BINARIES 仍 opencode.exe）。
+- **纪律注记**：implementer"开工时树上已有 13 个未提交改动"之说无法从 git 验证（未提交态不留痕），
+  reviewer 逐 hunk 读完 30 文件 diff 确认全部为任务改动、无外来混入。
+- **registry**：T5 surgical 子节已登记；staged 二进制改名 pending 标记闭合。

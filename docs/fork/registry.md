@@ -267,6 +267,23 @@ cleanup → LINUX_PACKAGE_NAME*); service.rs L203 comment + `opencode-rune:` log
 Perf harness lockstep for T5: `perf/helpers/run-update-restart.ts` L229 receipt app + L238
 simulated helper name, `perf/helpers/variant.ts` L255 helper-prefix filter (reviewer-assigned).
 
+#### T5 packaged binaries + version banner + packaging scripts — `4f88fca6c7` + `829ba5fa48`
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `apps/desktop/.../launch/boot.rs`, `apps/desktop/src/lib.rs` | Version banner from brand VERSION_BANNER_PREFIX ("myopenbuild <v> (<channel>)"); four-site lockstep with config_os (T4) + package.ps1 gate | Upstream banner churn: keep brand-derived four-site lockstep |
+| `apps/desktop-thin/{build.rs,src/main.rs}`, `apps/{desktop-library,desktop,installer}/build.rs` | LIBRARY/embed/setup resource names → myopenbuild-desktop.dll / myopenbuild[-dev]-setup.exe; THIN_VERSION bumped per build.rs convention (behavior change); ENTRY/HELPER_PREFIXES kept | **Cargo output names KEEP** (opencode-desktop-thin.exe/opencode_desktop_app.dll/opencode-rune-setup.exe are copy sources); THIN_VERSION convention: raise when main.rs behavior changes |
+| `apps/installer/scripts/package.ps1` + `apps/desktop/scripts/*` (release/build-app/package-linux/smoke/validate/bundle/dev/pgo/set-crate-version/make-zsync) | Staged/artifact/.app/bundle names fork; gates lockstep; linux compat items KEEP (Replaces/Obsoletes/compat_relaunch/compat_desktop/apparmor/triggers/cache/user-agent/Maintainer/zsync coordinates) | Upstream packaging churn: re-classify cargo-name KEEP vs staged/artifact rename; compat items stay until Phase 3 feed decision |
+| `.github/workflows/build-installers.yml` (fork-added) | Linux artifact names myopenbuild-desktop-linux-* | Fork-owned workflow; upstream workflows inert, never touched |
+| `perf/{strobe.json,helpers/variant.ts,helpers/run-update-restart.ts,pre-release.ts,macos-open.ts}` | Artifact stems/candidates/helper simulation lockstep; strobe app key opencode-rune KEEP (benches reference); DEFAULT_REPO/DEFAULT_FILES_BASE KEEP (Phase 3) | Perf harness follows production identity; re-derive on upstream perf churn |
+
+T8 follow-ups (reviewer-assigned): crash-marker prefix `opencode-rune ` coordinated rename
+across crash.rs reader + place.rs/os/win.rs/os/unix.rs/fault_log.rs writers (changing one side
+breaks parsing); cli.rs L411–415 dead share-slug candidates cleanup (implementer's
+"upstream compat" rationale was factually wrong — they probe fork CLI name under upstream
+dirs, a combination no packaging produces); variant.ts L33 PREFERRED_MAC_BINARIES upstream
+names + L234 inaccurate exclusion comment.
+
 ## Functional whitelist (KEEP — never sweep)
 
 Deliberately not rebranded; renaming would break behavior or upstream merges:
@@ -516,7 +533,8 @@ fileURLToPath infra adaptation — not added logic.
 - ~~Windows install identity: `crates/win-install/src/product.rs` (exe/dll names, PUBLISHER,
   HOMEPAGE, `myopenbuild://` scheme, appId `cn.myopenbuild.desktop*`, display names)~~ **done T2
   `cb0acd1ca8`+`4550c112fc`** (clean break: migration machinery removed, coexistence guards kept);
-  staged binary rename `opencode-desktop.exe/dll` → `myopenbuild-desktop.*` pending T5.
+  staged binary rename `opencode-desktop.exe/dll` → `myopenbuild-desktop.*` **done T5
+  `4f88fca6c7`+`829ba5fa48`** (release-thin smoke passed, banner four-site lockstep closed).
 - ~~Updater identity: `features/updater/src/config.rs` (feed URL, TEAM_BUNDLE_ID,
   `GUI_EXE_NAMES`, trust policy)~~ **identity done T4 `1045d44720`** (service URL/bundle ids/
   GUI_EXE_NAMES four items/helper prefix/linux names/X- headers/POLICY_KEY/display names/thin
