@@ -383,7 +383,7 @@ git commit -m "feat(cli): rename publish identity to myopenbuild"
 
 **依赖：** Task 1（script/brand）、Task 5（build.ts 已 rename）
 
-- [ ] **Step 1: build.ts brandTransform 挂载**
+- [x] **Step 1: build.ts brandTransform 挂载**
 
 ```ts
 import { brandTransform } from "../../../script/brand/bun"
@@ -405,12 +405,12 @@ plugins: [
 >
 > **新鲜二进制复审**：Task 1 的 brand check 13 文件是旧 fork stale dist（gitignored）。本任务构建出 v2.6.5 品牌化 cli dist 后，重跑 `bun script/brand/check.ts --require-targets` 对**新**二进制审计；新上游功能上下文可能需按整段覆盖规则新增 anchored allowance（不放宽 LEAK_PATTERN）。
 
-- [ ] **Step 2: generate-api-skill.ts transformBrandText 挂载 + 再生成**
+- [x] **Step 2: generate-api-skill.ts transformBrandText 挂载 + 再生成**
 
 旧 fork 303c52aeb2 的精确形态（faithful port）：头部注释块说明 brand transform（openapi.json 已提交副本保持上游，渲染输出经 transform 品牌化）；`import { transformBrandText } from "../../../script/brand/shared"`；`INDEX_HEADER "# OpenCode HTTP API"→"# myopenbuild HTTP API"`；render() 返回处 `"api.md": transformBrandText(...)` + 每个 group `transformBrandText(content)`。
 然后从 packages/core 跑 `bun run generate:api-skill` 再生成，提交变更的 md 文件（api.ts 仅文件集变化时才动）。门：`bun test test/opencode-api-skill.test.ts`（逐字节比对 + 8192 上限）。
 
-- [ ] **Step 3: updater.ts Brand 端点 + manifest + curl bin**
+- [x] **Step 3: updater.ts Brand 端点 + manifest + curl bin**
 
 `src/services/updater.ts`：
 - manifest regex `^myopenbuild(?:-node)?$`（原 `^opencode...`）。
@@ -419,7 +419,7 @@ plugins: [
 - managed/error 显示串 "OpenCode"→"myopenbuild"（④扫荡的一部分，此处随 updater 改）。
 - `INSTALL_DIR` 仍 `~/.opencode/bin`（功能路径不改）。
 
-- [ ] **Step 4: 改 updater-install 测试 + 验证**
+- [x] **Step 4: 改 updater-install 测试 + 验证**
 
 `updater-install.test.ts` 断言 `${Brand.siteURL}/install` + myopenbuild bin/pkg/commands。
 
@@ -440,7 +440,7 @@ bun script/brand/check.ts --require-targets   # 对 cli dist 文本 + 二进制�
 
 门绿判据：无第 2 类泄漏；第 1 类 allowance 整段覆盖且不过度放行；第 3 类清单完整记录。Task 8 扫荡+重建后 brand check 须清零。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```powershell
 git add packages/cli/script/build.ts packages/core/script/generate-api-skill.ts packages/core/src/plugin/skill/opencode packages/cli/src/services/updater.ts packages/cli/test/updater-install.test.ts packages/tui/src/component/usage.tsx script/brand/shared.ts script/brand/shared.test.ts
@@ -534,59 +534,135 @@ git commit -m "feat(cli): rebrand install chain and port remote cli to rune plug
 
 ### Task 8: ④ 显示扫荡（mechanical-brand，brand-check 重derive，不盲抄）
 
-**Files（按 v2.6.5 实际重derive，旧 fork 清单仅作意图参照）：**
-- core src：`artifact.ts`、`codemode/tool.ts`、`machine/driver.ts`、`mcp/index.ts`、`oauth/page.ts`（含 WORDMARK svg aria-label）、`plugin/host.ts`、`plugin/skill.ts`、`push/watcher.ts`、`tool/plugin/{env-secret,opencode,websearch}.ts`、`plugin/provider/claude-agent/*`、skill docs `plugin/skill/*.md`、`plugin/command/initialize.txt`、system prompts `plugin/system-prompt/*.txt`、`session/runner/prompt/system.txt`
-- server：`src/routes.ts`（"The myopenbuild API is not ready yet."）
-- tui：`src/component/{dialog-update,error-component}.tsx`（**surgical**——源码级测试断言，只改特定行）
-- plugin-browser：`src/{machine,skill,tools}.ts`
-- cli-rs：`crates/cli/src/args.rs`、`crates/tui/src/dialogs/update.rs`、`crates/tui/src/features/title.rs`（Home/fallback title "myopenbuild"；**`"OC | "` 前缀保留** residual）
-- cli：`src/commands/{commands.ts,handlers/upgrade.ts}`（**commands.ts L73 fallback 已在 Task 5 改，勿重复**；本任务只改 description "OpenCode command line interface"→"myopenbuild…" 等显示串）、`src/acp/service.ts`（**控制器预检增补**：terminal-auth `command:"opencode"`→`"myopenbuild"`——v2.5.1 即存在、旧 fork 遗漏未改，rename 后指向不存在 binary；按「binary 名随 rename」原则外科补改，registry 记为 re-derive 改进。label "OpenCode Login" 属大写显示串随扫荡。`acp/agent.ts` `agent({name:"opencode"})` ACP 协议身份**保留**；standalone/server-connection basic-auth username "opencode" 协议凭据**保留**；Effect service keys "@opencode/cli/…" 内部标识**保留**）、`script/postinstall.mjs`（**Task 5 质量审查增补**：npm 安装期用户可见错误串，不入二进制、brand check 抓不到，旧 fork 亦遗漏——L14/L30/L210 "OpenCode"→"myopenbuild"；L172 注释 "Bun, which runs OpenCode"→myopenbuild；L197 CPU 消息+troubleshooting 链接与 Task 7 install 决策 #4 同桶（myopenbuild.com/docs/troubleshooting#illegal-instruction-at-startup，站点资产依赖已记）；**L137 tmp 前缀 `opencode-install-` 功能保留**；L15 `opencodeSourceBinary` 死字段键内部标识保留）
-- 配套测试：core `test/{machine-frames,mcp/quirks,mcp/resilience,oauth-page,tool-websearch,plugin/provider/claude-agent/claude/tools}.test.ts`、tui `test/component/dialog-update.test.tsx`、cli-rs `crates/tui/tests/all/system.rs`
-
 **依赖：** Task 1（brand check）、Tasks 2-7（结构性改动先就位，扫荡见最终态）
 
-**原则：** 一个意图——替换 build-time transform 够不到的上游显示名（core/server/prompts/skill-docs/cli-rs/tests）。**用 `bun script/brand/check.ts` 对 v2.6.5 重derive，不盲抄旧清单**（上游文件已移动/新增：如 `gpt-astra-6.3.txt`、`kimi.txt`、新 `api/*.md`）。功能白名单不变。
+**原则：** 一个意图——替换 build-time transform 够不到的上游显示名（core/server/plugin/client/plugin-browser/prompts/skill-docs/cli-rs/tests）+ 指向已 rename binary 的 lowercase 命令词（re-derive，旧 fork 全局遗漏）。**用 `bun script/brand/check.ts` + 源码 grep 对 v2.6.5 重derive，不盲抄旧清单**。功能白名单不变。**控制器预核已逐行闭合范围/测试同步/保留边界（下方决策块 BINDING）；implementer 按块执行，块外新发现报告控制器。**
 
-- [ ] **Step 1: 跑 brand check 定位泄漏 + 区分 transform-covered vs surgical**
+**parity 耦合决策（控制器预核确证，BINDING）：**
+
+cli-rs parity fixtures 由 **未 transform 的 TS 源码**生成（`parity/cli/client.ts command("ts")` = `bun src/index.ts`，sandbox `OPENCODE_CLI_NAME=opencode`；component/oracle/scenario 脚本直接 import TS 源）。故 cli-rs 显示串扫荡分两类：
+
+- **fixture 耦合**（Rust 测试比对 TS 生成的 fixture：output.rs help/errors 字节比对、system.rs assert_dialog E.18b、tool_info_oracle U.5、scenario/pty 帧）→ **必须同步 surgical 改对应 TS 源码**（即使 transform-covered），使 Task 9 再生成的 fixture 与扫荡后 Rust 一致。这是**对旧 fork 的 re-derive 改进**：旧 fork 扫了 Rust args/update/title 却未改 TS commands.ts L79/96/111/421、tool-display.ts、footer.tsx、dialog-update L113/127。**控制器已确证旧 fork 机制**（`git show 46282aaf07`）：该 publish commit 的 commands.ts 源仅改 ROOT（L73 fallback + L74 description），directory/upgrade/uninstall/run 源仍 "OpenCode"，但同 commit 提交的 help fixture 全 5 描述均 "myopenbuild"。brandTransform 是 **build plugin**（`builder.onLoad`，非 runtime preload；parity/cli/bunfig 仅 solid+tui preload，`fixtures` 脚本无 brand preload），fixture 生成跑未 transform 源码 → 旧 fork 全品牌 fixture 必为 **build 派生**（transform 后产物或临时品牌化源码状态），**非源码可复现**：`bun run fixtures` 从源码再生成会产出 "OpenCode" 而打破字节比对（再生成管线潜在红/不可复现，committed fixture 与 Rust 比对虽绿但 stale）。我们须源码同步使 parity **真绿且源码可复现**。
+- **直接断言自包含**（Rust 测试硬编码期望/wait_for/contains/json!，无 TS fixture 比对）→ 仅改 Rust + 同步 Rust 测试；对应 TS 源若 transform-covered 且 bun-test-pinned 则按 bun 驱动 surgical 或留 transform，无 parity 约束。
+
+**已确证 fixture 耦合 → TS 源 additions（全 surgical，Task 9 regen）：**
+
+| Rust 扫荡 | TS 源同步 | bun 测试同步 | fixture |
+|---|---|---|---|
+| args.rs 5 描述 | commands.ts L74/79/96/111/421 | 无 pin | cli/help/*.txt + errors.json |
+| update.rs 5 状态 | dialog-update.tsx L88/113/118/123/127 | dialog-update.test L51/52（L113/127 无 bun pin） | E.18b/update-* |
+| system.rs L884 Homebrew | **parity/component/E.18b-system.tsx L240 注入串** | — | E.18b/update-unavailable |
+| tool_info.rs L250 | tool-display.ts L123 | tool-display.test L30 | U.5/tool-info.json（helper + toolInlineInfo title） |
+| sidebar_footer.rs L78 | footer.tsx L57 | sidebar-footer.test L93 | E.14/sidebar+overlay、E.15a/viewer、E.15b/turn、script/counter、rs-theme-colors/*sidebar |
+
+**已确证直接自包含（串不在任何 fixture）：** title.rs L48/91/92（home/fallback 标题无 fixture 比对、title.rs 无内嵌测试）、mini/shell.rs L1995（Linux-only set_title）、permission.rs L647 + footers/permission.rs L243/262（"Tell OpenCode"）、mini/prompt/complete.rs L97（"close OpenCode"）、pane.rs L418（"restart OpenCode" 终端错误，区别于 dialog-update 的 "prompted to restart"）、error_details.rs L172/178（mcp.rs 直接）、machine.rs L363、pair.rs、upgrade.rs L47、service/{stop,ensure,connect}.rs、acp/service.rs、npm.rs L20。
+
+**fixtures 中受保护保留（绝不扫）：** E.16/E.17a 集成目录显示名（"OpenCode"/"OpenCode Console"/"Sign in with OpenCode"/"OpenCode Go"——上游集成 catalog 数据，与 myopenbuild 集成并存）、P.3/corpus.json mermaid 语料源文本（"OpenCode async task/session/client"、"X-OpenCode-Ticket"——渲染器输入数据非产品显示）、E.16/usage-go "OpenCode Go"（keep-list）。
+
+**Files（控制器预核核定，v2.6.5 实际落点）：**
+
+*core src（非 transform scope，全 surgical）：*
+- `artifact.ts` L262、`codemode/tool.ts` L376（L197/366/367 注释保留）、`machine/driver.ts` L48（"update OpenCode on this server"；**"opencode-worker" 保留**——legacy worker 名，旧 fork 同）、`mcp/index.ts` L1449/1473、`snapshot.ts` L145、`session/to-session-error.ts` L43 显示 + L44 命令词（L39/67/187 OpenCode Go/Console 受保护保留；注释保留）
+- `oauth/page.ts`：全部显示 span（success/error/cancelled messages+footnote、title 后缀、bootstrapScript 内联 fail/ok 副本、WORDMARK aria-label；**SVG path 几何 + L267 注释保留**——旧 fork 同；v2.6.5 span 多于旧 fork 18 行，重derive）
+- `plugin/host.ts` L345（`||"OpenCode"` 默认标题；L352 注释保留）、`push/watcher.ts` L75、`plugin/skill.ts` L24 OpencodeDescription（5 处）+ L41 `Skill.Name.make`（**Skill.ID "opencode" 保留**；REPORT_DESCRIPTION lowercase "opencode issue" 保留——旧 fork + test L63 pin）
+- `tool/plugin/env-secret.ts` L18/148/195/217、`tool/plugin/opencode.ts` L124（L1/101 标识符保留）、`tool/plugin/websearch.ts` permission description（"Allow OpenCode to search the web…"；**"OpenCode Web Search" provider 名 + 402 消息保留**——allowance）
+- `plugin/provider/claude-agent`：tools/server.ts L29、tools/pending.ts L42、language-model/system-prompt.ts L15/20、sync/catch-up.ts L14、claude/sessions.ts L276（**该目录其余 OpenCode 全为注释——保留**）
+- skill docs 手扫：`plugin/skill/opencode.md`（大写显示 ~7 处）、`opencode-api.md`（2 处）、`report.md`（2 处）——**opencode.ai/docs URLs、lowercase 命令引用（opencode.md L104/147、report.md L43）、`tools.opencode.*`/`opencode:///`/`opencode.json`/`opencode.log`/`gh --repo anomalyco/opencode` 全保留**（旧 fork 意图：docs 指向上游；registry residual：fork docs 站点上线后复查）
+- `plugin/command/initialize.txt` L3 + L15（"repo-local OpenCode config"；`opencode.json` 保留）
+- system prompts 5 文件 L1：`plugin/system-prompt/{gpt,gpt-astra,gpt-astra-6.3,gpt-6.2}.txt` + `session/runner/prompt/system.txt`（"running in OpenCode"→myopenbuild；**build-node.ts L84 marker 已期望 myopenbuild**——Task 5；kimi.txt 无 OpenCode 不动）
+- **生成产物 `skill/opencode/api.md` + `api/*.md` 归 Task 6 挂载所有，绝不手改**；若 brand check 仍报其泄漏，查生成器而非改 md
+
+*server：* `src/routes.ts`（"The OpenCode API is not ready yet."；无测试断言）
+*plugin：* `src/runtime.ts` L32（"not provided by OpenCode"→myopenbuild；**"effect"/"@opencode/plugin" 模块名保留**；无测试断言）
+*client：* `src/service-contender.ts` L22（CPU 消息+链接 → myopenbuild.com/docs/troubleshooting#illegal-instruction-at-startup——与 Task 7 install/postinstall 同桶；test/service.test.ts L465 regex 只 pin anchor，无需同步）
+*plugin-browser：* `src/machine.ts` L654、`skill.ts` L19/28/44、`tools.ts` L205（**proxy.ts "OpenCode Browser Proxy" realm 功能保留**；package.json description/README/注释保留；无测试断言）
+
+*tui（transform scope 内——**bun-test-pinned 行 + fixture 耦合行 + lowercase 命令词 surgical**，其余大写串留 build transform）：*
+- `component/dialog-update.tsx` **L88/113/118/123/127 全 5 行 surgical**（fixture 耦合 E.18b update-available/installing/installed/current；见 parity 块）：L88 "Updating OpenCode"、L113 "restart OpenCode"、L118 installing 模板、L127 "OpenCode is already up to date"→myopenbuild；**L123 "Restart closes OpenCode" 显示 + 同行 lowercase "run opencode"→"run myopenbuild" re-derive**。bun 测试仅 dialog-update.test L51/52 pin L88/118（L113/123/127 无 bun pin，但 fixture 耦合须改源）
+- `util/tool-display.ts` **L123 surgical**（`if (provider === "opencode") return "OpenCode"`→"myopenbuild"；fixture 耦合 U.5 webSearchProviderLabel + toolInlineInfo title；**tool-display.test.ts L30 同步** "Web Search via OpenCode"→"Web Search via myopenbuild"；Rust tool_info.rs L250 镜像）
+- `feature-plugins/sidebar/footer.tsx` **L57 surgical**（"OpenCode includes free models"→myopenbuild；sidebar-footer.test.tsx L93 pin；**fixture 耦合** E.14/E.15a/E.15b/counter/rs-theme-colors 多场景；Rust sidebar_footer.rs L78 镜像）
+- `util/error-details.ts` L11/18 surgical（dialog-mcp.test.tsx L65 pin；Rust error_details.rs 镜像——**直接断言非 fixture 耦合**，mcp.rs 自包含）
+- `component/error-component.tsx` **源不动**——L242 issue head 模板与 L121/214/233 均 transform-covered（无 parity fixture import、无 Rust 镜像、无测试断言；旧 fork 对 L242 的 surgical 改动冗余；Task 6 新鲜二进制审计证实此处无泄漏）
+- **app.tsx L689/696、attention.ts L35、mini/runtime.lifecycle.ts L183：transform-covered 源不动**（app-lifecycle L259/L460 pin 源 "OpenCode"；终端 home 标题 "OpenCode" 不在任何 parity fixture——title.rs 扫荡自包含，无需改 app.tsx）
+
+*cli（transform scope 内，同 surgical 原则）：*
+- `commands/commands.ts` **L74/79/96/111/421 全 5 描述 surgical**（fixture 耦合 cli/help/*.txt + errors.json，见 parity 块；旧 fork 仅改 L74 致 parity 红——re-derive 补全）：ROOT description + directory/upgrade/uninstall/run→myopenbuild；**L73 fallback Task 5 已改勿重复**；无 bun 测试 pin 这些描述
+- `commands/handlers/upgrade.ts` **仅 L27 log.warn**（旧 fork faithful；L20 transform-covered）
+- `acp/service.ts` L133 description 命令词 + L134 name "Login with opencode"→"Login with myopenbuild" + L140 terminal-auth command/label（**re-derive：旧 fork acp diff 为零——全局遗漏**；AuthMethodID "opencode-login" 协议标识保留；`acp/agent.ts` `agent({name:"opencode"})` 保留；basic-auth username "opencode" 保留；Effect service keys 保留）
+- `commands/handlers/machine/common.ts` L33 命令词（re-derive；无测试断言；同文件 "update OpenCode on this server" transform-covered 不动）
+- `services/service-config.ts` L367/398 usage errors → myopenbuild（与品牌化 TS USAGE 一致；无测试断言；**Rust service_config.rs usage 保留 opencode——Rust spec 命令词未改，Task 9 决策**）
+- `commands/handlers/mcp/auth.ts` L32（`opencode mcp add`→myopenbuild；opencode.json 保留）、`services/port-owner.ts` L56/57 + `server-process.ts` L204（**测试同步见下**）、`services/remote-tunnel.ts` L45 log 命令词（均 re-derive）
+- `script/postinstall.mjs` L14/30/210 错误串 + L172 注释 + L197 CPU 消息/链接（同桶）；**L137 tmp 前缀 `opencode-install-` + L15 `opencodeSourceBinary` 键保留**
+- uninstall.ts/stats.ts 等 transform-covered 不动（无测试断言）
+
+*cli-rs（**无 build transform——全显示面重derive**；旧 fork 仅扫 args/update/title+排序，v2.6.5 面远大于旧清单）：*
+- `cli/src/args.rs`：ROOT description + directory/upgrade/uninstall/run 5 处（**Spec::new("opencode",…) 命令词保留**——Task 9 决策；**fixture 耦合 cli/help+errors → commands.ts L74/79/96/111/421 同步**，见 parity 块）
+- `cli/src/commands/pair.rs` L21/23/29/137（display+命令词→myopenbuild；TS pair.ts Task 7 已扫，Rust 镜像）、`machine.rs` L363（"update OpenCode on this server"；**L361/367 "opencode-worker" 保留**——legacy worker 名；同文件内嵌测试 L610 同步）、`upgrade.rs` L47（`opencode upgrade --method`→myopenbuild；**opencode-native 保留**——Rust binary 名未改；TS 侧无此消息镜像；cli/tests/delegate.rs L207-208 同步）
+- `tui/src/dialogs/update.rs` 5 处（旧 fork faithful 含 lowercase "then run myopenbuild"；**fixture 耦合 E.18b → dialog-update.tsx L88/113/118/123/127 + parity/component/E.18b-system.tsx L240 注入串同步**）、`features/title.rs` L48/91/92 + doc L88（**"OC | " 保留**；is_fallback 时间戳形状不动；**直接自包含**——home 标题无 fixture 比对、无内嵌测试）、`dialogs/error_details.rs` L172/178（**直接** mcp.rs）、`routes/session/permission.rs` L647（**直接** permission.rs）、`plugins/sidebar_footer.rs` L78（**fixture 耦合 → footer.tsx L57 同步**）、`terminal/pane.rs` L418（**直接**）、`dialogs/pair.rs` L139（命令词，TS pair.ts Task 7 镜像）
+- **parity/component/E.18b-system.tsx L240**（Homebrew 注入串 "OpenCode was installed with Homebrew. Run `brew upgrade opencode`"→"myopenbuild was installed…brew upgrade opencode 保留"；fixture 生成器输入，与 system.rs L884 同步；**属 Task 8 源改动非 fixture**）
+- `mini/src/shell.rs` L1995（+L1989 输出描述注释；**直接自包含** Linux-only set_title，无 fixture）、`footers/permission.rs` L243/262（**直接**）、`prompt/complete.rs` L97（**直接**，"close OpenCode" 无 fixture）
+- `ui/src/tool_info.rs` L250 web_search_provider_name → "myopenbuild"（**fixture 耦合 U.5**：须同步 TS tool-display.ts L123 + tool-display.test L30，见 parity 块；非仅 oracle regen——fixture 由 TS 源生成，源不改则 regen 仍 "OpenCode" 致 parity 永久红）
+- `service/src/stop.rs` L43、`ensure.rs` L208、`connect.rs` L599（"opencode service stop"→myopenbuild——指向 TS 背景服务命令）
+- `acp/src/service.rs` L64 description 命令词 + L65 name "Login with opencode"→myopenbuild + **L70 terminal-auth**（`command:"opencode"`→myopenbuild 命令词 + `label:"OpenCode Login"`→"myopenbuild Login"；TS acp/service.ts L140 镜像）；**直接自包含**（acp/tests/acp/session.rs L44/48/54/55 硬编码 json!，无 parity fixture——grep 确证）；**L91 agentInfo name "OpenCode" 保留**（ACP 协议身份——与 TS agent({name:"opencode"}) 同决策；TS↔Rust 大小写分歧 upstream-owned）
+- `plugin/src/loader/npm.rs` L20（"opencode's package cache"→myopenbuild's；opencode-native 命令保留）
+- **保留**：service_config.rs L322/326 usage + L230/281/318/471 docs（Rust spec 命令词 opencode）、local.rs L1020 测试用例标签（测试数据）、usage.rs L268/338（Console/Go 受保护）、其余注释（除 title.rs L88/mini shell.rs L1989 两处输出描述）、测试 fixture 集成 JSON（models/integrations/sidebar/session_view/review_ms34/perf 的 "name":"OpenCode"/"OpenCode Console"/"OpenCode Go"——上游集成模拟数据）、ui/tests dialogs.rs L1079-1095 search fixture、生成文件（opencode-plugin.d.ts、全部 fixtures——Task 9 所有）、crate/import 标识符、mermaid/store/plugin-abi 注释
+- **Task 3 已完成、Task 8 无需动**（控制器 grep 确证）：`cli/src/commands/auth.rs`（仅 L661 注释 + L1721/1722 集成测试数据 "OpenCode Console"/"OpenCode Go"——保留）、`tui/src/dialogs/integration/mod.rs`（仅 L172/1518 注释 + L1554-1577 "OpenCode Zen"/"OpenCode Go" 集成 catalog 测试数据——保留）、`cli/src/commands/models.rs`（无 OpenCode）。Task 3 已落排序 pin，剩余 OpenCode 全为受保护上游集成名/注释，无显示扫荡
+
+**测试同步映射（控制器已核断言点）：**
+- core：machine-frames L793（仅 "update OpenCode on this server" leg）、mcp/quirks L298 + mcp/resilience L436、oauth-page L9、tool-websearch L241（L471/483 保留）、claude-agent/claude/tools.test L403、**plugin/skill.test L53 name + L55 description（旧 fork 改源未同步测试——曾破坏；re-derive 修复）**、**session-error.test L69/80/92（"opencode service restart"→myopenbuild）**；snapshot.test 无同步（行为断言）
+- cli：**test/acp/session.test L40（name+description）/L43（terminal-auth）/L49（description）**、**test/service.test L331/334 + test/service-lifecycle.test L108（port hint）**；pair-remote-consent Task 7 已同步
+- tui：**dialog-update.test L51/52**（L113/127 无 bun pin）、**tool-display.test L30**（"Web Search via OpenCode"→myopenbuild）、**cli/tui/dialog-mcp.test L65**、**feature-plugins/sidebar-footer.test L93**；app-lifecycle/dialog-open/usage-limits 不动（源 pin/受保护/fixture）
+- cli-rs：tui/tests/all/system.rs L827/828/884（brew upgrade opencode formula 保留）、permission.rs L202/243/789、mcp.rs L276/278；service/tests/lifecycle.rs L535；cli/tests/service.rs L309、cli/tests/delegate.rs L207-208；acp/tests/acp/session.rs L44/48/54/55（**L38 agentInfo + opencode-login id 保留**）；**parity/component/E.18b-system.tsx L240 注入串**（fixture 输入，非断言）；machine.rs 内嵌测试 L610
+- client/plugin/plugin-browser/server：无需同步
+
+**已知 transient（接受，Task 9 消解）：** cli-rs 源扫荡后，**fixture 耦合**测试（output.rs help/errors、system.rs assert_dialog E.18b、tool_info_oracle U.5、E.14/E.15/counter/theme scenario 帧、parity machines）在 Task 9 再生成前红——fixtures 仍旧 "OpenCode" 而 Rust+TS 源已 myopenbuild。**直接断言**测试（permission/mcp/acp/service/delegate/machine 内嵌）同步 Rust 测试后即绿，无红窗。Task 9 `bun run fixtures` 从**已扫荡的 TS 源**再生成 → fixture 变 myopenbuild → parity 真绿（前提：parity 块所列 TS 源 additions 全部就位，否则 regen 仍 "OpenCode" 致永久红）。旧 fork 扫荡+再生成同 commit 但 TS 源未同步（fixture build 派生、源码再生成不可复现，见 parity 块确证）；本计划拆两任务并补 TS 源同步使源码可复现。**绝不手改 fixtures 凑绿**。Task 8 cargo 门按 crate 跑，记录哪些 fixture 耦合用例 transient-red（预期）vs 直接断言用例须绿。
+
+- [ ] **Step 1: brand check 定位 + 源码 grep 交叉核（cli-rs 不在二进制扫描内——源码 grep 为准）**
 
 ```powershell
-# 从仓库根（dist 为 Task 6 构建；泄漏定位用，Task 7 的 cli 改动在 transform scope 内不影响定位）
+# 从仓库根（dist 为 Task 6 构建；Task 7 的 cli 改动在 transform scope 内不影响定位）
 bun script/brand/check.ts
 ```
 
-core/server/plugin-browser 不在 build-time transform scope（`brandFiles` 排除 core）→ 这些包的显示串须 surgical edit。tui/cli 在 transform scope，但**源码级测试断言的文件**（dialog-update/error-component）须 surgical 改特定行（其余 OpenCode 串由 build transform 处理）。**Task 6 交接的 pending-sweep 清单是本步主要输入**；若 check 暴露 plugin/data/client/sdk 等其他非 transform 包泄漏：功能串→allowance/registry，显示串→扩扫荡（报告控制器确认范围，git add 相应包）。
+**Task 6 交接的 99 条 pending-sweep 清单是本步主要输入**（oauth/page.ts ~24 span、skill.ts、system prompts、initialize.txt、opencode-api.md、claude-agent、tool/plugin/*、driver.ts、to-session-error、codemode/tool、mcp/index、artifact、snapshot、push/watcher+plugin/host 默认标题、server/routes、plugin/runtime、plugin-browser、client/service-contender）。按上方 Files 决策块执行；块外新泄漏：功能串→报告控制器定 allowance/registry，显示串→扩扫荡并报告。
 
-- [ ] **Step 2: surgical 扫荡（逐文件 1–4 行串替换）**
+- [ ] **Step 2: surgical 扫荡（按 Files 决策块逐文件）**
 
-按 brand check 报告 + 旧 fork 意图清单，对 core/server/plugin-browser/cli-rs/cli 命令文本做 `OpenCode`→`myopenbuild` 显示替换。系统提示 `plugin/system-prompt/*.txt`（含 `gpt.txt` "You are an AI agent running in OpenCode"→"…myopenbuild"，**与 Task 5 build-node 标记一致**）。skill docs `plugin/skill/*.md`（**生成的 API reference `skill/opencode/api.md`+`api/*.md` 归 Task 6 挂载所有，绝不手改——须再生成**；手扫对象是 opencode.md/opencode-api.md/report.md 等非生成文档）。tui dialog-update/error-component 只改测试断言的特定行（"Installing myopenbuild …"、"The myopenbuild TUI crashed…"）。cli-rs title.rs 保 `"OC | "` 前缀。
+TDD：有测试同步的点先改断言看红，再改源。core/server/plugin/client/plugin-browser 全 surgical；tui/cli surgical 范围 = bun-test-pinned 行 + **fixture 耦合行（见 parity 块：commands.ts 5 描述、dialog-update 5 行、tool-display L123、footer L57）** + lowercase 命令词（其余大写留 transform）；cli-rs 全显示面（无 transform），**fixture 耦合者须同步 TS 源 + parity/component/E.18b-system.tsx L240**。skill docs 手扫对象 opencode.md/opencode-api.md/report.md（**生成 api.md/api/*.md 绝不手改**）。system prompts 5 文件与 build-node marker 一致。cli-rs title.rs 保 `"OC | "`。lowercase 命令词边界见决策块（Rust spec usage/文档命令引用/skill-docs 上游引用保留）。
 
-- [ ] **Step 3: 同步配套测试断言**
+- [ ] **Step 3: 同步配套测试断言（按测试同步映射）**
 
-core machine-frames/mcp quirks/resilience/oauth-page/tool-websearch/claude tools、tui dialog-update.test.tsx、cli-rs system.rs（"Installing myopenbuild 2.0.28"/"Updating myopenbuild"）。
+core 7 文件 + cli 3 文件 + tui 3 文件 + cli-rs 7 文件（映射已列精确行号）。client/plugin/plugin-browser/server 无需同步。
 
 - [ ] **Step 4: 验证**
 
 ```powershell
 # 从 packages/core
-bun test test/machine-frames.test.ts test/mcp test/oauth-page.test.ts test/tool-websearch.test.ts
-# 从 packages/tui
-bun test test/component/dialog-update.test.tsx
-# 扫荡后重建 cli dist 使二进制反映最终源码，再跑品牌审计（Task 6 pending 清单须全部消解）
+bun test test/machine-frames.test.ts test/mcp test/oauth-page.test.ts test/tool-websearch.test.ts test/plugin/skill.test.ts test/session-error.test.ts test/snapshot.test.ts test/plugin/provider/claude-agent/claude/tools.test.ts
+# 从 packages/cli
+bun test --timeout 30000 test/acp/session.test.ts test/service.test.ts test/service-lifecycle.test.ts test/updater-install.test.ts test/retained-image.test.ts test/pair-remote-consent.test.ts
+# 从 packages/tui（renderer 测试——先读 .opencode/skills/tui-tests/SKILL.md）
+bun test test/component/dialog-update.test.tsx test/cli/tui/dialog-mcp.test.tsx test/feature-plugins/sidebar-footer.test.tsx
+# 从 packages/client
+bun test test/service.test.ts
+# cli-rs（cargo 经包脚本——安装 OpenTUI native；crate 名以 Cargo.toml 为准；fixture 依赖 transient-red 记录不视为失败）
+bun run --cwd packages/cli-rs cargo test -p opencode-cli -p opencode-tui -p opencode-tui-ui -p opencode-service -p opencode-acp
+# 扫荡后重建 cli dist（600000ms 或 background+输出文件），再品牌审计
 # 从 packages/cli: bun run script/build.ts --single --skip-install
 # 从仓库根
-bun script/brand/check.ts --require-targets   # 预期零泄漏（功能 allowance 覆盖；transform-covered 串构建后已替换）
-# 迭代期不做全量编译检查（AGENTS.md）：受影响包目录跑 bun typecheck（core/server/tui/plugin-browser/cli）；
-# 全量 bun run check 留 Task 10 出口一次性跑
+bun script/brand/check.ts --require-targets   # 预期零泄漏（99 pending 全消解；功能 allowance 覆盖）
+# 迭代期受影响包目录 bun typecheck（core/server/tui/plugin-browser/cli/client/plugin）；全量 bun run check 留 Task 10
 ```
 
 - [ ] **Step 5: 提交**
 
 ```powershell
-git add packages/core packages/server packages/tui packages/plugin-browser packages/cli-rs/crates packages/cli/src/commands packages/cli/src/acp/service.ts packages/cli/script/postinstall.mjs
+git add packages/core packages/server packages/tui packages/plugin-browser packages/client/src/service-contender.ts packages/plugin/src/runtime.ts packages/cli/src packages/cli/script/postinstall.mjs packages/cli/test packages/cli-rs/crates packages/cli-rs/parity/component/E.18b-system.tsx
 git commit -m "feat(core): sweep residual display branding across surviving packages"
 ```
+（cli-rs **fixtures** 不动——Task 9 所有；**parity/component/E.18b-system.tsx 是 fixture 生成器脚本（源），属 Task 8**。cargo test 若产生非 fixture 工件变更须调查。不 stage docs/ 计划文件。）
 
-**Merge checkpoint：** 扫荡每次上游 merge 后用 brand check 重derive（文件移动/新增）；surgical 文件（测试断言）只改特定行；`"OC | "` 前缀与 transform-covered 串为已知 residual。
+**Merge checkpoint：** 扫荡每次上游 merge 后用 brand check + 源码 grep 重derive（文件移动/新增）；surgical 文件只改断言行 + lowercase 命令词；`"OC | "` 前缀、transform-covered 源串、skill-docs 上游 URL/命令引用、Rust spec 命令词为已知 residual。
 
 ---
 
@@ -599,7 +675,7 @@ git commit -m "feat(core): sweep residual display branding across surviving pack
 
 **依赖：** Tasks 3/5/6/8（品牌化 + 排序后的 TS CLI 与 cli-rs 源码就位）
 
-**原则：** 品牌改 TS CLI help/error 文本 + cli-rs 排序/品牌后，fixtures 须对**品牌化构建**再生成。v2.6.5 fixture 集远大于旧 4 help + 6 parity（新增 auth.*/service.*/pair/plugin.* 等）→ 再生成须覆盖全集。Rust 单独品牌化会在 `output.rs` 字节比对失败直到从品牌化 TS CLI 重录。
+**原则：** fixtures 由**未 transform 的 TS 源码**生成（`cli-output.ts`/`parity/fixtures.ts` 跑 `bun src/index.ts` + 直接 import TS 源，**非品牌化构建**——见 Task 8 parity 块确证）。Task 8 已 surgical 扫荡 fixture 耦合的 TS 源（commands.ts 5 描述、dialog-update 5 行、tool-display L123、footer L57、parity/component/E.18b-system.tsx L240）+ cli-rs 排序/品牌，故本任务从**已扫荡的 TS 源**再生成即产出品牌化 fixture，与扫荡后 Rust 字节比对绿。v2.6.5 fixture 集远大于旧 4 help + 6 parity（新增 auth.*/service.*/pair/plugin.* 等）→ 再生成须覆盖全集。**前提**：Task 8 的 TS 源 additions 全部就位，否则 regen 仍产 "OpenCode" 致 output.rs/system.rs 永久红（**绝不手改 fixture 凑绿**）。旧 fork fixture 为 build 派生、源码不可复现；本计划源码同步使再生成可复现。
 
 > **Task 3 质量审查 Minor #1（折入本任务）**：Rust 侧 `auth.rs` `load_integrations` match 与 `model.rs` `POPULAR_PROVIDERS` 两处 pin 缺正向 myopenbuild-first 覆盖（现有 fixtures/tests 无 myopenbuild 行，仅回归保护）。再生成时给现有 tests/all 用例（如 `models.rs` `lists_every_provider_of_the_integration_just_connected`）经 `support::Fake` harness 加一条 myopenbuild provider/integration 行并断言其置顶。
 
@@ -740,3 +816,6 @@ git commit -m "docs(fork): rewrite registry for v2.6.5 baseline with intent disp
 - **Task 5 ✅**（commit `03cce1231c`，24 文件 +142/−182；中途取消一次，原会话续接补齐测试/lock/门后 amend 闭合）：CLI 发布身份 clean rename——package.json name/bin/brand-dep、bin git mv+opencode2 删、build/build-node/pack/vite.node.config、4 dev imports、Dockerfile、turbo、fetch-cli.mjs、service-smoke 一行（旧 fork publish 意图，初版清单遗漏经跟进补入并 smoke 全生命周期 exit 0）、commands.ts 仅 L73 fallback（控制器批准例外：测试从源码跑无 define）、6 identity 测试 TDD red 9/6→green 15 pass/101 expects。门：build --single --skip-install 产出 dist/cli-windows-x64/bin/myopenbuild.exe（276MB，subpkg name myopenbuild-cli-windows-x64，--version/--help USAGE 品牌化，DESCRIPTION 仍 OpenCode 属预期 pre-Task 6/8）；turbo --filter=myopenbuild 1/1 绿（2336 文件无类型错）；lock 经 spec+quality 双重程序化证明身份级惰性（1361 specs 零增减、sha512 零变化、1479→1461 纯 hoist 去重、6 linux-gnu 包 libc 元数据、无 mirror URL）。spec ✅（10 项证据）、quality **Yes**（零 Critical/Important；命名契约五面机械一致、legacyCommand 删除超旧 fork 完整度、白名单外科保留且 basic-auth 仍被积极断言）。Minor 处置：nix/opencode.nix+patches/install-korean-ime-fix.sh+.github CI/release 脚本包装残留记 registry 追踪（faithful 保留）；pack.ts opencodeSourceBinary 死条件继承保留；postinstall.mjs 显示串增补入 Task 8（不入二进制 brand check 抓不到，旧 fork 亦遗漏）；build-node 标记 transient 与 acp terminal-auth transient 由 Task 8 闭合；fetch-cli destName↔Rust 耦合 Phase 2 闭合（代码现场已注释）。commit 混入 5 行计划文档编辑（已发生，接受；后续任务指示 implementer 不 stage 控制器计划编辑）。
 - **Task 6 预检（控制器）**：brand check 门序语义核定——check 扫二进制裸字节（binaryBrandLeaks），非 transform 包显示串 Task 8 才扫荡 → Task 6 新鲜二进制审计预期暴露待扫荡泄漏，三分类门（功能→anchored allowance+正/负测试；transform 漏网→必修 bug；非 transform 显示串→pending-sweep 清单交 Task 8，不加 allowance 不越界）。Task 8 扫荡后重建再审计须清零；Task 10 出口对新鲜构建审计。api-skill 再生成缺口补入：opencode-api-skill.test.ts 逐字节比对 render() 与已提交 md，挂载后必须 generate:api-skill 再生成并提交（旧 fork 303c52aeb2 精确形态已核：注释块+import+INDEX_HEADER+render 返回双 wrap；该 commit 再生成 api.md+api/session/index.md）。Brand 导出面确认（siteURL/updateAPIBaseURL），cli 已有 @myopenbuild/brand dep。usage.tsx hoist 方案预核（goName 完整字面量，5 处标题模板，不动 planName/body/experiments）。updater 旧 fork 10 hunks 精确核（t6-old-updater-diff.txt）：大写未改串归 transform（L52/248/413/544/553，测试不断言）；lowercase retry 命令词 7 处 re-derive（L249/334/381/462/545/584/602）；brew formula/URL/installedFormula 检测功能保留。test diff 65+/65−（t6-old-updater-test-diff.txt）：node define gate opencode2-node→myopenbuild-node 双侧；brew 引用与 opencode-ai@1.0.0 负 fixture 保留。build.ts 挂载精确形态核（import+首匹配注释+appAssetsPlugin 后 solidPlugin 前；旧 fork 仅 build.ts 挂载，build-node/vite.node 零挂载）。
 - **Task 7 预检（控制器）**：旧 fork 远程链 diff 全核（t7-old-remote-diff.txt 7550B：ssh remote-cli 12+/12−、wsl 3+/3−、bootstrap binaryPath+test 各 1、retained-image 源+test 各 1）。v2.6.5 落点逐行映射：ssh/command.js L445-448/476/507/514/519/525（bootstrap.js 零引用）；wsl/runtime.js DISCOVER_SCRIPT L74-100 全候选+installScript L195/197（L281 纯目录保留；state/config opencode 路径保留；service.js basicAuth user 保留）。**计划修正**：retained-image pattern opencode- 保留（旧 fork 未改，内部工件名+过渡期孤儿风险）仅 2 行 faithful；ssh-askpass.ts 零身份引用移除清单；pair.ts L77 surgical（pair-remote-consent.test.ts L114/116 断言）+lowercase 命令词 7 处；Step 5 门修正（brand check 对 JS 插件无意义→node --check 语法门+grep 核对；补 retained-image/pair-remote-consent 测试）。Phase 2 边界：插件 UI 显示串/locales 值/whatsnew changelog URL；内部标识符（install-opencode/opencodeChecks/i18n 键）永久保留。desktop AGENTS.md 约束注入：CommonJS Psychoscript、零 Rust 改动、desktop 无测试。
+- **Task 6 ✅**（commit `9cd20a72e7`，9 文件 +125/−93）：build.ts brandTransform 挂载（appAssetsPlugin 后、solidPlugin 前，首匹配注释）；usage.tsx hoist（goName 完整字面量 "OpenCode Go"/"OpenCode Go Plus"/"OpenCode Go Teams"，5 处标题模板 L359/370/373/375/380 改 `${goName}`，不动 planName/body/experiments——风险 #9 闭合）；generate-api-skill.ts transformBrandText 挂载（注释块+import+INDEX_HEADER+render 双 wrap，旧 fork 303c52aeb2 faithful）+ generate:api-skill 再生成提交 md；updater.ts 10 hunks（manifest regex/version-check Brand.updateAPIBaseURL/curl install+bin/managed 显示串）+ 7 lowercase retry 命令词 re-derive（L249/334/381/462/545/584/602）；updater-install.test blob 字节一致；4 条新 anchored BINARY_ALLOWANCES（整段覆盖、fail-closed）。门：script/brand 目录 bun test 58 pass/0 fail/154 expects；updater-install 绿；build --single --skip-install 产出品牌化二进制；**brand check exit 1 含 99 条 category-3 泄漏（预期 pre-Task-8）+ 零 category-2**（门序语义符合 Task 6 预检三分类）。spec review ✅（所有门独立重跑；allowance fail-closed 健全；99 泄漏全 category-3 pending-sweep 清单完整交 Task 8）。quality review：1 Important（shared.ts 池邻近注释 "8-byte length field" 误——实为 u32 字段值 8）+ 2 Minor（re-triage 指引子句；usage.tsx hoist 机制/防简化注释）。
+- **Task 6 跟进 ✅**（commit `91dcd3bbb2`，comment-only 2 文件 +6/−3，无 amend）：控制器批准全部 3 项 quality 发现，修复轮提交（shared.ts 池邻近注释 L79-82 纠正 u32 字段值 8；re-triage 指引；usage.tsx hoist 防简化注释）。58 pass/154 expects 不变。控制器 git show 核验 comment-only。**Task 6 全闭合。**
+- **Task 8 预检（控制器）**：全落点逐行核（旧 cli-rs diff 全读 t8-old-clirs-diff.txt、旧 cli/tui diff、skill-docs diff）：machine.rs L363 显示 + L610 内嵌测试同步（L361/367 opencode-worker 保留）；upgrade.rs L47（opencode-native 保留，无 TS 镜像，cli/tests/delegate.rs L207-208 同步）；dialogs/pair.rs L139；acp service.rs L64/65/**L70 terminal-auth**（L91 agentInfo "OpenCode" 保留——协议身份）；auth.rs/integration/mod.rs/models.rs **Task 3 已完成无 Task 8 工作**（grep 确证仅受保护集成名/注释）；error-component.tsx **源不动**（L242 transform-covered，无 parity consumer/无 Rust 镜像/无测试 pin，旧 fork surgical 冗余）。**parity 耦合调查（关键新发现，已确证）**：fixture 由未 transform TS 源生成（client.ts command("ts")=bun src/index.ts；parity/cli/root bunfig 仅 solid+tui preload；brandTransform 是 build plugin 非 runtime；fixtures 脚本无 brand preload）。`git show 46282aaf07` 确证旧 fork publish commit 源仅改 ROOT 但同 commit help fixture 全 5 描述品牌化 → 旧 fork fixture **build 派生、非源码可复现**（再生成管线潜在红）。**分类**：fixture 耦合（须同步 TS 源）= args.rs↔commands.ts L74/79/96/111/421、update.rs↔dialog-update.tsx L88/113/118/123/127、system.rs L884↔parity/component/E.18b-system.tsx L240 注入串、tool_info.rs L250↔tool-display.ts L123（+test L30）、sidebar_footer.rs L78↔footer.tsx L57（+test L93）；直接自包含（串不在任何 fixture，grep 确证）= title.rs/mini shell.rs/permission.rs/footers permission.rs/complete.rs/pane.rs/error_details.rs/machine.rs/pair.rs/upgrade.rs/service/{stop,ensure,connect}.rs/acp service.rs/npm.rs。受保护 fixture 保留 = E.16/E.17a 集成 catalog 名、P.3 mermaid 语料、OpenCode Go。**计划修正写入**：parity 耦合决策块（BINDING）、tui 段（dialog-update 全 5 行 + tool-display 移入 surgical + footer fixture 耦合标注）、commands.ts 全 5 描述、cli-rs 段（args/update/sidebar fixture 耦合标注 + tool_info 纠正 + E.18b 脚本源改动 + title/mini 自包含）、测试同步映射（tool-display.test L30 + E.18b L240 + delegate L207-208 + machine L610）、known-transient 语义澄清（fixture 耦合 transient-red vs 直接断言即绿）、git add 增 parity/component/E.18b-system.tsx（源非 fixture）、acp L70、Task 3 无工作注。**Task 8 范围/测试同步/保留边界全闭合，待 implementer。**
