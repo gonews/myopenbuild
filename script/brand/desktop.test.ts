@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { LEAK_PATTERN, rustLiteralBodies } from "./shared"
+import { LEAK_PATTERN, localeValueLeaks, rustLiteralBodies } from "./shared"
 import { rustLiteralSpans, sweepFile, sweepJsonText, transformDisplayValue } from "./desktop"
 
 const script = fileURLToPath(new URL("./desktop.ts", import.meta.url))
@@ -74,7 +74,7 @@ describe("sweepJsonText", () => {
       "settings.about.website": "www.opencode.ai",
       "desktop.backgroundNotice.message": "OpenCode keeps going",
     })
-    const { text, changes } = sweepJsonText(input, "en")
+    const { text, changes } = sweepJsonText(input, "locales/rune/en.json")
     const parsed = JSON.parse(text)
     expect(changes).toBe(3)
     expect(parsed["rune.egg.title"]).toBe("myopenbuild")
@@ -85,23 +85,23 @@ describe("sweepJsonText", () => {
 
   test("preserves the sync.ts byte format and is idempotent", () => {
     const input = catalog({ "a.title": "OpenCode", "b.note": "plain" })
-    const first = sweepJsonText(input, "en")
+    const first = sweepJsonText(input, "locales/official/en.json")
     expect(first.text).toBe(catalog({ "a.title": "myopenbuild", "b.note": "plain" }))
-    const second = sweepJsonText(first.text, "en")
+    const second = sweepJsonText(first.text, "locales/official/en.json")
     expect(second.changes).toBe(0)
     expect(second.text).toBe(first.text)
   })
 
   test("reports zero changes for a catalog with no display leak", () => {
     const input = catalog({ "a.kept": "OpenCode Go", "a.url": "https://opencode.ai/console", "a.id": "opencode.json" })
-    const { text, changes } = sweepJsonText(input, "en")
+    const { text, changes } = sweepJsonText(input, "locales/official/en.json")
     expect(changes).toBe(0)
     expect(text).toBe(input)
   })
 
   test("rephrases an inflected kept-name via the locale override instead of breaking it", () => {
     const input = catalog({ "usage.signedOut.title": "Et ole kirjautunut OpenCode Consoleen" })
-    const { text, changes } = sweepJsonText(input, "fi")
+    const { text, changes } = sweepJsonText(input, "locales/official/fi.json")
     expect(changes).toBe(1)
     expect(JSON.parse(text)["usage.signedOut.title"]).toBe("Et ole kirjautunut OpenCode Console -palveluun")
     expect(LEAK_PATTERN.test(JSON.parse(text)["usage.signedOut.title"])).toBe(false)
@@ -109,19 +109,84 @@ describe("sweepJsonText", () => {
 
   test("rebrands the localized Faroese website display", () => {
     const input = catalog({ "settings.about.website": "www.opna koda.ai" })
-    const { text } = sweepJsonText(input, "fo")
+    const { text } = sweepJsonText(input, "locales/official/fo.json")
     expect(JSON.parse(text)["settings.about.website"]).toBe("www.myopenbuild.com")
   })
 
-  test("rebrands the kept integration display name and seed source per the zero-leak mandate", () => {
+  test("keeps the upstream integration display name and seed source via key-scoped allowances", () => {
     const input = catalog({
       "provider.connect.opencode.name": "OpenCode",
       "rune.storage.seedFailed.title": "Could not import from OpenCode Desktop",
     })
-    const { text, changes } = sweepJsonText(input, "en")
-    expect(changes).toBe(2)
-    expect(JSON.parse(text)["provider.connect.opencode.name"]).toBe("myopenbuild")
-    expect(JSON.parse(text)["rune.storage.seedFailed.title"]).toBe("Could not import from myopenbuild Desktop")
+    const { text, changes } = sweepJsonText(input, "locales/rune/en.json")
+    expect(changes).toBe(0)
+    expect(text).toBe(input)
+  })
+})
+
+describe("locale key allowances", () => {
+  test("keep the upstream provider display name in every locale layer", () => {
+    const official = catalog({ "provider.connect.opencode.name": "OpenCode" })
+    expect(sweepJsonText(official, "locales/official/en.json").changes).toBe(0)
+    expect(sweepJsonText(official, "locales/official/en.json").text).toBe(official)
+    // the fill layer's kept-name variant stays too (the leak pattern already excludes it)
+    const fill = catalog({ "provider.connect.opencode.name": "OpenCode Console" })
+    expect(sweepJsonText(fill, "locales/fill/de.json").changes).toBe(0)
+    expect(sweepJsonText(fill, "locales/fill/de.json").text).toBe(fill)
+  })
+
+  test("keep the seed source messages, the German compound, and the bare relaunch target", () => {
+    const input = catalog({
+      "rune.storage.seedDroppedDrafts.description": "Deine OpenCode-Desktop-Daten wurden nicht verändert.",
+      "rune.storage.seedFailed.descriptionRetry": "Nepodařilo se importovat nastavení a karty z OpenCode Desktop ({{why}}). Zavřete OpenCode Desktop a znovu spusťte OpenCode, aby se import zopakoval. Vaše data se nezměnila.",
+      "rune.storage.seedFailed.title": "Could not import from OpenCode Desktop",
+    })
+    const { text, changes } = sweepJsonText(input, "locales/fill/cs.json")
+    expect(changes).toBe(0)
+    expect(text).toBe(input)
+  })
+
+  test("do not exempt other keys in the same file", () => {
+    const input = catalog({
+      "provider.connect.opencode.name": "OpenCode",
+      "desktop.backgroundNotice.message": "OpenCode keeps going",
+    })
+    const { text, changes } = sweepJsonText(input, "locales/official/en.json")
+    expect(changes).toBe(1)
+    const parsed = JSON.parse(text)
+    expect(parsed["provider.connect.opencode.name"]).toBe("OpenCode")
+    expect(parsed["desktop.backgroundNotice.message"]).toBe("myopenbuild keeps going")
+  })
+
+  test("do not exempt other OpenCode phrases inside the same seed value", () => {
+    // phrase-level, not whole-value: only the "OpenCode Desktop" span is protected here
+    const input = catalog({ "rune.storage.seedFailed.title": "OpenCode Desktop and OpenCode" })
+    const { text, changes } = sweepJsonText(input, "locales/rune/en.json")
+    expect(changes).toBe(1)
+    expect(JSON.parse(text)["rune.storage.seedFailed.title"]).toBe("OpenCode Desktop and myopenbuild")
+  })
+
+  test("do not exempt non-matching files", () => {
+    const input = catalog({ "rune.storage.seedFailed.title": "Could not import from OpenCode Desktop" })
+    // the seed allowance covers the fill and rune layers only
+    const official = sweepJsonText(input, "locales/official/en.json")
+    expect(official.changes).toBe(1)
+    expect(JSON.parse(official.text)["rune.storage.seedFailed.title"]).toBe("Could not import from myopenbuild Desktop")
+    // a non-locale JSON path matches no allowance at all
+    const other = sweepJsonText(input, "plugins/en.json")
+    expect(other.changes).toBe(1)
+    expect(JSON.parse(other.text)["rune.storage.seedFailed.title"]).toBe("Could not import from myopenbuild Desktop")
+  })
+
+  test("check side: exempt spans do not count as leaks, everything else does", () => {
+    expect(localeValueLeaks("locales/official/en.json", "provider.connect.opencode.name", "OpenCode")).toBe(false)
+    expect(localeValueLeaks("locales/fill/de.json", "rune.storage.seedDroppedDrafts.description", "Deine OpenCode-Desktop-Daten wurden nicht verändert.")).toBe(false)
+    expect(localeValueLeaks("locales/fill/cs.json", "rune.storage.seedFailed.descriptionRetry", "Zavřete OpenCode Desktop a znovu spusťte OpenCode.")).toBe(false)
+    // a bare token outside the literal span still leaks
+    expect(localeValueLeaks("locales/rune/en.json", "rune.storage.seedFailed.title", "OpenCode Desktop and OpenCode")).toBe(true)
+    // other keys and non-locale files are never exempt
+    expect(localeValueLeaks("locales/official/en.json", "desktop.backgroundNotice.message", "OpenCode keeps going")).toBe(true)
+    expect(localeValueLeaks("plugins/en.json", "provider.connect.opencode.name", "OpenCode")).toBe(true)
   })
 })
 

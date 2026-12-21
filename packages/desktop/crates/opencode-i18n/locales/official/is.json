@@ -841,7 +841,7 @@
   "provider.connect.oauth.paste.description": "Ef vafrinn nær ekki sambandi við vélina sem keyrir myopenbuild skaltu líma slóðina sem honum var vísað á.",
   "provider.connect.oauth.paste.toggle": "Skráirðu þig inn úr öðru tæki?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "myopenbuild-skilríkin þín verða geymd á þessum netþjóni. Líkön verða tiltæk í gegnum þennan netþjón.",
   "provider.connect.remote.label": "á {{server}}",
   "provider.connect.status.failed": "Heimild mistókst: {{error}}",

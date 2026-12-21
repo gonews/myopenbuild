@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Kui sinu brauser ei pääse myopenbuild'i käitavasse masinasse, kleebi URL, kuhu sind suunati.",
   "provider.connect.oauth.paste.toggle": "Logid sisse teisest seadmest?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Sinu myopenbuild'i mandaadid salvestatakse sellesse serverisse. Mudelid on saadaval selle serveri kaudu.",
   "provider.connect.remote.label": "serveris {{server}}",
   "provider.connect.status.failed": "Autoriseerimine ebaõnnestus: {{error}}",

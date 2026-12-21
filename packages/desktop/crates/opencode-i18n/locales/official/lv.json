@@ -848,7 +848,7 @@
   "provider.connect.oauth.paste.description": "Ja pārlūkprogramma nevar sasniegt datoru, kurā darbojas myopenbuild, ielīmējiet URL, uz kuru tā tika novirzīta.",
   "provider.connect.oauth.paste.toggle": "Pierakstāties no citas ierīces?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Jūsu myopenbuild akreditācijas dati tiks glabāti šajā serverī. Modeļi būs pieejami caur šo serveri.",
   "provider.connect.remote.label": "serverī {{server}}",
   "provider.connect.status.failed": "Autorizācija neizdevās: {{error}}",

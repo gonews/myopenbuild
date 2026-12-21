@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "ប្រសិនបើកម្មវិធីរុករករបស់អ្នកមិនអាចទៅដល់ម៉ាស៊ីនដែលកំពុងដំណើរការ myopenbuild សូមបិទភ្ជាប់ URL ដែលវាត្រូវបានបញ្ជូនបន្តទៅ។",
   "provider.connect.oauth.paste.toggle": "ចូលគណនីពីឧបករណ៍ផ្សេង?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "អត្តសញ្ញាណ myopenbuild របស់អ្នកនឹងត្រូវបានរក្សាទុកនៅលើម៉ាស៊ីនមេនេះ។ ម៉ូដែលនឹងអាចប្រើបានតាមរយៈម៉ាស៊ីនមេនេះ។",
   "provider.connect.remote.label": "នៅលើ {{server}}",
   "provider.connect.status.failed": "ការអនុញ្ញាតបានបរាជ័យ៖ {{error}}",

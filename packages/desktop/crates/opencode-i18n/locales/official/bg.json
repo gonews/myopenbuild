@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Ако браузърът ви няма достъп до машината, на която работи myopenbuild, поставете URL адреса, към който е бил пренасочен.",
   "provider.connect.oauth.paste.toggle": "Влизате от друго устройство?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Идентификационните ви данни за myopenbuild ще се съхраняват на този сървър. Моделите ще бъдат достъпни чрез този сървър.",
   "provider.connect.remote.label": "на {{server}}",
   "provider.connect.status.failed": "Упълномощаването е неуспешно: {{error}}",

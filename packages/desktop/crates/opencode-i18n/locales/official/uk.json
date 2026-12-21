@@ -856,7 +856,7 @@
   "provider.connect.oauth.paste.description": "Якщо браузер не може зв’язатися з машиною, на якій працює myopenbuild, вставте URL, на який вас перенаправило.",
   "provider.connect.oauth.paste.toggle": "Входите з іншого пристрою?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Ваші облікові дані myopenbuild зберігатимуться на цьому сервері. Моделі будуть доступні через цей сервер.",
   "provider.connect.remote.label": "на {{server}}",
   "provider.connect.status.failed": "Авторизація не вдалася: {{error}}",

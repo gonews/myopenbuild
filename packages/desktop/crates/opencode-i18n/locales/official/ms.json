@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Jika pelayar anda tidak dapat mencapai mesin yang menjalankan myopenbuild, tampal URL yang menjadi destinasi ubah halanya.",
   "provider.connect.oauth.paste.toggle": "Log masuk daripada peranti lain?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Kelayakan myopenbuild anda akan disimpan pada pelayan ini. Model akan tersedia melalui pelayan ini.",
   "provider.connect.remote.label": "pada {{server}}",
   "provider.connect.status.failed": "Kebenaran gagal: {{error}}",

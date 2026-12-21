@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Wenn Ihr Browser den Rechner, auf dem myopenbuild läuft, nicht erreicht, fügen Sie die URL ein, zu der er weitergeleitet wurde.",
   "provider.connect.oauth.paste.toggle": "Anmeldung von einem anderen Gerät?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Ihre myopenbuild-Anmeldedaten werden auf diesem Server gespeichert. Modelle sind über diesen Server verfügbar.",
   "provider.connect.remote.label": "auf {{server}}",
   "provider.connect.status.failed": "Autorisierung fehlgeschlagen: {{error}}",

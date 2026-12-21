@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "আপনার ব্রাউজার যদি myopenbuild চালানো মেশিনে পৌঁছাতে না পারে, তবে যে URL-এ রিডাইরেক্ট করা হয়েছে সেটি পেস্ট করুন।",
   "provider.connect.oauth.paste.toggle": "অন্য ডিভাইস থেকে সাইন ইন করছেন?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "আপনার myopenbuild শংসাপত্র এই সার্ভারে সংরক্ষিত হবে। মডেলগুলি এই সার্ভারের মাধ্যমে উপলব্ধ হবে।",
   "provider.connect.remote.label": "{{server}}-এ",
   "provider.connect.status.failed": "অনুমোদন ব্যর্থ হয়েছে: {{error}}",

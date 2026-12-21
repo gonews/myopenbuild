@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Agar brauzeringiz myopenbuild ishlayotgan kompyuterga ulana olmasa, u yo‘naltirilgan URL manzilini joylashtiring.",
   "provider.connect.oauth.paste.toggle": "Boshqa qurilmadan kiryapsizmi?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "myopenbuild hisob ma’lumotlaringiz ushbu serverda saqlanadi. Modellar shu server orqali mavjud bo‘ladi.",
   "provider.connect.remote.label": "{{server}} da",
   "provider.connect.status.failed": "Avtorizatsiya amalga oshmadi: {{error}}",

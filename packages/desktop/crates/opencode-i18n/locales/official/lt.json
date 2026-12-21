@@ -857,7 +857,7 @@
   "provider.connect.oauth.paste.description": "Jei naršyklė negali pasiekti kompiuterio, kuriame veikia myopenbuild, įklijuokite URL, į kurį buvote nukreipti.",
   "provider.connect.oauth.paste.toggle": "Jungiatės iš kito įrenginio?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Jūsų myopenbuild prisijungimo duomenys bus saugomi šiame serveryje. Modeliai bus pasiekiami per šį serverį.",
   "provider.connect.remote.label": "serveryje {{server}}",
   "provider.connect.status.failed": "Autorizacija nepavyko: {{error}}",

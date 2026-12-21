@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "သင့်ဘရောက်ဇာသည် myopenbuild လုပ်ဆောင်နေသော စက်သို့ မရောက်နိုင်ပါက ၎င်း လမ်းလွှဲပေးခဲ့သော URL ကို ကူးထည့်ပါ။",
   "provider.connect.oauth.paste.toggle": "အခြားစက်မှ အကောင့်ဝင်နေပါသလား။",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "သင်၏ myopenbuild အထောက်အထားများကို ဤဆာဗာတွင် သိမ်းဆည်းမည်။ မော်ဒယ်များကို ဤဆာဗာမှတစ်ဆင့် အသုံးပြုနိုင်မည်။",
   "provider.connect.remote.label": "{{server}} ပေါ်တွင်",
   "provider.connect.status.failed": "ခွင့်ပြုချက် မအောင်မြင်ပါ- {{error}}",

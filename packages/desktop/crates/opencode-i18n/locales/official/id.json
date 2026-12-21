@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Jika peramban Anda tidak dapat menjangkau mesin yang menjalankan myopenbuild, tempel URL tujuan pengalihannya.",
   "provider.connect.oauth.paste.toggle": "Masuk dari perangkat lain?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Kredensial myopenbuild Anda akan disimpan di server ini. Model akan tersedia melalui server ini.",
   "provider.connect.remote.label": "di {{server}}",
   "provider.connect.status.failed": "Otorisasi gagal: {{error}}",

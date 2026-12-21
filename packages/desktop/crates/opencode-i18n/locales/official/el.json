@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Αν το πρόγραμμα περιήγησης δεν μπορεί να φτάσει στο μηχάνημα που εκτελεί το myopenbuild, επικολλήστε το URL στο οποίο ανακατευθύνθηκε.",
   "provider.connect.oauth.paste.toggle": "Συνδέεστε από άλλη συσκευή;",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Τα διαπιστευτήρια του myopenbuild θα αποθηκευτούν σε αυτόν τον διακομιστή. Τα μοντέλα θα είναι διαθέσιμα μέσω αυτού του διακομιστή.",
   "provider.connect.remote.label": "στο {{server}}",
   "provider.connect.status.failed": "Η εξουσιοδότηση απέτυχε: {{error}}",

@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Tarayıcınız myopenbuild'u çalıştıran makineye erişemiyorsa, yönlendirildiği URL'yi yapıştırın.",
   "provider.connect.oauth.paste.toggle": "Başka bir cihazdan mı oturum açıyorsunuz?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "myopenbuild kimlik bilgileriniz bu sunucuda saklanacak. Modeller bu sunucu üzerinden kullanılabilir olacak.",
   "provider.connect.remote.label": "{{server}} üzerinde",
   "provider.connect.status.failed": "Yetkilendirme başarısız: {{error}}",

@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Jos selaimesi ei tavoita konetta, jolla myopenbuild on käynnissä, liitä URL-osoite, johon se ohjattiin.",
   "provider.connect.oauth.paste.toggle": "Kirjaudutko toiselta laitteelta?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "myopenbuild-tunnistetietosi tallennetaan tälle palvelimelle. Mallit ovat käytettävissä tämän palvelimen kautta.",
   "provider.connect.remote.label": "palvelimella {{server}}",
   "provider.connect.status.failed": "Valtuutus epäonnistui: {{error}}",

@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Ако прелистувачот не може да ја достигне машината на која работи myopenbuild, залепете ја адресата на која беше пренасочен.",
   "provider.connect.oauth.paste.toggle": "Се најавувате од друг уред?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Вашите myopenbuild акредитиви ќе се зачуваат на овој сервер. Моделите ќе бидат достапни преку овој сервер.",
   "provider.connect.remote.label": "на {{server}}",
   "provider.connect.status.failed": "Овластувањето не успеа: {{error}}",

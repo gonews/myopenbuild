@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "اگر مرورگر شما به دستگاهی که myopenbuild روی آن اجرا می‌شود دسترسی ندارد، نشانی‌ای را که به آن هدایت شد بچسبانید.",
   "provider.connect.oauth.paste.toggle": "از دستگاه دیگری وارد می‌شوید؟",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "اطلاعات ورود myopenbuild شما روی این سرور ذخیره می‌شود. مدل‌ها از طریق این سرور در دسترس خواهند بود.",
   "provider.connect.remote.label": "روی ⁨{{server}}⁩",
   "provider.connect.status.failed": "مجوز انجام نشد: {{error}}",

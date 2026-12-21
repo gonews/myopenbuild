@@ -872,7 +872,7 @@
   "provider.connect.oauth.paste.description": "إذا تعذر على المتصفح الوصول إلى الجهاز الذي يشغّل myopenbuild، فالصق عنوان URL الذي أُعيد توجيهه إليه.",
   "provider.connect.oauth.paste.toggle": "هل تسجّل الدخول من جهاز آخر؟",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "ستُخزَّن بيانات اعتماد myopenbuild على هذا الخادم. ستكون النماذج متاحة عبر هذا الخادم.",
   "provider.connect.remote.label": "على {{server}}",
   "provider.connect.status.failed": "فشل التفويض: {{error}}",

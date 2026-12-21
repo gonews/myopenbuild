@@ -127,6 +127,70 @@ export function rustFileAllowed(file: string, body: string): boolean {
   return RUST_FILE_ALLOWANCES.some((allowance) => allowance.file.test(file) && allowance.literal === body)
 }
 
+// Key-level exemptions for the locale catalogs: upstream identity values that must keep naming
+// the upstream product (the registry's functional allowlist, expressed as exemptions exactly
+// like RUST_FILE_ALLOWANCES). An entry exempts only the spans of its literal phrase inside
+// values of keys its key regex matches, in files its file regex matches — other OpenCode
+// tokens in the same value, other keys, and other files still leak. check.ts skips exempt
+// leak spans; desktop.ts keeps the exempt spans verbatim so a re-run never rebrands them.
+export const LOCALE_KEY_ALLOWANCES: ReadonlyArray<{ file: RegExp; key: RegExp; literal: string }> = [
+  // Upstream integration display name (registry functional allowlist; Phase 1 keeps the TS
+  // core integration.name and the ai provider name "OpenCode"): provider id "opencode" is the
+  // upstream opencode.ai Console/Zen service, so its connect row must keep reading "OpenCode".
+  { file: /locales[\\/](official|fill|rune|intl)[\\/].*\.json$/, key: /^provider\.connect\.opencode\.name$/, literal: "OpenCode" },
+  // Coexistence import source: the storage seed reads only the upstream official OpenCode
+  // Desktop data directory (dirs::official()), so its messages must keep naming that app.
+  // The seed keys ship in the fill and rune layers (fill carries most of the translations).
+  { file: /locales[\\/](fill|rune)[\\/].*\.json$/, key: /^rune\.storage\.seed/, literal: "OpenCode Desktop" },
+  // German hyphenates the same official app name ("OpenCode-Desktop-Daten", fill/de); the
+  // compound is the identical upstream identity, not a fork display token.
+  { file: /locales[\\/](fill|rune)[\\/].*\.json$/, key: /^rune\.storage\.seed/, literal: "OpenCode-Desktop" },
+  // The retry instruction names the official app as the relaunch target ("Close OpenCode
+  // Desktop and relaunch OpenCode", seven fill locales); the bare token is the same identity.
+  { file: /locales[\\/](fill|rune)[\\/].*\.json$/, key: /^rune\.storage\.seedFailed\.descriptionRetry$/, literal: "OpenCode" },
+]
+
+// The locale catalog files: flat key→display-value JSON under opencode-i18n/locales/<layer>/.
+// check.ts parses these and scans values with key context; other JSON (the locale list,
+// web manifests, theme files) keeps the raw-text scan.
+export const LOCALE_CATALOG = /locales[\\/](official|fill|rune|intl)[\\/][^\\/]+\.json$/
+
+/**
+ * Merged spans of allowance-literal occurrences in a locale value for this file/key. Both
+ * audit (check.ts) and sweep (desktop.ts) share this one definition of what is protected.
+ */
+export function localeAllowanceSpans(file: string, key: string, value: string): Array<[number, number]> {
+  const spans: Array<[number, number]> = []
+  for (const allowance of LOCALE_KEY_ALLOWANCES) {
+    if (!allowance.file.test(file) || !allowance.key.test(key)) continue
+    let at = value.indexOf(allowance.literal)
+    while (at !== -1) {
+      spans.push([at, at + allowance.literal.length])
+      at = value.indexOf(allowance.literal, at + allowance.literal.length)
+    }
+  }
+  const merged: Array<[number, number]> = []
+  for (const [start, end] of spans.sort((a, b) => a[0] - b[0])) {
+    const last = merged[merged.length - 1]
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end)
+    else merged.push([start, end])
+  }
+  return merged
+}
+
+/** Whether a locale value still has a leak outside its key-scoped allowance spans. */
+export function localeValueLeaks(file: string, key: string, value: string): boolean {
+  const spans = localeAllowanceSpans(file, key, value)
+  const leak = new RegExp(LEAK_PATTERN.source, "g")
+  let match: RegExpExecArray | null
+  while ((match = leak.exec(value)) !== null) {
+    const start = match.index
+    const end = start + match[0].length
+    if (!spans.some(([a, b]) => a <= start && end <= b)) return true
+  }
+  return false
+}
+
 // Vite appends `?query` to module ids in dev; Bun hands the plain path to onLoad.
 const SUFFIX = "(?:[?#].*)?"
 

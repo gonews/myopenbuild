@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Brauzeriniz myopenbuild işləyən maşına çata bilmirsə, yönləndirildiyi URL-i yapışdırın.",
   "provider.connect.oauth.paste.toggle": "Başqa cihazdan daxil olursunuz?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "myopenbuild giriş məlumatlarınız bu serverdə saxlanılacaq. Modellər bu server vasitəsilə əlçatan olacaq.",
   "provider.connect.remote.label": "{{server}} serverində",
   "provider.connect.status.failed": "Avtorizasiya uğursuz oldu: {{error}}",

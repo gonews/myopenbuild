@@ -848,7 +848,7 @@
   "provider.connect.oauth.paste.description": "Dacă browserul nu poate accesa mașina pe care rulează myopenbuild, lipește URL-ul către care a fost redirecționat.",
   "provider.connect.oauth.paste.toggle": "Te autentifici de pe alt dispozitiv?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Datele tale de autentificare myopenbuild vor fi stocate pe acest server. Modelele vor fi disponibile prin acest server.",
   "provider.connect.remote.label": "pe {{server}}",
   "provider.connect.status.failed": "Autorizare eșuată: {{error}}",

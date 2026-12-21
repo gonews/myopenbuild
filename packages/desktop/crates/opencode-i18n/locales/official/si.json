@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "ඔබගේ බ්‍රවුසරයට myopenbuild ධාවනය වන යන්ත්‍රය වෙත ළඟා විය නොහැකි නම්, එය යළි-යොමු කළ URL එක අලවන්න.",
   "provider.connect.oauth.paste.toggle": "වෙනත් උපාංගයකින් පුරනය වෙනවාද?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "ඔබගේ myopenbuild අක්තපත්‍ර මෙම සේවාදායකයේ ගබඩා කෙරේ. ආකෘති මෙම සේවාදායකය හරහා ලබා ගත හැක.",
   "provider.connect.remote.label": "{{server}} මත",
   "provider.connect.status.failed": "අවසරය අසාර්ථක විය: {{error}}",

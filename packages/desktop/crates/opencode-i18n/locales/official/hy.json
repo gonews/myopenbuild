@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Եթե ձեր դիտարկիչը չի կարողանում հասնել myopenbuild-ն աշխատեցնող մեքենային, տեղադրեք այն URL-ը, որին այն վերահղվել է։",
   "provider.connect.oauth.paste.toggle": "Մուտք եք գործում այլ սարքի՞ց",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Ձեր myopenbuild հավատարմագրերը կպահվեն այս սերվերում։ Մոդելները հասանելի կլինեն այս սերվերի միջոցով։",
   "provider.connect.remote.label": "{{server}}-ում",
   "provider.connect.status.failed": "Լիազորումը ձախողվեց՝ {{error}}",

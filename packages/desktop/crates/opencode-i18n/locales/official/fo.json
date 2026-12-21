@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Um kagin ikki røkkur telduna, sum koyrir myopenbuild, so set URL-in inn, sum hann varð víðarisendur til.",
   "provider.connect.oauth.paste.toggle": "Ritar tú inn frá aðrari eind?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "myopenbuild-trúnaðarupplýsingarnar verða goymdar á hesum ambætaranum. Modell verða tøk gjøgnum henda ambætaran.",
   "provider.connect.remote.label": "á {{server}}",
   "provider.connect.status.failed": "Heimild miseydnaðist: {{error}}",

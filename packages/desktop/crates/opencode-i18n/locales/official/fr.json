@@ -848,7 +848,7 @@
   "provider.connect.oauth.paste.description": "Si votre navigateur ne peut pas joindre la machine qui exécute myopenbuild, collez l’URL vers laquelle il a été redirigé.",
   "provider.connect.oauth.paste.toggle": "Connexion depuis un autre appareil ?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Vos identifiants myopenbuild seront stockés sur ce serveur. Les modèles seront disponibles via ce serveur.",
   "provider.connect.remote.label": "sur {{server}}",
   "provider.connect.status.failed": "Échec de l'autorisation : {{error}}",

@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "ຖ້າເບຣາວເຊີຂອງທ່ານບໍ່ສາມາດເຂົ້າເຖິງເຄື່ອງທີ່ແລ່ນ myopenbuild ໄດ້, ໃຫ້ວາງ URL ທີ່ມັນຖືກປ່ຽນເສັ້ນທາງໄປ.",
   "provider.connect.oauth.paste.toggle": "ກຳລັງເຂົ້າສູ່ລະບົບຈາກອຸປະກອນອື່ນບໍ?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "ຂໍ້ມູນປະຈຳຕົວ myopenbuild ຂອງທ່ານຈະຖືກເກັບໄວ້ໃນເຊີບເວີນີ້. ຕົວແບບຈະໃຊ້ໄດ້ຜ່ານເຊີບເວີນີ້.",
   "provider.connect.remote.label": "ໃນ {{server}}",
   "provider.connect.status.failed": "ການອະນຸຍາດລົ້ມເຫລວ: {{error}}",

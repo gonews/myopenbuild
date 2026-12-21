@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Hvis nettleseren ikke når maskinen som kjører myopenbuild, lim inn URL-en den ble omdirigert til.",
   "provider.connect.oauth.paste.toggle": "Logger du på fra en annen enhet?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "myopenbuild-legitimasjonen din lagres på denne serveren. Modellene blir tilgjengelige via denne serveren.",
   "provider.connect.remote.label": "på {{server}}",
   "provider.connect.status.failed": "Autorisering mislyktes: {{error}}",

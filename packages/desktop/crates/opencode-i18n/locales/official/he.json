@@ -848,7 +848,7 @@
   "provider.connect.oauth.paste.description": "אם הדפדפן לא יכול לגשת למחשב שמריץ את myopenbuild, הדבק את הכתובת שאליה הוא הופנה.",
   "provider.connect.oauth.paste.toggle": "מתחבר ממכשיר אחר?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "פרטי ההתחברות שלך ל-myopenbuild יאוחסנו בשרת זה. המודלים יהיו זמינים דרך שרת זה.",
   "provider.connect.remote.label": "ב-{{server}}",
   "provider.connect.status.failed": "ההרשאה נכשלה: {{error}}",

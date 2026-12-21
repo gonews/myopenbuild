@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Hvis din browser ikke kan nå den maskine, der kører myopenbuild, så indsæt den URL, den blev omdirigeret til.",
   "provider.connect.oauth.paste.toggle": "Logger du ind fra en anden enhed?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Dine myopenbuild-legitimationsoplysninger gemmes på denne server. Modeller bliver tilgængelige via denne server.",
   "provider.connect.remote.label": "på {{server}}",
   "provider.connect.status.failed": "Godkendelse mislykkedes: {{error}}",

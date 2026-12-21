@@ -848,7 +848,7 @@
   "provider.connect.oauth.paste.description": "Si tu navegador no puede acceder al equipo que ejecuta myopenbuild, pega la URL a la que fue redirigido.",
   "provider.connect.oauth.paste.toggle": "¿Inicias sesión desde otro dispositivo?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Tus credenciales de myopenbuild se guardarán en este servidor. Los modelos estarán disponibles a través de este servidor.",
   "provider.connect.remote.label": "en {{server}}",
   "provider.connect.status.failed": "Autorización fallida: {{error}}",

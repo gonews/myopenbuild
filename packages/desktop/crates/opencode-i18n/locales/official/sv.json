@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Om webbläsaren inte når datorn som kör myopenbuild klistrar du in URL:en den omdirigerades till.",
   "provider.connect.oauth.paste.toggle": "Loggar du in från en annan enhet?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Dina myopenbuild-autentiseringsuppgifter lagras på den här servern. Modellerna blir tillgängliga via den här servern.",
   "provider.connect.remote.label": "på {{server}}",
   "provider.connect.status.failed": "Auktorisering misslyckades: {{error}}",

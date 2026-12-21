@@ -5,10 +5,12 @@ import { fileURLToPath } from "node:url"
 import {
   FUNCTIONAL_LITERALS,
   LEAK_PATTERN,
+  LOCALE_CATALOG,
   RUST_BINARY_ALLOWANCES,
   RUST_SOURCE,
   binaryBrandLeaks,
   literalBodies,
+  localeValueLeaks,
   rustFileAllowed,
   rustLiteralBodies,
 } from "./shared"
@@ -30,8 +32,10 @@ if (gate.exitCode !== 0) {
 // registered functional/upstream contexts (binaryBrandLeaks) are exempted — a bare
 // "OpenCode" that matches none of them fails the audit. A target with no built files yet
 // matches nothing, so a partial build never fails the check. HTML and the web manifest are
-// markup (everything visible is display), so they are scanned as raw text; locales JSON and
-// plugin TOML are data (keys are lowercase, only display values can leak) and scan raw too.
+// markup (everything visible is display), so they are scanned as raw text; plugin TOML and
+// non-catalog JSON are data and scan raw too. Locale catalogs parse and scan value by value
+// with key context: LOCALE_KEY_ALLOWANCES exempts the upstream identity phrases (the provider
+// display name, the storage seed's official-app source) at phrase-span level, never whole values.
 // Rust sources scan string literals only (rustLiteralBodies): identifiers and comments stay
 // out of the audit, and RUST_SOURCE rejects any target/ build tree a glob might sweep in.
 const args = argv.slice(2)
@@ -73,6 +77,11 @@ for (const target of targets) {
           for (const body of literalBodies(text)) {
             if (FUNCTIONAL_LITERALS.has(body) || !LEAK_PATTERN.test(body) || rustFileAllowed(file, body)) continue
             leaks.push(`${file}: ${JSON.stringify(body.slice(0, 80))}`)
+          }
+        } else if (LOCALE_CATALOG.test(file)) {
+          for (const [key, value] of Object.entries(JSON.parse(text) as Record<string, unknown>)) {
+            if (typeof value !== "string" || !localeValueLeaks(file, key, value)) continue
+            leaks.push(`${file}: ${key}: ${JSON.stringify(value.slice(0, 80))}`)
           }
         } else if (LEAK_PATTERN.test(text)) {
           leaks.push(file)

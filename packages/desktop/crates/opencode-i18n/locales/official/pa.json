@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "جے تہاڈا براؤزر myopenbuild چلان آلی مشین تک نئیں اپڑ سکدا، تے جس URL تے ری ڈائریکٹ ہویا اوہ چپکاؤ۔",
   "provider.connect.oauth.paste.toggle": "کسے ہور ڈیوائس توں سائن ان کر رہے او؟",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "تہاڈیاں myopenbuild اسناد ایس سرور تے محفوظ ہون گیاں۔ ماڈل ایس سرور راہیں دستیاب ہون گے۔",
   "provider.connect.remote.label": "⁨{{server}}⁩ تے",
   "provider.connect.status.failed": "اختیار نئیں مل سکیا: ⁨{{error}}⁩",

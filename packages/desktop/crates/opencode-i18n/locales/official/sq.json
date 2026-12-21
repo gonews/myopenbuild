@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Nëse shfletuesi nuk arrin te makina ku ekzekutohet myopenbuild, ngjitni URL-në ku u ridrejtua.",
   "provider.connect.oauth.paste.toggle": "Po hyni nga një pajisje tjetër?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Kredencialet tuaja të myopenbuild do të ruhen në këtë server. Modelet do të jenë të disponueshme përmes këtij serveri.",
   "provider.connect.remote.label": "në {{server}}",
   "provider.connect.status.failed": "Autorizimi dështoi: {{error}}",

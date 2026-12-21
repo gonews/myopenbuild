@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "አሳሽዎ myopenbuildን የሚያሄደውን ማሽን መድረስ ካልቻለ፣ የተዛወረበትን URL ይለጥፉ።",
   "provider.connect.oauth.paste.toggle": "ከሌላ መሣሪያ እየገቡ ነው?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "የmyopenbuild ምስክርነቶችዎ በዚህ አገልጋይ ላይ ይቀመጣሉ። ሞዴሎች በዚህ አገልጋይ በኩል ይገኛሉ።",
   "provider.connect.remote.label": "በ{{server}} ላይ",
   "provider.connect.status.failed": "ፍቃድ መስጠት አልተሳካም፡ {{error}}",

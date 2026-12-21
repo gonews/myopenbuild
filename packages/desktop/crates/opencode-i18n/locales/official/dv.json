@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "myopenbuild ހިނގާ މެޝިނަށް ތިބާގެ ބްރައުޒަރ ނުގުޅެން ނަމަ، ރީޑައިރެކްޓް ކުރެވުނު URL ޕޭސްޓް ކުރާށެވެ.",
   "provider.connect.oauth.paste.toggle": "އެހެން ޑިވައިސްއަކުން ސައިން އިން ވަނީތަ؟",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "ތިބާގެ myopenbuild ކްރެޑެންޝަލްތައް ރައްކާވާނީ މި ސަރވަރގައެވެ. މޮޑެލްތައް ލިބޭނީ މި ސަރވަރ މެދުވެރިކޮށެވެ.",
   "provider.connect.remote.label": "⁨{{server}}⁩ ގައި",
   "provider.connect.status.failed": "ހުއްދަ ދިނުން ނާކާމިޔާބު: ⁨{{error}}⁩",

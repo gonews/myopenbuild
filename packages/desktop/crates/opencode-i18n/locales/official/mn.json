@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Хэрэв таны хөтөч myopenbuild ажиллаж буй машинд хүрч чадахгүй бол дахин чиглүүлсэн URL-ыг буулгана уу.",
   "provider.connect.oauth.paste.toggle": "Өөр төхөөрөмжөөс нэвтэрч байна уу?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Таны myopenbuild нэвтрэх мэдээлэл энэ сервер дээр хадгалагдана. Загварууд энэ серверээр дамжин ашиглагдана.",
   "provider.connect.remote.label": "{{server}} дээр",
   "provider.connect.status.failed": "Зөвшөөрөл амжилтгүй болсон: {{error}}",

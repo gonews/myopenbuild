@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "اگر آپ کا براؤزر myopenbuild چلانے والی مشین تک نہیں پہنچ سکتا تو وہ URL چسپاں کریں جس پر اسے ری ڈائریکٹ کیا گیا تھا۔",
   "provider.connect.oauth.paste.toggle": "کسی دوسری ڈیوائس سے سائن ان کر رہے ہیں؟",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "آپ کی myopenbuild اسناد اس سرور پر محفوظ ہوں گی۔ ماڈلز اسی سرور کے ذریعے دستیاب ہوں گے۔",
   "provider.connect.remote.label": "⁨{{server}}⁩ پر",
   "provider.connect.status.failed": "اجازت حاصل نہیں ہو سکی: ⁨{{error}}⁩",

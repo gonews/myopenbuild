@@ -849,7 +849,7 @@
   "provider.connect.oauth.paste.description": "Ako preglednik ne može pristupiti računalu na kojem radi myopenbuild, zalijepite URL na koji je preusmjeren.",
   "provider.connect.oauth.paste.toggle": "Prijavljujete se s drugog uređaja?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Vaše myopenbuild vjerodajnice bit će pohranjene na ovom poslužitelju. Modeli će biti dostupni putem ovog poslužitelja.",
   "provider.connect.remote.label": "na {{server}}",
   "provider.connect.status.failed": "Autorizacija nije uspjela: {{error}}",

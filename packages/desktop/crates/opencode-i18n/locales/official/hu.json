@@ -841,7 +841,7 @@
   "provider.connect.oauth.paste.description": "Ha a böngésző nem éri el az myopenbuild-ot futtató gépet, illessze be az URL-t, amelyre átirányította.",
   "provider.connect.oauth.paste.toggle": "Másik eszközről jelentkezik be?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Az myopenbuild hitelesítő adatait ez a szerver tárolja. A modellek ezen a szerveren keresztül érhetők el.",
   "provider.connect.remote.label": "itt: {{server}}",
   "provider.connect.status.failed": "Az engedélyezés sikertelen: {{error}}",

@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "브라우저가 myopenbuild를 실행 중인 컴퓨터에 접근할 수 없다면 리디렉션된 URL을 붙여넣으세요.",
   "provider.connect.oauth.paste.toggle": "다른 기기에서 로그인하시나요?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "myopenbuild 자격 증명이 이 서버에 저장됩니다. 모델은 이 서버를 통해 사용할 수 있습니다.",
   "provider.connect.remote.label": "{{server}}에서",
   "provider.connect.status.failed": "인증 실패: {{error}}",

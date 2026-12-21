@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Агар браузери шумо ба мошини иҷрокунандаи myopenbuild расида натавонад, URL-еро, ки ба он равона карда шуд, гузоред.",
   "provider.connect.oauth.paste.toggle": "Аз дастгоҳи дигар ворид мешавед?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Маълумоти воридшавии myopenbuild-и шумо дар ин сервер нигоҳ дошта мешавад. Моделҳо тавассути ин сервер дастрас хоҳанд буд.",
   "provider.connect.remote.label": "дар {{server}}",
   "provider.connect.status.failed": "Иҷозат дода нашуд: {{error}}",

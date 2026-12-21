@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "თუ ბრაუზერი ვერ უკავშირდება myopenbuild-ის გამშვებ კომპიუტერს, ჩასვით URL, რომელზეც გადამისამართდა.",
   "provider.connect.oauth.paste.toggle": "სხვა მოწყობილობიდან შედიხართ?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "თქვენი myopenbuild-ის მონაცემები ამ სერვერზე შეინახება. მოდელები ხელმისაწვდომი იქნება ამ სერვერის მეშვეობით.",
   "provider.connect.remote.label": "{{server}}-ზე",
   "provider.connect.status.failed": "ავტორიზაცია ვერ მოხერხდა: {{error}}",

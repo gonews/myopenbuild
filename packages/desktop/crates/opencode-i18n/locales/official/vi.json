@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Nếu trình duyệt không thể kết nối tới máy đang chạy myopenbuild, hãy dán URL mà nó được chuyển hướng đến.",
   "provider.connect.oauth.paste.toggle": "Đăng nhập từ thiết bị khác?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Thông tin xác thực myopenbuild của bạn sẽ được lưu trên máy chủ này. Các mô hình sẽ khả dụng thông qua máy chủ này.",
   "provider.connect.remote.label": "trên {{server}}",
   "provider.connect.status.failed": "Ủy quyền thất bại: {{error}}",

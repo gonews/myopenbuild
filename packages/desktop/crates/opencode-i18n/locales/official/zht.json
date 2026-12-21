@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "如果你的瀏覽器無法連到執行 myopenbuild 的電腦，請貼上它重新導向後的 URL。",
   "provider.connect.oauth.paste.toggle": "從其他裝置登入？",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "你的 myopenbuild 憑證將儲存在此伺服器上，模型將透過此伺服器提供。",
   "provider.connect.remote.label": "於 {{server}}",
   "provider.connect.status.failed": "授權失敗: {{error}}",

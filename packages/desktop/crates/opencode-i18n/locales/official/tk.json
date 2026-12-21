@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Brauzeriňiz myopenbuild işleýän kompýutere ýetip bilmese, onuň gönükdirilen URL-ini ýelmäň.",
   "provider.connect.oauth.paste.toggle": "Başga enjamdan girýärsiňizmi?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "myopenbuild giriş maglumatlaryňyz bu serwerde saklanar. Modeller şu serwer arkaly elýeterli bolar.",
   "provider.connect.remote.label": "{{server}} serwerinde",
   "provider.connect.status.failed": "Ygtyýarnama şowsuz: {{error}}",

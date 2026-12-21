@@ -856,7 +856,7 @@
   "provider.connect.oauth.paste.description": "Pokud se prohlížeč nemůže spojit se strojem, na kterém běží myopenbuild, vložte URL, na kterou byl přesměrován.",
   "provider.connect.oauth.paste.toggle": "Přihlašujete se z jiného zařízení?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Vaše přihlašovací údaje myopenbuild budou uloženy na tomto serveru. Modely budou dostupné prostřednictvím tohoto serveru.",
   "provider.connect.remote.label": "na {{server}}",
   "provider.connect.status.failed": "Autorizace se nezdařila: {{error}}",

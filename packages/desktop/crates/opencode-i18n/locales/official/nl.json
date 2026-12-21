@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "Als je browser de machine waarop myopenbuild draait niet kan bereiken, plak dan de URL waarnaar je bent doorgestuurd.",
   "provider.connect.oauth.paste.toggle": "Aanmelden vanaf een ander apparaat?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "Je myopenbuild-inloggegevens worden op deze server opgeslagen. Modellen zijn beschikbaar via deze server.",
   "provider.connect.remote.label": "op {{server}}",
   "provider.connect.status.failed": "Autorisatie mislukt: {{error}}",

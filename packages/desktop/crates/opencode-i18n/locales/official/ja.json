@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "ブラウザーからmyopenbuildを実行しているマシンにアクセスできない場合は、リダイレクト先のURLを貼り付けてください。",
   "provider.connect.oauth.paste.toggle": "別のデバイスからサインインしますか？",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "myopenbuildの認証情報はこのサーバーに保存されます。モデルはこのサーバーを通じて利用可能になります。",
   "provider.connect.remote.label": "{{server}}上",
   "provider.connect.status.failed": "認証に失敗しました: {{error}}",

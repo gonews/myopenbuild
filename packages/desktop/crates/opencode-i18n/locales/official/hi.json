@@ -840,7 +840,7 @@
   "provider.connect.oauth.paste.description": "अगर आपका ब्राउज़र myopenbuild चलाने वाली मशीन तक नहीं पहुँच पाता, तो जिस URL पर वह रीडायरेक्ट हुआ उसे चिपकाएँ।",
   "provider.connect.oauth.paste.toggle": "किसी अन्य डिवाइस से साइन इन करना है?",
   "provider.connect.opencode.freeName": "OpenCode Free",
-  "provider.connect.opencode.name": "myopenbuild",
+  "provider.connect.opencode.name": "OpenCode",
   "provider.connect.remote.description": "आपके myopenbuild क्रेडेंशियल इस सर्वर पर संग्रहीत होंगे। मॉडल इसी सर्वर के माध्यम से उपलब्ध होंगे।",
   "provider.connect.remote.label": "{{server}} पर",
   "provider.connect.status.failed": "प्राधिकरण विफल: {{error}}",

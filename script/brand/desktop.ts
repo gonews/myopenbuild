@@ -1,9 +1,11 @@
 // Re-runnable display-brand sweep for the Rune desktop workspace. The locale catalogs
 // (locales/{fill,official,intl,rune}/*.json) are the target this task sweeps: only JSON string
 // VALUES are rebranded, keys and the sync.ts byte format are preserved, and the kept upstream
-// integration names (OpenCode Go/Zen/Console/Free/Browser Proxy) survive. The dispatcher also
-// recognizes .rs (rustLiteralBodies-style spans) and .js (transformBrandSource) so later sweep
-// tasks can reuse it, but only JSON is exercised here.
+// integration names (OpenCode Go/Zen/Console/Free/Browser Proxy) survive. LOCALE_KEY_ALLOWANCES
+// (shared with check.ts) protects the upstream identity phrases — the provider display name and
+// the storage seed's official-app source — at span level, so a re-run never rebrands them. The
+// dispatcher also recognizes .rs (rustLiteralBodies-style spans) and .js (transformBrandSource)
+// so later sweep tasks can reuse it, but only JSON is exercised here.
 //
 // Run from the repository root: `bun script/brand/desktop.ts` (dry-run, prints counts) or
 // `bun script/brand/desktop.ts --write` (applies). Idempotent: a second --write changes nothing.
@@ -14,6 +16,7 @@ import {
   FUNCTIONAL_LITERALS,
   LEAK_PATTERN,
   literalBodies,
+  localeAllowanceSpans,
   rustFileAllowed,
   transformBrandSource,
   transformBrandText,
@@ -94,12 +97,31 @@ function overrideFor(locale: string, key: string, value: string): string | undef
 }
 
 /**
+ * Transform one catalog value with its key-scoped allowances: literal spans registered in
+ * LOCALE_KEY_ALLOWANCES stay verbatim (the upstream identity), only the gaps between them are
+ * rebranded. Without an allowance span the value takes the override/transform path.
+ */
+function transformCatalogValue(file: string, key: string, value: string, locale: string): string {
+  const spans = localeAllowanceSpans(file, key, value)
+  if (spans.length === 0) return overrideFor(locale, key, value) ?? transformDisplayValue(value, locale)
+  let out = ""
+  let pos = 0
+  for (const [start, end] of spans) {
+    out += transformDisplayValue(value.slice(pos, start), locale) + value.slice(start, end)
+    pos = end
+  }
+  return out + transformDisplayValue(value.slice(pos), locale)
+}
+
+/**
  * Sweep a flat locale catalog: transform string values only, keep every key (including rune.egg.*
  * the egg-removal task deletes) in its existing order, and re-serialize in the sync.ts format
- * (2-space indent, trailing newline). Returns the original text untouched when nothing changed.
+ * (2-space indent, trailing newline). `file` scopes the key allowances and names the locale.
+ * Returns the original text untouched when nothing changed.
  */
-export function sweepJsonText(text: string, locale?: string): { text: string; changes: number } {
+export function sweepJsonText(text: string, file: string): { text: string; changes: number } {
   const parsed = JSON.parse(text) as Record<string, unknown>
+  const locale = basename(file).replace(/\.json$/i, "")
   let changes = 0
   const out: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(parsed)) {
@@ -107,7 +129,7 @@ export function sweepJsonText(text: string, locale?: string): { text: string; ch
       out[key] = value
       continue
     }
-    const next = (locale ? overrideFor(locale, key, value) : undefined) ?? transformDisplayValue(value, locale)
+    const next = transformCatalogValue(file, key, value, locale)
     if (next !== value) changes++
     out[key] = next
   }
@@ -239,7 +261,7 @@ function countJsChanges(text: string, path: string): number {
 
 /** Route a file to its type-specific sweep. Only JSON is targeted by this task's default globs. */
 export function sweepFile(path: string, text: string): { text: string; changes: number } {
-  if (/\.json$/i.test(path)) return sweepJsonText(text, basename(path).replace(/\.json$/i, ""))
+  if (/\.json$/i.test(path)) return sweepJsonText(text, path)
   if (/\.(?:js|mjs|cjs|ts|tsx)$/i.test(path)) return { text: transformBrandSource(text), changes: countJsChanges(text, path) }
   if (/\.rs$/i.test(path)) return sweepRust(text, path)
   return { text, changes: 0 }
