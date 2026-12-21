@@ -378,6 +378,7 @@ git commit -m "feat(cli): rename publish identity to myopenbuild"
 **Files:**
 - `packages/cli/script/build.ts`（brandTransform 挂载）、`packages/core/script/generate-api-skill.ts`（transformBrandText 挂载）
 - `packages/cli/src/services/updater.ts`、`packages/cli/test/updater-install.test.ts`
+- `packages/tui/src/component/usage.tsx`（动态 plan 名外科 hoist，见 Step 1 ⚠️ 注）
 
 **依赖：** Task 1（script/brand）、Task 5（build.ts 已 rename）
 
@@ -399,7 +400,7 @@ plugins: [
 ],
 ```
 
-> **⚠️ 挂载前必处理（Task 1 质量审查 Important #1，反向过度替换隐患）**：`tui/src/component/usage.tsx`（~L359/370/373/375/380）用 `` `OpenCode ${plan}` `` 组合标题，`plan` 来自 `schema/src/go-refusal.ts` `planName()`（返回 "Go"/"Go Plus"/"Go Teams"）。lexer 逐静态段替换看不到插值值，挂载后这些会渲染成 **"myopenbuild Go…"**，腐蚀保留的上游集成显示名（OpenCode Go/Go Plus/Go Teams 属功能白名单）；**brand check 抓不到**（构建后字面量已无 OpenCode）。这是 v2.6.5 新上游代码（旧 fork usage.tsx 只有静态 "OpenCode Go" 字面量，受 lookahead 保护）。**修法**：挂载时把动态组合外科 hoist 成完整字面量（按 product 选 "OpenCode Go"/"OpenCode Go Plus"/"OpenCode Go Teams"），使 lookahead 看到完整保留名；或经显式决策记为 documented residual。Task 8 扫荡同样抓不到此反向隐患，须在此外科处理。
+> **⚠️ 挂载前必处理（Task 1 质量审查 Important #1，反向过度替换隐患）**：`tui/src/component/usage.tsx`（~L359/370/373/375/380）用 `` `OpenCode ${plan}` `` 组合标题，`plan` 来自 `schema/src/go-refusal.ts` `planName()`（返回 "Go"/"Go Plus"/"Go Teams"）。lexer 逐静态段替换看不到插值值，挂载后这些会渲染成 **"myopenbuild Go…"**，腐蚀保留的上游集成显示名（OpenCode Go/Go Plus/Go Teams 属功能白名单）；**brand check 抓不到**（构建后字面量已无 OpenCode）。这是 v2.6.5 新上游代码（旧 fork usage.tsx 只有静态 "OpenCode Go" 字面量，受 lookahead 保护）。**修法（控制器已预核可行性）**：在 usage.tsx 内 `plan` 计算处旁新增完整字面量选择 `const goName = plan === "Go Teams" ? "OpenCode Go Teams" : plan === "Go Plus" ? "OpenCode Go Plus" : "OpenCode Go"`，把 5 处标题模板（L359/370/373/375/380）的 `OpenCode ${plan}` 替换为 `${goName}`——lexer 看到完整保留名，lookahead 保护生效。**不改 schema `planName()`**（L383/384 body 单独用 `${plan}`，改返回值会腐蚀语义）；L383/384 无 OpenCode 前缀不受影响；L350 静态 "OpenCode Go limit used up" 已受保护不动。或经显式决策记为 documented residual。Task 8 扫荡同样抓不到此反向隐患，须在此外科处理。tui AGENTS.md：experiments 基础设施不可动（本 hoist 不涉及）。
 >
 > **新鲜二进制复审**：Task 1 的 brand check 13 文件是旧 fork stale dist（gitignored）。本任务构建出 v2.6.5 品牌化 cli dist 后，重跑 `bun script/brand/check.ts --require-targets` 对**新**二进制审计；新上游功能上下文可能需按整段覆盖规则新增 anchored allowance（不放宽 LEAK_PATTERN）。
 
@@ -432,12 +433,17 @@ bun run script/build.ts --single --skip-install
 bun script/brand/check.ts --require-targets   # 对 cli dist 文本 + 二进制审计
 ```
 
-预期：updater-install 绿；品牌化 cli dist 经 brand check（`--require-targets` 反空洞）无 bare `OpenCode` 泄漏（功能性 allowance 覆盖）。
+预期：updater-install 绿；build 产出品牌化二进制（--help USAGE myopenbuild）。**brand check 门序语义（控制器核定）**：check 扫的是二进制裸字节（`binaryBrandLeaks`），而 core/server/plugin-browser 等非 transform 包的显示串要到 **Task 8 才扫荡**——本任务的新鲜二进制审计**预期会暴露待扫荡泄漏**，不可为过门而放宽 LEAK_PATTERN 或给显示串加 allowance。逐条三分类：
+1. **功能/上游上下文**（协议值、wire 串、保留集成名池条目等）→ 按整段覆盖规则新增 anchored `BINARY_ALLOWANCES`（Task 1 #23 先例），LEAK_PATTERN 不动；
+2. **transform 范围内漏网**（ui/protocol/schema/cli/tui 源码显示串构建后仍泄漏）→ 真 bug，修挂载/transform（本任务职责）；
+3. **非 transform 包显示串**（core/server/plugin-browser/plugin/data 等，Task 8 扫荡目标）→ **记录 pending-sweep 清单**（文件+串+上下文）交 Task 8，不加 allowance、不在本任务扫荡。
+
+门绿判据：无第 2 类泄漏；第 1 类 allowance 整段覆盖且不过度放行；第 3 类清单完整记录。Task 8 扫荡+重建后 brand check 须清零。
 
 - [ ] **Step 5: 提交**
 
 ```powershell
-git add packages/cli/script/build.ts packages/core/script/generate-api-skill.ts packages/cli/src/services/updater.ts packages/cli/test/updater-install.test.ts
+git add packages/cli/script/build.ts packages/core/script/generate-api-skill.ts packages/cli/src/services/updater.ts packages/cli/test/updater-install.test.ts packages/tui/src/component/usage.tsx
 git commit -m "feat(cli): mount brand transform and point updater at myopenbuild endpoints"
 ```
 
@@ -529,11 +535,11 @@ git commit -m "feat(cli): rebrand install chain and port remote cli to rune plug
 - [ ] **Step 1: 跑 brand check 定位泄漏 + 区分 transform-covered vs surgical**
 
 ```powershell
-# 从仓库根，先构建 cli dist 使 check 有文本目标
+# 从仓库根（dist 为 Task 6 构建；泄漏定位用，Task 7 的 cli 改动在 transform scope 内不影响定位）
 bun script/brand/check.ts
 ```
 
-core/server/plugin-browser 不在 build-time transform scope（`brandFiles` 排除 core）→ 这些包的显示串须 surgical edit。tui/cli 在 transform scope，但**源码级测试断言的文件**（dialog-update/error-component）须 surgical 改特定行（其余 OpenCode 串由 build transform 处理）。
+core/server/plugin-browser 不在 build-time transform scope（`brandFiles` 排除 core）→ 这些包的显示串须 surgical edit。tui/cli 在 transform scope，但**源码级测试断言的文件**（dialog-update/error-component）须 surgical 改特定行（其余 OpenCode 串由 build transform 处理）。**Task 6 交接的 pending-sweep 清单是本步主要输入**；若 check 暴露 plugin/data/client/sdk 等其他非 transform 包泄漏：功能串→allowance/registry，显示串→扩扫荡（报告控制器确认范围，git add 相应包）。
 
 - [ ] **Step 2: surgical 扫荡（逐文件 1–4 行串替换）**
 
@@ -550,8 +556,10 @@ core machine-frames/mcp quirks/resilience/oauth-page/tool-websearch/claude tools
 bun test test/machine-frames.test.ts test/mcp test/oauth-page.test.ts test/tool-websearch.test.ts
 # 从 packages/tui
 bun test test/component/dialog-update.test.tsx
+# 扫荡后重建 cli dist 使二进制反映最终源码，再跑品牌审计（Task 6 pending 清单须全部消解）
+# 从 packages/cli: bun run script/build.ts --single --skip-install
 # 从仓库根
-bun script/brand/check.ts   # 扫荡后源码泄漏清零（transform-covered 除外）
+bun script/brand/check.ts --require-targets   # 预期零泄漏（功能 allowance 覆盖；transform-covered 串构建后已替换）
 # 迭代期不做全量编译检查（AGENTS.md）：受影响包目录跑 bun typecheck（core/server/tui/plugin-browser/cli）；
 # 全量 bun run check 留 Task 10 出口一次性跑
 ```
@@ -648,7 +656,9 @@ git commit -m "test(cli-rs): regenerate fixtures against branded cli"
 ```powershell
 # 从仓库根
 bun run check                          # 判据 1：lint + typecheck 绿
-bun script/brand/check.ts              # 判据 2：品牌审计绿
+# 判据 2：品牌审计须对最终源码的新鲜构建——先从 packages/cli 跑
+#   bun run script/build.ts --single --skip-install（Task 9 若已重建且此后无源码改动可复用）
+bun script/brand/check.ts --require-targets   # 判据 2：品牌审计绿（零泄漏）
 # 判据 2：shared + fuzz 绿——从 script/brand 目录跑 bun test（根 guard 阻止显式路径）
 # 定向测试（判据 3）
 # packages/core: bun test test/plugin/provider-myopenbuild.test.ts test/mcp/oauth.test.ts
