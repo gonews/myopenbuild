@@ -616,6 +616,7 @@ fn is_allowlisted_home_subpath(subpath: &str) -> bool {
     const APP_IDS: &[&str] = &[
         "opencode",
         "rune-opencode",
+        "myopenbuild",
         "opencode-rune",
         "co.anomaly.opencode",
         "ai.opencode.desktop",

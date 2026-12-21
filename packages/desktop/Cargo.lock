@@ -1010,6 +1010,7 @@ dependencies = [
  "libc",
  "mimalloc",
  "net-trust",
+ "opencode-brand",
  "opencode-code-view",
  "opencode-feature-annotations",
  "opencode-feature-automations",

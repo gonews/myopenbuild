@@ -260,6 +260,10 @@ pub(crate) fn build_linux_config(
             "rune-opencode.stable".to_owned(),
             "rune-opencode.beta".to_owned(),
             "rune-opencode.debug".to_owned(),
+            "myopenbuild".to_owned(),
+            "myopenbuild.stable".to_owned(),
+            "myopenbuild.beta".to_owned(),
+            "myopenbuild.debug".to_owned(),
         ])
         .with_allow_local_channel(debug_feed().is_some())
         .with_legacy_xdg_data_app_dir(format!("{pkg}-app"))
