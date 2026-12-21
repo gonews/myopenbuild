@@ -1,4 +1,4 @@
-# OpenCode plugin API reference (contract 1.22)
+# myopenbuild plugin API reference (contract 1.22)
 
 > Generated from crates/opencode-plugin-spec/contract.json by `cargo run -p opencode-plugin-spec -- --write`. Do not edit. For a walkthrough, read [Writing a plugin](writing-a-plugin.md).
 
