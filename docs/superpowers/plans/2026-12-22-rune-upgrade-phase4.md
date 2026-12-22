@@ -298,7 +298,7 @@ release.yml 的 verify-desktop Windows 步骤（L1114-1143）仍是上游口径�
 登记 Phase 5 真发版时适配。`EXPECTED_PUBLISHER`（windows.rs L7）在 desktop 信任转 Ed25519 后仅剩惰性消费，
 保留不动（`ACCEPTED_PUBLISHERS` 引擎 Authenticode 信任保留 Anomaly 正确）。
 
-- [ ] **Step 1: registry 登记裁定 + 精确适配点位**
+- [x] **Step 1: registry 登记裁定 + 精确适配点位**（T7 registry 闭合统一落盘：Phase 3 residual release.yml 适配点位 + EXPECTED_PUBLISHER 保留 + Phase 4 T4 裁定）
 
 在 registry Phase 4 residuals 段追加（控制器记账时落盘，implementer 不需改）：
 release.yml unsigned 适配点位 = L970 `-Payload opencode-desktop-win-$env:ARCH.tar.zst`、L1122-1123 产物名
@@ -365,7 +365,7 @@ bun script/mb/release.ts engine-mirror --out D:\tmp\p4-engine-multi --channel de
 
 **前置**：win-x64 可达（Phase 2 T12 已证 package.ps1 可用）。用 dev 练习 tag mb2（channel dev），不触真实 stable。
 
-- [ ] **Step 1: 加 CHANGELOG 练习小节**
+- [x] **Step 1: 加 CHANGELOG 练习小节**（mb2 — 2026-12-23，mb1 之前）
 
 在 `docs/fork/CHANGELOG-my.md` 顶部版本区（v2.6.5-mb1 小节之前）加：
 
@@ -377,7 +377,7 @@ bun script/mb/release.ts engine-mirror --out D:\tmp\p4-engine-multi --channel de
 - **Runbook 实测**: Phase 4 发版手册 Rune 口径 win-x64 全命令干跑练习版（不发布）。
 ```
 
-- [ ] **Step 2: 构建 win-x64（runbook 口径，release-thin）**
+- [x] **Step 2: 构建 win-x64（runbook 口径，release-thin）**（13m21s EXIT=0，三产物，--version=myopenbuild 2.6.5-mb2 (dev)，BUNDLE_CLI=0，构建戳还原 0.0.1）
 
 ```pwsh
 $env:TEMP="D:\tmp"; $env:TMP="D:\tmp"; $env:TAR_OPTIONS="--force-local"
@@ -392,7 +392,7 @@ pwsh apps/installer/scripts/package.ps1 -Out D:\tmp\p4-t6-pkg -Arch x64 -Profile
 或 `OPENCODE_RUNE_BUNDLE_CLI=0` 跳过——如实记录采用方式。**release-thin 全量重编译耗时长，background + 等通知。**）
 预期：D:\tmp\p4-t6-pkg 产 `myopenbuild-2.6.5-mb2-windows-x64.{tar.zst,zip,-setup.exe}`；`--version` 报 `myopenbuild 2.6.5-mb2 (dev)`。
 
-- [ ] **Step 3: feed + engine-mirror + upload-dry + verify（runbook 链）**
+- [x] **Step 3: feed + engine-mirror + upload-dry + verify（runbook 链）**（engine-mirror 4 targets sha256 ok；feed sequence=1 Ed25519×3；upload-dry 8 immutable 键；verify 本地门 PASS 远程 ECONNREFUSED dry 预期）
 
 ```pwsh
 # repo root；bun PATH；MB_RUNE_UPDATE_SIGN 指 pinned rune-update-sign；种子 %USERPROFILE%\.myopenbuild\update-signing-seed.b64
@@ -405,7 +405,7 @@ bun script/mb/release.ts verify --tag v2.6.5-mb2 --out D:\tmp\p4-t6-feed   # 本
 预期：feed 产 desktop feed（dev channel）+ changelog.json + manifest.json + CLI api + release.json，Ed25519 签名；
 upload 干跑列出 releases/2.6.5-mb2/** + engines/** immutable 键；verify 本地门过、远程 404（未上传，正确）。
 
-- [ ] **Step 4: 证据归档 + commit**
+- [x] **Step 4: 证据归档 + commit**（D:\tmp\p4-t6-evidence 16 文件；commit 8d907864c1 仅 CHANGELOG）
 
 证据复制 `D:\tmp\p4-t6-evidence\`（构建产物清单 + --version 输出 + feed 输出 + release.json + upload-dry 键集 + verify 输出）。
 
@@ -424,7 +424,7 @@ git commit -m "docs(fork): add v2.6.5-mb2 practice section for runbook dry run"
 **Files:**
 - Modify: `docs/fork/registry.md`、本计划
 
-- [ ] **Step 1: 测试门 + 同步门 + 根门**
+- [x] **Step 1: 测试门 + 同步门 + 根门**（mb 28 + brand 118 + rust.ts 30 strings+1 byte arrays + brand check 3123 files EXIT=0 + 根门 35/35 EXIT=0；对当前 HEAD 重基线，外部 brand 改动未移数值）
 
 ```pwsh
 cd script/mb; bun test          # 28
@@ -434,21 +434,21 @@ bun script/brand/check.ts       # exit 0
 bun run check                   # 35/35
 ```
 
-- [ ] **Step 2: guardrails（仅出口跑）**
+- [x] **Step 2: guardrails（仅出口跑）**（14/14 EXIT=0，101.1s）
 
 ```pwsh
 # cwd=packages/desktop；cargo PATH prepend
 pwsh scripts/guardrails.ps1     # 14/14
 ```
 
-- [ ] **Step 3: registry 闭合 + merge-surface 重算 + Phase 5 交接**
+- [x] **Step 3: registry 闭合 + merge-surface 重算 + Phase 5 交接**（merge-surface 1357 文件/139 commits；Phase 4 dispositions + residuals + 环境 BLOCKED 升级 + Phase 5 交接简报落 registry）
 
 - Phase 4 处置表（T1–T6 逐条 commit）；T4 裁定登记（release.yml unsigned 适配点位 + EXPECTED_PUBLISHER 保留）。
 - merge-surface pin 重算（`git diff v2.6.5..HEAD --stat` + `git rev-list --count`）。
 - **环境 BLOCKED 升级**：win-arm64（MSVC ARM64 组件未装）+ linux（WSL sudo 密码）→ runbook 跨平台实测延期，带细节交需求方裁定。
 - Phase 5 交接简报：真 my.1→my.2 更新链 + 浏览器渲染 §6.5 必验 + release.yml unsigned 适配 + 全平台引擎镜像实测 + 公开动作清单。
 
-- [ ] **Step 4: 计划闭合 commit**
+- [x] **Step 4: 计划闭合 commit**
 
 ```pwsh
 git add docs/superpowers/plans/2026-12-22-rune-upgrade-phase4.md docs/fork/registry.md
@@ -486,6 +486,23 @@ git commit -m "docs: close phase 4 plan and registry"
   - 修复：`fetchVerified` 改流式 `response.body.getReader()` + 增量 sha256 + `Buffer.concat` 写盘（兼降峰值内存）。28 单测绿（fetchVerified 私有无单测，纯函数测试不受影响）。
   - 端到端确证：重跑 EXIT=0，8 目标 sha256 ok（browser 6 + office 2），feed version 158.0.7-69/0.5.1-11、history=[]、URL 重写至 binaryOrigin/engines/...，8 归档 589.5MB。
   - 修复 commit `56debd2e9f`（外部并行会话提交工作树编辑，内容逐字是控制器修复）。此修复亦解真发版非 x64 平台镜像阻塞。
+
+### T6 runbook win-x64 全命令实测（spec review PASS）
+- commit `8d907864c1`（仅 CHANGELOG +6 行，父 d1817c0709）：mb2 — 2026-12-23 练习小节。
+- 构建：release-thin -NoPgo channel dev，13m21s EXIT=0（cargo 主库 12m42s）；`OPENCODE_RUNE_BUNDLE_CLI=0` 跳过 CLI bundle（练习简化路径）；Git Bash 显式路径跑 set-crate-version.sh 接受 2.6.5-mb2；三产物 D:\tmp\p4-t6-pkg（zip 87152542/tar.zst 82944344/setup.exe 83910656）；`--version`=myopenbuild 2.6.5-mb2 (dev)（package.ps1 内置冒烟 + 解包取证）；构建期戳 Cargo.toml/Cargo.lock 还原 0.0.1，bun.lock 未改。
+- engine-mirror windows-x64 EXIT=0（流式修复版）：browser 158.0.7-69 3 targets（cef/wrapper/combined）+ office 0.5.1-11 1 target，~353MB sha256 全 ok，URL 重写。
+- feed EXIT=0：desktop feed `update/api/dev/desktop/myopenbuild`（**顶层 sequence=1**，channel dev，Ed25519×3，sha256 匹配产物）+ changelog.json + manifest.json（channels.dev 2.6.5-mb2/upstream 2.6.5，3 assets）+ CLI api + release.json。
+- upload-dry EXIT=0：8 immutable 键（releases/2.6.5-mb2/{zip,tar.zst,setup.exe,.published} + engines/browser×3 + engines/office×1），max-age=31536000,immutable。
+- verify EXIT=1（**dry 预期**）：本地硬门 6 feed 文件 PASS；远程 GET 47992 ECONNREFUSED（无监听，与预期 404 同类「未上传/未伺服」dry 结果，如实记录 verify-note.txt，未盲起服务）。
+- 证据 D:\tmp\p4-t6-evidence 16 文件。
+- **spec review 修正**：sequence 在 feed 顶层 `j.sequence`（非 metadata.sequence）；控制器初查路径误用，确证 sequence=1 正确。
+
+### T7 出口门 + 闭合（Phase 4 CLOSED）
+- 出口门全绿（对当前 HEAD 重基线，含外部 brand/gateway 改动 48d2919aa4）：mb 28✅ brand 118✅ rust.ts --check 30 strings+1 byte arrays✅（consoleURL 不在 Rust 发射集，数不变）brand check 3123 files EXIT=0✅ 根门 bun run check 35/35 EXIT=0✅（FULL TURBO）guardrails 14/14 EXIT=0✅（101.1s）。
+- merge-surface 重算：**1357 文件（1279 M+47 A+30 D+1 R）/25177 ins/20338 del/139 commits**（gate HEAD 8d907864c1=138，+1 闭合）；vs Phase 3 1332/129 = +25 文件/+10 commits。registry pin history 四代已记。
+- registry 闭合：Phase 4 dispositions（T1–T6 + T4 裁定 + engine.ts 修复 + 外部会话事实）+ Phase 4 residuals + 环境 BLOCKED 升级 + Phase 5 交接简报；Phase 3 residuals 中 release.yml/全平台镜像两项更新为已处置；github 镜像状态改「同步（外部推）」。
+- **环境 BLOCKED 升级（交需求方裁定）**：win-arm64 需 VS Installer MSVC ARM64 组件（VC.Tools.ARM64，aarch64 target 已装但链接库缺）；linux 需 WSL Ubuntu sudo 密码（paul）跑 setup-linux-zig-cc.sh 或 docker daemon。仅阻 runbook 跨平台 app 构建实测腿；win-x64 已全量实测。
+- **Phase 4 出口判据达成**：mb 单测绿 + Flow gates 干跑过 + runbook win-x64 全命令实测过（跨平台受环境前置阻塞，登记升级）。
 
 ### 外部并行会话事实（共享分支）
 - 本分支有外部并行 actor 活跃提交/推送：`48d2919aa4 feat(mb): point console and gateway at gateway-api.conn12.cn`（无关外部改动）、`56debd2e9f`（提交控制器 engine.ts 修复）、`35e1a66137`（提交控制器计划勾选）。HEAD==github/rune-upgrade（外部已推）。

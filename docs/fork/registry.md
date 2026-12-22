@@ -666,18 +666,24 @@ Authoritative source: the plan's 执行记录 (`docs/superpowers/plans/2026-12-2
   `system_commands::toggles` — the registered `\\?\` Windows-environmental failure above
   (117 pass otherwise); Linux CI is the authority for that assertion.
 
-## Merge-surface accounting (pinned at Phase 3 close, T10 closure commit)
+## Merge-surface accounting (pinned at Phase 4 close, T7 closure commit)
 
-`git diff v2.6.5...HEAD --stat`: **1332 files changed** (1258 M + 43 A + 30 D + 1 R),
-24028 insertions / 20243 deletions. **129 fork commits, linear — zero upstream merges**:
-93 at the Phase 2 close + 35 Phase-3 (T1–T9 code + docs records + controller E2E fixes)
-+ 1 Phase-3 closure docs commit. The 35 include 2 out-of-band CI fixes from the user's
-parallel session (`79173bce25` Git unzip on Windows runners, `1619d4997a` Bun built-in
-cross-compile download). Docs-only commits leave the path count unchanged.
-Phase 3 delta vs the Phase 2 pin: **+17 paths / +35 commits** (`git diff 8bd6fb6509..HEAD`
-= 29 files, +3965/−81): `script/mb` release/feed/engine/e2e harness (fork-added), the
-Ed25519 trust anchor + engine-source rewrites in `packages/desktop`, feed-contract/plan/
-registry docs, and CHANGELOG-my.md. No upstream merges; the surface stays a clean replay.
+`git diff v2.6.5...HEAD --stat`: **1357 files changed** (1279 M + 47 A + 30 D + 1 R),
+25177 insertions / 20338 deletions. **139 fork commits, linear — zero upstream merges**:
+129 at the Phase 3 close + 10 Phase-4 (T1–T3/T6 code + docs records + the T5 engine-stream
+fix `56debd2e9f` + 1 out-of-band brand/gateway commit from the user's parallel session
+`48d2919aa4` console/gateway → gateway-api.conn12.cn + 1 Phase-4 closure docs commit).
+Docs-only commits leave the path count unchanged.
+Phase 4 delta vs the Phase 3 pin: **+25 paths / +10 commits** (`git diff b65c3dfc6d..HEAD`
+at gate HEAD `8d907864c1` = 9 commits, +1 closure): `.aliyun/flow/myopenbuild-{ci,release}.yml`
+(retrieved from main + adapted), the rewritten `docs/fork/release-runbook.md`,
+`script/mb/engine.ts` streaming fix, CHANGELOG-my.md mb2 practice section, the parallel
+session's brand/gateway change (brand index.ts + cli-rs tui tests + cli auth.test.ts +
+bun.lock), and plan/registry docs. No upstream merges; the surface stays a clean replay.
+Phase 3 delta vs the Phase 2 pin was **+17 paths / +35 commits** (`script/mb` release/feed/
+engine/e2e harness, the Ed25519 trust anchor + engine-source rewrites in `packages/desktop`,
+feed-contract/plan/registry docs, CHANGELOG-my.md; included 2 out-of-band CI fixes
+`79173bce25`/`1619d4997a` from the parallel session).
 By area at the Phase 2 close snapshot (each path counted once):
 
 | Area | Paths | Notes |
@@ -699,13 +705,16 @@ vs intent-level edits is the display sweep (value-only replacements, keys/order/
 byte-identical) + egg removal + icon regeneration + fixture regen — not added logic.
 Pin history: Phase 1 = 238 files / 53 commits at `8253f3f861` (Task 10 close);
 Phase 2 = 1315 files / 93 commits at `8bd6fb6509` (T13 close); Phase 3 = 1332 files /
-129 commits at the T10 closure commit (gate HEAD `bacb9a5a69` = 128, +1 docs closure).
+129 commits at the T10 closure commit (gate HEAD `bacb9a5a69` = 128, +1 docs closure);
+Phase 4 = 1357 files / 139 commits at the T7 closure commit (gate HEAD `8d907864c1` = 138,
++1 docs closure).
 
 ## Upstream tracking policy
 
 - `upstream` remote = `https://github.com/anomalyco/opencode.git` (fetch; push disabled).
-  `origin` = Codeup (`myopenbuild-client`); `github` = the fork's GitHub mirror
-  (`gonews/myopenbuild`, currently behind 1 — force-push needs user confirmation).
+  `origin` = Codeup (`myopenbuild-client`, never pushed by the controller); `github` = the
+  fork's GitHub mirror (`gonews/myopenbuild`, in sync at the Phase 4 close — the user's
+  parallel session pushes; the controller never pushes, force-push needs user confirmation).
 - **Merge release tags only** (`v2.6.6`, …), never upstream `main` (until the D6 history join
   is done, and never for content afterwards). `git rerere` enabled.
 - After every merge: re-run `bun script/brand/check.ts` (fresh build + `--require-targets`),
@@ -890,8 +899,19 @@ Phase 3 residuals (deliberate deferrals):
   builds mask it via feature unification through browser-pane/engine). Standalone
   `-p opencode-feature-office` builds fail E0432 at process.rs:274; zero code change per the
   upstream-owned precedent; evidence D:\tmp\p3-t6-build.log + p3-t6-baseline.log (stash repro).
-- release.yml EXPECTED_PUBLISHER regex + verify-windows job adaptation to unsigned mode = Phase 4.
-- Full-platform engine mirrors (win-arm64/linux/mac) = Phase 4 release prerequisite.
+- release.yml EXPECTED_PUBLISHER regex + verify-windows job adaptation to unsigned mode:
+  **Phase 4 T4 ruled — deferred to Phase 5** (`.github/workflows` inert on Codeup; the real
+  release path is runbook + Flow gates, so no unsigned rewrite of the inert upstream workflow).
+  Adaptation points registered: L970 `-Payload opencode-desktop-win-$env:ARCH.tar.zst`,
+  L1122-1123 artifact names `opencode-desktop-win-*` → `myopenbuild-<ver>-windows-*`,
+  L1135-1139 Authenticode publisher/timestamp checks → Ed25519 feed-signature verification,
+  L1142-1143 version string `opencode-rune …` → `myopenbuild <ver> (<channel>)`.
+  `windows.rs` EXPECTED_PUBLISHER kept (only inert consumer remains after desktop trust went
+  Ed25519); ACCEPTED_PUBLISHERS kept (engine Authenticode trust, Anomaly correct).
+- Full-platform engine mirrors: **Phase 4 T5 confirmed windows-arm64 + linux-x64** (engine.ts
+  has no platform whitelist; real upstream download + sha256, 8 archives 589.5 MB; required the
+  `fetchVerified` streaming fix `56debd2e9f`). mac deferred (no macOS machine); win-arm64/linux
+  *app* builds still blocked on environment prerequisites (see Phase 4 residuals).
 - Site asset deployment (/update/api/*, changelog.json, manifest.json) = Phase 4/5.
 - Browser pane GUI render assertion = **Phase 5 §6.5 must-verify (T9 fell back to install evidence,
   confirmed)**: Browser launcher chord is Session-scoped and the isolated instance cannot create a
@@ -901,6 +921,90 @@ Phase 3 residuals (deliberate deferrals):
 - Uninstall shadowing = **upstream-owned, Option A ruled (T7)**: accept pinned upstream
   rune-update win-install `--uninstall` semantics, zero code change; see the Phase 2 T13
   residual entry for the dispatch-order facts and the ruling.
+
+## Phase 4 dispositions (CLOSED at T7 — release pipeline / CI / runbook, design §5)
+
+Plan: `docs/superpowers/plans/2026-12-22-rune-upgrade-phase4.md` (T1–T7; T4 is a ruling with
+no code change, folded into T7 bookkeeping). The fork's origin is Codeup so upstream
+`.github/workflows` are inert; the real CI carrier is `.aliyun/flow/myopenbuild-{ci,release}.yml`
+(retrieved from main + adapted) and the real release is the single-machine runbook
+(`script/mb/release.ts` + OSS + manual site deploy) gated by Flow (gates-only, zero credentials).
+
+**Exit gate (T7) — all green, re-baselined against current HEAD (incl. the parallel session's
+brand/gateway change `48d2919aa4`)**: script/mb 28 + script/brand 118 tests; `rust.ts --check`
+= `30 strings + 1 byte arrays` (consoleURL added to Brand is not in the Rust generator's emit
+set, count unchanged); brand check exit 0 (3123 files, zero leaks); root `bun run check` 35/35;
+desktop guardrails 14/14. Exit criteria met: mb unit tests green, Flow gates dry-run passed,
+runbook win-x64 full-command live rehearsal passed (cross-platform app builds blocked on
+environment prerequisites — escalated below).
+
+- ~~Flow release gates retrieval + beta retirement~~ **done T1 `6302b27e42`** (retrieve
+  `.aliyun/flow/myopenbuild-release.yml` from main + 2 edits: resolve_tag case drops the
+  `v*-beta-my.[0-9]*` branch, header comment drops beta; gates-only structure verbatim).
+  Two-layer tag gate ground truth: resolve_tag glob `v*-my.[0-9]*` (loose, `v*` greedy passes
+  beta-my.1, rejects mb1) + plan_gate via plan.ts strict regex (rejects beta-my.1). End-to-end:
+  my.1 passes, mb1 stops at resolve_tag (practice never publishes), beta-my.1 passes glob but
+  plan_gate rejects (beta retirement effective). YAML parses (yaml@2.9.1).
+- ~~Flow CI retrieval + target test set update~~ **done T2 `8b7d4703a7`** (retrieve
+  `.aliyun/flow/myopenbuild-ci.yml` from main + 2 edits: deleted `test_desktop` step referencing
+  removed Electron tests → `test_mb` `bun test ./script/mb/`; header comment desktop→mb).
+  core/cli/tui test steps + brand_check + release_audit verbatim (paths confirmed present);
+  diff vs main exactly 10 ins/10 del across both files.
+- ~~Runbook full Rune rewrite~~ **done T3 `0efb863d81`** (`docs/fork/release-runbook.md` 122
+  lines verbatim: two-origin architecture, channel semantics beta-retired, trust/signing
+  Ed25519 + engine upstream pin dual layer, single-release bash 0–4, retry/rollback, nginx,
+  known environment items, live-rehearsal record placeholder).
+- ~~release.yml verify-windows unsigned adaptation~~ **T4 ruled — deferred to Phase 5** (inert
+  upstream workflow; adaptation points + EXPECTED_PUBLISHER retention registered in the Phase 3
+  residual above). No code change.
+- ~~Flow gates dry-run + frozen-lockfile + full-platform engine mirror confirmation~~ **done T5**:
+  Step 1 mb 28 pass + changelog mb1 gate + real two-layer tag gate ground truth; Step 2
+  `bun install --frozen-lockfile` exit 0 "no changes", bun.lock unchanged (brand workspace entry
+  already present); Step 3 engine-mirror windows-arm64 + linux-x64 real download EXIT=0, 8
+  archives 589.5 MB sha256 ok, feed version 158.0.7-69/0.5.1-11 history=[] URLs rewritten.
+  **Product fix `56debd2e9f`** (`script/mb/engine.ts` `fetchVerified`): `await response.arrayBuffer()`
+  intermittently stalls on large engine archives on Bun/Windows (a 128 MB CEF archive never
+  resolved in 600 s) → switched to streaming `response.body.getReader()` + incremental sha256 +
+  `Buffer.concat` (also lowers peak memory). Root-caused via systematic-debugging (diag1 upstream
+  reachable + targets present + ranged GET ~3 MB/s; diag2 office arrayBuffer 60 s unfinished vs
+  cef stream 76 s done; diag3 office arrayBuffer 28 s intermittent vs stream 14 s). 28 unit tests
+  green (fetchVerified private, pure-function tests unaffected); re-run end-to-end EXIT=0. This
+  fix also unblocks real-release non-x64 engine mirroring.
+- ~~Runbook win-x64 full-command live rehearsal (practice tag v2.6.5-mb2)~~ **done T6
+  `8d907864c1`** (CHANGELOG mb2 section only). Build release-thin -NoPgo channel dev 13 m 21 s
+  EXIT=0, `OPENCODE_RUNE_BUNDLE_CLI=0` (practice simplification), Git Bash explicit path for
+  set-crate-version.sh, three artifacts in D:\tmp\p4-t6-pkg, `--version` = `myopenbuild 2.6.5-mb2
+  (dev)`, build-time Cargo.toml/Cargo.lock stamps reverted to 0.0.1 (never committed). engine-mirror
+  windows-x64 EXIT=0 (browser 158.0.7-69 3 targets + office 0.5.1-11 1 target, ~353 MB sha256 ok);
+  feed EXIT=0 (desktop feed top-level **sequence=1**, channel dev, Ed25519×3, sha256 matches
+  artifacts + changelog.json + manifest.json + CLI api + release.json); upload-dry EXIT=0 (8
+  immutable keys); verify local hard gate PASS, remote GET 47992 ECONNREFUSED (dry expected —
+  nothing uploaded/served, equivalent to the planned 404, recorded not "fixed"). Evidence
+  D:\tmp\p4-t6-evidence (16 files).
+
+Phase 4 residuals (deliberate deferrals / escalations):
+- **Environment BLOCKED — cross-platform app builds (escalated to the user)**: win-arm64 needs
+  the VS Installer **MSVC ARM64 component** (`VC.Tools.ARM64`; the Rust aarch64 target is already
+  installed but the linker libs are absent — VS 18 Community); linux needs the **WSL Ubuntu sudo
+  password** (user paul) to run upstream `setup-linux-zig-cc.sh` (glibc 2.31) or a docker daemon
+  (docker-desktop distro present, daemon stopped). win-x64 is fully rehearsed; mac has no machine.
+  These block the runbook cross-platform "all commands live" leg only — user decision required
+  (install component / provide password / defer to Phase 5).
+- Site asset deployment (`/update/api/*`, changelog.json, manifest.json, `/install`, the OAuth
+  PNG `web-app-manifest-512x512.png`) + ICP filing + self-hosted server = Phase 5 end-to-end
+  acceptance prerequisite (real publish actions need per-action user confirmation).
+- release.yml unsigned verify-windows adaptation = Phase 5 (T4 ruling, points registered above).
+- Browser pane GUI render = **Phase 5 §6.5 must-verify** (carried from Phase 3 T9).
+- mac engine mirror + mac app build = deferred (no macOS machine).
+- ocpatch deltas / staged rollout = later optimization.
+- private-strings guardrail scope extension to script/mb/e2e = optional Phase 4 CI hardening,
+  not done (scope creep; script/mb/e2e independently verified zero personal paths).
+
+Phase 5 handoff brief: real my.1→my.2 update chain (real artifacts, not fixtures) + browser pane
+render §6.5 must-verify + history join (`merge -s ours main`, public action — confirm) + release.yml
+unsigned adaptation + full-platform engine mirror live + site deployment + public release (each
+public/irreversible action — real tag push, OSS/npm publish, public release, force-push — needs
+explicit user confirmation). Environment BLOCKED above carried for user decision.
 
 ## CI & verification gates
 
