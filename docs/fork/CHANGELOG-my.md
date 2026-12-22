@@ -7,6 +7,12 @@ Fork 自有发布说明（ newest first ）。上游 CHANGELOG.md 保持原样�
 条目格式是硬约定：小节标题 `## v<版本> — <日期>`，`### Highlights` 下的
 `- **标题**: 描述` 一行一条，没有粗体标题的行不会出现在面板里。
 
+## v2.6.5-mb2 — 2026-12-23
+
+### Highlights
+
+- **Runbook 实测**: Phase 4 发版手册 Rune 口径 win-x64 全命令干跑练习版（不发布）。
+
 ## v2.6.5-mb1 — 2026-12-22
 
 ### Highlights
