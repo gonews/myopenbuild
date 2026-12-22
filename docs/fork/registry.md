@@ -786,6 +786,18 @@ reserved); engine mirrors keep upstream Authenticode bytes (url not in any signi
   **done T2 `4693ec37f1`** (TDD red→green; Channel/npmTag types + TAGS table + feed comment +
   error message; 17 tests green; Rust beta identity constants untouched; release.ts beta
   residue retires in the T5 rewrite).
+- ~~Updater trust anchor: upstream OS pins → fork Ed25519 (design D3 unsigned mode)~~ **done
+  T3 `8e2420dae1`** — `features/updater/src/config.rs` TrustPolicy now
+  `ed25519_public_keys: vec![opencode_brand::UPDATE_SIGNING_PUBLIC_KEY]` +
+  `SignatureMode::Required` + `enforce_monotonic_sequence: true`, mac_team/windows_publisher
+  Disabled (certificate slot reserved); MAC_SIGNING_TEAM + loopback_debug + the two OS-pin
+  blocks deleted, `is_loopback_http` import dropped. Key chain: keygen seed outside repo
+  (`%USERPROFILE%\.myopenbuild\update-signing-seed.b64`, never committed) →
+  `Brand.updateSigningPublicKey` (`8VkkqPE7aUlCuaLbaGTiQVZzTZIeI7/uVo+Z6nJ1IlI=`) →
+  rust.ts BYTE_CONSTANTS → crates/brand/lib.rs `[u8; 32]` (regenerated, lockstep test).
+  **KEEP**: TEAM_BUNDLE_ID (coexistence guard), debug_skip_gatekeeper (config_os.rs consumer),
+  windows.rs EXPECTED_PUBLISHER (release.yml verify-windows regex consumer until Phase 4) /
+  ACCEPTED_PUBLISHERS (engine authenticode trust). Build zero warnings; brand suite 118 green.
 
 ## CI & verification gates
 

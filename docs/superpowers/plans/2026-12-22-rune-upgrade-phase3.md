@@ -219,7 +219,7 @@ git commit -m "feat(mb): retire beta channel from release plans"
 
 **背景**：信任锚从 OS 发布者钉换成 fork Ed25519 manifest 签名（设计 D3 未签名模式首发）。公钥经 Brand 单一真源生成进 Rust。种子存 repo 外。`rune-update-sign.exe` 已在钉版 checkout `target\debug\` 构建好。
 
-- [ ] **Step 1: 生成 fork 密钥对（种子存 repo 外）**
+- [x] **Step 1: 生成 fork 密钥对（种子存 repo 外）**
 
 ```pwsh
 $sign = "C:\Users\Administrator\.cargo\git\checkouts\rune-c9b805e9ed8a3730\0e644dd\target\debug\rune-update-sign.exe"
@@ -231,7 +231,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.myopenbuild" | Out-Null
 
 **红线**：种子文件绝不入库、绝不写进任何 repo 文件；公钥可以入库。
 
-- [ ] **Step 2: Brand 加公钥常量**
+- [x] **Step 2: Brand 加公钥常量**
 
 `packages/brand/src/index.ts` 在 `changelogURL` 行后（`}` 前）加：
 
@@ -244,7 +244,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.myopenbuild" | Out-Null
 
 （`<…>` 处填 Step 1 实际输出的 base64 字符串——这是运行时生成的密钥派生值，不是占位符。）
 
-- [ ] **Step 3: rust.test.ts 加字节数组锁步测试（先失败）**
+- [x] **Step 3: rust.test.ts 加字节数组锁步测试（先失败）**
 
 `script/brand/rust.test.ts`：顶部 import 区加 `import { Buffer } from "node:buffer"`；在 `"emits every constant with its Brand-derived value, and nothing else"` 测试后加：
 
@@ -261,7 +261,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.myopenbuild" | Out-Null
 
 跑：`cd script/brand; bun test rust.test.ts` → 预期 FAIL（generate() 尚无字节数组）。
 
-- [ ] **Step 4: rust.ts 加字节数组机制**
+- [x] **Step 4: rust.ts 加字节数组机制**
 
 `script/brand/rust.ts`：
 
@@ -308,7 +308,7 @@ function byteArray(name: string, base64: string): string {
   console.log(`brand: ${CONSTANTS.length} strings + ${BYTE_CONSTANTS.length} byte arrays`)
 ```
 
-- [ ] **Step 5: 重生成 lib.rs + 测试全绿**
+- [x] **Step 5: 重生成 lib.rs + 测试全绿**
 
 ```pwsh
 bun script/brand/rust.ts
@@ -318,7 +318,7 @@ bun test
 
 预期：rust.test 全绿（含新字节数组测试；既有 "regeneration matches committed lib.rs byte for byte" 与 "--check exits 0" 测试验证生成物同步）；script/brand 全部测试 pass（基线 117 + 新增 1）。`crates/brand/src/lib.rs` 末尾出现 `pub const UPDATE_SIGNING_PUBLIC_KEY: [u8; 32] = [ … ];`（生成物，绝不手改）。
 
-- [ ] **Step 6: config.rs 信任替换**
+- [x] **Step 6: config.rs 信任替换**
 
 `packages/desktop/features/updater/src/config.rs` 四处修改：
 
@@ -355,7 +355,7 @@ const MAC_SIGNING_TEAM: &str = "5NZ4Q7NXJ4";
 
 **保留不动**：`TEAM_BUNDLE_ID`（L21-25，共存守卫）、`debug_skip_gatekeeper`（config_os.rs mac 分支仍用）、`windows.rs` 的 `EXPECTED_PUBLISHER`/`ACCEPTED_PUBLISHERS`（release.yml 正则 + authenticode 引擎信任消费）。
 
-- [ ] **Step 7: 构建验证（Rust 无测试，构建即验证）**
+- [x] **Step 7: 构建验证（Rust 无测试，构建即验证）**
 
 ```pwsh
 # cwd = packages/desktop；PATH prepend cargo；TMP/TEMP=D:\tmp
@@ -364,7 +364,7 @@ cargo build -p opencode-feature-updater 2>&1 | Tee-Object D:\tmp\p3-t3-build.log
 
 预期：exit 0，零新警告（`MacTeamPolicy`/`WindowsPublisherPolicy` import 仍被 Disabled 构造消费）。background 运行，完成后读日志尾部确认。
 
-- [ ] **Step 8: 同步门**
+- [x] **Step 8: 同步门**
 
 ```pwsh
 bun script/brand/rust.ts --check
@@ -373,14 +373,14 @@ bun script/brand/check.ts
 
 预期：`30 strings + 1 byte arrays` 同步；brand check exit 0（公钥 base64/hex 无 OpenCode token；lib.rs 字节数组无字符串字面量）。
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```pwsh
 git add packages/brand/src/index.ts script/brand/rust.ts script/brand/rust.test.ts packages/desktop/crates/brand/src/lib.rs packages/desktop/features/updater/src/config.rs
 git commit -m "feat(updater): anchor trust on fork ed25519 signing key"
 ```
 
-**控制器记账**：勾选 + 执行记录（公钥 base64 值、种子路径（repo 外）、构建日志路径）+ registry T3 条目 + residual 登记 release.yml EXPECTED_PUBLISHER 正则 Phase 4 适配。
+**控制器记账**：✅ commit `8e2420dae1`（5 files, +51/-48）；spec review 8/8 SPEC COMPLIANT（公钥链逐字节确证 hex f15924a8…2252、config.rs 恰四处、种子隔离、构建零警告、118 测试绿）；执行记录见文末。residual 登记：release.yml EXPECTED_PUBLISHER 正则 Phase 4 适配（registry residual 段）。
 
 ---
 
@@ -1959,3 +1959,13 @@ git commit -m "docs: close phase 3 plan and registry"
 - commit `4693ec37f1`（plan.ts + plan.test.ts，+6/-10）；行为抽查：my.1→stable/latest/publishNpm true、mb1→dev/dev/false、beta-my.3 抛 Unsupported release tag。
 - 范围外残留（设计内）：release.ts beta 注释/notes 逻辑 → T5 整体重写；Rust beta 身份常量保留（共存守卫 load-bearing）。
 - T6 前置核验：browser-pane crate 实名 `browser-pane`（计划 T6 构建命令已修正）；office = `opencode-feature-office`；desktop = `opencode-desktop`；两处 source.rs RELEASE_SOURCE 各 4 URL（L55/58/63/70、L48/51/56/63）行级确证；engine-revision.mjs --list 存在（L298）。
+
+### T3 — Ed25519 身份链（闭合）
+
+- implementer DONE；spec review 8/8 SPEC COMPLIANT（安全关键从严：公钥链逐字节、config.rs 恰四处、种子隔离、生成物锁步）。
+- 密钥：public_key_base64 `8VkkqPE7aUlCuaLbaGTiQVZzTZIeI7/uVo+Z6nJ1IlI=`（hex f15924a8f13b694942b9a2db6864e24156734d921e23bfee568f99ea72752252）；种子 `C:\Users\Administrator\.myopenbuild\update-signing-seed.b64`（repo 外，45 字节，从未打印/入库；keygen 前确证不存在，无覆盖）。
+- TDD 红：新字节数组测试 match=null（3 pass / 2 fail；--check 测试首跑 5000ms 超时为 Windows 子进程首启环境性延迟，非代码问题）；绿：script/brand 118 pass / 0 fail（412 expect，含 byte-for-byte 重生成一致与 --check 自证）。
+- 构建：`cargo build -p opencode-feature-updater` exit 0（3m57s，D:\tmp\p3-t3-build.log），零真实警告（warning|error 匹配仅 thiserror crate 名）。
+- 同步门：`30 strings + 1 byte arrays`；brand check 3123 文件零泄漏。script/mb 17 pass 不受影响。
+- commit `8e2420dae1`（5 files, +51/-48）；保留项消费点核验：debug_skip_gatekeeper→config_os.rs L338、EXPECTED_PUBLISHER→release.yml verify-windows（Phase 4 适配前保留）、TEAM_BUNDLE_ID→共存守卫。
+- residual：release.yml EXPECTED_PUBLISHER 正则 + verify-windows 适配 = Phase 4（registry Phase 3 段已登记）。
