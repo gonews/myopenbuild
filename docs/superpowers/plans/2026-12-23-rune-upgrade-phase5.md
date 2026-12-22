@@ -142,10 +142,11 @@ repo root：
 ```pwsh
 # my.1 首发 feed（seq1）
 bun script/mb/release.ts feed --tag v2.6.5-my.1 --out D:\tmp\p5-feed-my1 --desktop D:\tmp\p5-my1-pkg --key-file "$env:USERPROFILE\.myopenbuild\update-signing-seed.b64" --binary-origin http://127.0.0.1:47993
-# my.2 feed（seq2，prev-manifest=my.1 manifest → 单调守卫 seq2>seq1）
-bun script/mb/release.ts feed --tag v2.6.5-my.2 --out D:\tmp\p5-feed-my2 --desktop D:\tmp\p5-my2-pkg --key-file "$env:USERPROFILE\.myopenbuild\update-signing-seed.b64" --binary-origin http://127.0.0.1:47993 --prev-manifest D:\tmp\p5-feed-my1\manifest.json
+# my.2 feed（seq2，prev-manifest=my.1 desktop feed envelope → 单调守卫 seq2>seq1）
+bun script/mb/release.ts feed --tag v2.6.5-my.2 --out D:\tmp\p5-feed-my2 --desktop D:\tmp\p5-my2-pkg --key-file "$env:USERPROFILE\.myopenbuild\update-signing-seed.b64" --binary-origin http://127.0.0.1:47993 --prev-manifest D:\tmp\p5-feed-my1\update\api\latest\desktop\myopenbuild
 ```
-确证：my.1 feed `update/api/latest/desktop/myopenbuild` 顶层 sequence=1；my.2 sequence=2；Ed25519 签名；sha256 匹配产物。**若 --prev-manifest 路径/字段不符，读 release.ts L151-181 定位 manifest 结构（channels.stable.sequence 或顶层），如实修正命令。**
+确证：my.1 feed `update/api/latest/desktop/myopenbuild` 顶层 sequence=1；my.2 sequence=2；Ed25519 签名；sha256 匹配产物。
+**关键（侦察确证）：`--prev-manifest` 须指 desktop feed envelope（UnifiedManifest，顶层 `sequence` 字段，feed.ts L73-86/L117-125），绝非 manifest.json（后者 channels.{channel} 无顶层 sequence → nextSequence 得 NaN）。** stable wire=latest → 路径 `update/api/latest/desktop/myopenbuild`。
 
 - [ ] **Step 2: 扩展 run-update-e2e.ps1（-Channel/-PrevManifest，向后兼容）**
 
@@ -162,9 +163,10 @@ bun script/mb/release.ts feed --tag v2.6.5-my.2 --out D:\tmp\p5-feed-my2 --deskt
 
 需要 debug runner（Phase 3 既有 debug opencode-desktop.exe；若不在，`cargo build -p opencode-desktop` debug 构建，cwd=packages/desktop）。确证 runner 路径（查 Phase 3 E2E 证据/registry，或 `packages/desktop/target/debug/opencode-desktop.exe`）。
 ```pwsh
-pwsh script/mb/e2e/run-update-e2e.ps1 -Artifacts D:\tmp\p5-my2-pkg -SignBin $env:MB_RUNE_UPDATE_SIGN -Runner <debug exe> -Tag v2.6.5-my.2 -Channel stable -PrevManifest D:\tmp\p5-feed-my1\manifest.json -Port 47993 -Keep
+pwsh script/mb/e2e/run-update-e2e.ps1 -Artifacts D:\tmp\p5-my2-pkg -SignBin $env:MB_RUNE_UPDATE_SIGN -Runner <debug exe> -Tag v2.6.5-my.2 -Channel stable -PrevManifest D:\tmp\p5-feed-my1\update\api\latest\desktop\myopenbuild -Port 47993 -Keep
 ```
-**注意:** harness 内部自生 feed（L36）会覆盖 Step 1 的 my.2 feed——故 -PrevManifest 传入 harness 让其 feed 带 seq2。Step 1 的 my.1 feed 提供 prev-manifest。harness scratch 在 TEMP（-Keep 保留）。
+**注意:** harness 内部自生 feed（L36）会覆盖 Step 1 的 my.2 feed——故 -PrevManifest 传入 harness 让其 feed 带 seq2。Step 1 的 my.1 feed 提供 prev-manifest（desktop feed envelope，顶层 sequence=1）。harness scratch 在 TEMP（-Keep 保留）。
+**channel 镜像考量:** stable feed envelope 内 channel="latest"（签名覆盖），镜像到 api/dev 路径供 debug runner（poll dev）消费。runner 验 Ed25519 签名（payload channel=latest 自洽）应接受；若 runner 校验 envelope.channel 须等于请求路径 channel 而拒（stderr 出现 channel mismatch/distrust），**系统调试定位**；回退方案=用 dev 练习 tag（如 v2.6.5-mb3）对同一真实 my.2 payload 生 dev feed（payload 仍真实 stable my.2 字节，仅 feed wire channel 改 dev 供 debug runner 自然消费），如实记录此排练口径。
 预期：debug runner ready→apply swap→真实 my.2 thin exe+dll 落地；banner=`myopenbuild 2.6.5-my.2 (latest)`；sequence state=2；site.log 有 manifest GET（current=）+ tar.zst payload GET；stderr 无 untrusted/verification failed。
 **若失败，读 runner.stderr.log/site.log 原文系统调试，不盲改；BLOCKED 带细节。**
 
@@ -220,7 +222,7 @@ pwsh script/mb/e2e/run-engine-e2e.ps1 -Runner <debug exe> -Port 47991 -Channel d
 
 **背景:** Phase 4 T4 裁定延期（Codeup origin，`.github/workflows` 惰性；真实路径 runbook+Flow）。适配点位已登记：L1118 EXPECTED_PUBLISHER 读取、L1122-1123 产物名 `opencode-desktop-win-*`→`myopenbuild-<ver>-windows-*`、L1135-1139 Authenticode→Ed25519 feed 签名验证、L1142-1143 版本串 `opencode-rune …`→`myopenbuild <ver> (<channel>)`。
 
-- [ ] **Step 1: 裁定（推荐保持惰性延期）**
+- [x] **Step 1: 裁定（推荐保持惰性延期）**（控制器裁定：保持延期，不改 release.yml；Codeup 惰性，无 GitHub runner 可验证；EXPECTED_PUBLISHER/ACCEPTED_PUBLISHERS 保留；适配点位已登记备需）
 
 **推荐：保持延期，不做 unsigned 大改。** 理由：fork origin=Codeup，GitHub release.yml 惰性；真实发版走 runbook+Flow gates；无 GitHub runner 可验证适配（改了无法测，风险>收益）。EXPECTED_PUBLISHER 保留（desktop trust 已 Ed25519，windows.rs 仅惰性消费）；ACCEPTED_PUBLISHERS 保留（引擎 Authenticode 信任）。
 **若需求方要 GitHub releases 作备份**→按登记点位适配 verify-windows（Ed25519 feed 签名替代 Authenticode），但须注明无 runner 验证、仅静态正确。
@@ -236,7 +238,7 @@ pwsh script/mb/e2e/run-engine-e2e.ps1 -Runner <debug exe> -Port 47991 -Channel d
 
 **背景:** 设计 §6.5 item 6：npm 发布顺序干跑+真发；item 5：CLI 自更新同源。release.ts npm 默认 dry（不 --publish）。
 
-- [ ] **Step 1: npm 发布顺序干跑（不 --publish）**
+- [x] **Step 1: npm 发布顺序干跑（不 --publish）**（EXIT=0，13 包=12 leaf+wrapper myopenbuild，dist-tag latest，顺序 leaf→轮询可见→wrapper；**dist/npm 陈旧 2.5.1-my.1 非 2.6.5-my.1，npm 工具不做版本守卫**）
 
 repo root：
 ```pwsh
@@ -244,13 +246,11 @@ bun script/mb/release.ts npm --tag v2.6.5-my.1 2>&1 | Tee-Object D:\tmp\p5-evide
 ```
 预期：channel stable→publishNpm=true；干跑列发布顺序（leaf→轮询可见→wrapper，release.ts L204+）；**绝不 --publish**。若 dist/npm 无 tarball（未跑 pack.ts），干跑应如实报缺产物或跳过——记录干跑口径（真实 npm 发布需先 cli build+pack，登记公开门）。
 
-- [ ] **Step 2: CLI 自更新机制调查（§6.5 同源）**
+- [x] **Step 2: CLI 自更新机制调查（§6.5 同源）**（同源确证：updater.ts L325 Brand.updateAPIBaseURL + channel/cli/npm feed；交付经 npm registry 信任非桌面 OSS+Ed25519；OPENCODE_LOCAL 跳过；真实验收需 npm publish+站点 CLI feed 公开门）
 
 读 `packages/cli/src/services/updater.ts`（CLI 自更新）确证与桌面同源（同 feed/信任/sequence）。记录 CLI 自更新是否需独立验收（真实 CLI 产物 + npm 发布，公开门）。**非公开阶段只调查记录，不真发。**
 
-- [ ] **Step 3: 汇报（无 commit，控制器 T6 记账）**
-
-npm 干跑顺序 + CLI 自更新同源结论 + 真实 npm 发布前置（cli build+pack+npm 登录，公开门）。
+- [x] **Step 3: 汇报（无 commit，控制器 T6 记账）**（见执行记录 T4/T5）
 
 ---
 
@@ -323,6 +323,21 @@ git commit -m "docs: close phase 5 non-public prep and register public-action ga
 **真实 release→release stable 更新链**（release my.1 polls api/latest→my.2）需真实站点 feed 到位（公开动作 1+3 后），是非公开 loopback 排练无法覆盖的最终验收。
 
 ---
+
+## Phase 5 执行记录（控制器）
+
+### T4 release.yml 裁定（保持惰性延期）
+- 裁定：**保持 Phase 4 T4 延期裁定，不改 release.yml**。fork origin=Codeup，`.github/workflows` 惰性；真实发版走 runbook+Flow gates；无 GitHub runner 可验证适配（改了无法测，风险>收益）。
+- EXPECTED_PUBLISHER 保留（desktop trust 已 Ed25519，windows.rs 仅惰性消费）；ACCEPTED_PUBLISHERS 保留（引擎 Authenticode 信任，Anomaly 正确）。
+- 适配点位已登记（Phase 4 residual + 本计划 T4）：L1118 EXPECTED_PUBLISHER 读取、L1122-1123 产物名 opencode-desktop-win-*→myopenbuild-<ver>-windows-*、L1135-1139 Authenticode→Ed25519 feed 签名、L1142-1143 版本串 opencode-rune→myopenbuild <ver> (<channel>)。若需求方要 GitHub releases 备份再适配（须注明无 runner 验证）。
+
+### T5 npm 干跑 + CLI 自更新调查
+- **npm 干跑 EXIT=0**（不 --publish）：13 包=12 平台 leaf（myopenbuild-cli-{darwin,linux,windows}-*）+ 1 wrapper（myopenbuild），dist-tag latest，registry npmjs.org。发布顺序确证（release.ts L247-252）：leafs→waitForRegistry 轮询可见（10min deadline）→wrappers last（wrapper 安装时解析平台包，须后落，upstream publish-npm.sh 协议）；dry 跳过轮询。
+- **关键发现：dist/npm 陈旧 2.5.1-my.1 tarball（旧 fork Electron CLI），非 2.6.5-my.1**。npm 工具（release.ts L214-253）**不做 tarball 版本对 tag 守卫**——只读 dist/npm 现有 .tgz。干跑结构正确但产物版本陈旧。**真实 npm 发布前置：cli build（bun run script/build.ts）+ pack（bun run script/pack.ts）产 2.6.5-my.1 tarball**（公开门）。可选加固：npm 加版本守卫（scope creep，登记 residual 不本次改）。
+- **CLI 自更新同源确证**（packages/cli/src/services/updater.ts L325）：`release()` fetch `${Brand.updateAPIBaseURL}/${channel}/${OPENCODE_ARTIFACT}/${distribution}?current=${OPENCODE_VERSION}`，distribution=npm（brew→homebrew）。即 CLI 用 **Brand.updateAPIBaseURL=myopenbuild.com/update/api**（与桌面同源 feed manifest），feed 路径 update/api/<channel>/cli/npm。
+  - **交付信任差异**：CLI 经 npm registry 信任（npm install -g myopenbuild@ver，L499-510）或 curl installer（Brand.siteURL/install，L543）——**非桌面的 OSS 二进制+Ed25519 签名**。同源=同 feed manifest 源，交付信任不同。
+  - OPENCODE_LOCAL（源 checkout，L609）跳过自更新；policy disable/notify/auto（config update/autoupdate）。
+  - 真实 CLI 更新验收需：真实 npm publish（公开门）+ 站点 CLI feed manifest 到位。非公开阶段只确证同源机制 + feed manifest 生成（release.ts feed 产 CLI api，T6 已见）。
 
 ## Self-Review（控制器撰写后自查）
 
