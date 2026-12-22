@@ -118,7 +118,7 @@ git commit -m "chore(mb): retrieve fork release scripts from main"
 
 **背景**：上游已退役 beta；fork tag 形态保留 `v<up>-my.N`→stable 与 `v<up>-mbN`→dev，beta 形态退役（设计 §4）。Rust 侧 beta 身份常量不动。
 
-- [ ] **Step 1: 改测试——beta 从"接受"变为"拒绝"**
+- [x] **Step 1: 改测试——beta 从"接受"变为"拒绝"**
 
 `script/mb/plan.test.ts` 中把 beta 测试：
 
@@ -139,18 +139,18 @@ git commit -m "chore(mb): retrieve fork release scripts from main"
   })
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 ```pwsh
 cd script/mb
 bun test plan.test.ts
 ```
 
-预期：FAIL——`beta tags are retired and rejected`（当前 planRelease 仍接受 beta）。
+预期：FAIL——`beta tags are retired and rejected`（当前 planRelease 仍接受 beta）。实际红证据：4 pass / 1 fail，唯一失败即新测试（Received value channel:"beta"）。
 
-- [ ] **Step 3: 改 plan.ts**
+- [x] **Step 3: 改 plan.ts**
 
-`script/mb/plan.ts` 三处修改：
+`script/mb/plan.ts` 五处修改：
 
 ① Channel 类型、npmTag 类型与 feed 注释：
 
@@ -188,23 +188,23 @@ const TAGS: Array<{ pattern: RegExp; channel: Channel; npmTag: ReleasePlan["npmT
   )
 ```
 
-- [ ] **Step 4: 跑测试确认全绿**
+- [x] **Step 4: 跑测试确认全绿**
 
 ```pwsh
 cd script/mb
 bun test
 ```
 
-预期：18 pass / 0 fail（beta 拒绝测试转绿，其余不变）。
+预期：17 pass / 0 fail（beta 拒绝测试转绿，其余不变）。实际：17 pass / 0 fail，47 expect()。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```pwsh
 git add script/mb/plan.ts script/mb/plan.test.ts
 git commit -m "feat(mb): retire beta channel from release plans"
 ```
 
-**控制器记账**：勾选 + 执行记录 + registry T2 条目。
+**控制器记账**：✅ commit `4693ec37f1`（2 files, +6/-10）；spec review SPEC COMPLIANT（行为抽查 my.1→stable/mb1→dev/beta 抛错全确证）；执行记录见文末。
 
 ---
 
@@ -1949,3 +1949,11 @@ git commit -m "docs: close phase 3 plan and registry"
 - CHANGELOG-my.md 三小节确证：v2.5.1-my.3/my.2（2026-12-19）、my.1（2026-12-18）。
 - 计划落盘后自审修正 6 处：assert-state.ts 值 JSON 解析（storage set_json 写 value.to_string()，ready 列带引号）；T8 fixture 硬链接重命名 staging（feed 版本守卫拒绝 my.0 产物名 under mb1 tag）；T5 upload blockmap 行退役；T2 npmTag 类型去 beta；T9 Add-Type 顺序（SendKeys 前置 assembly）；T5 干跑 staging 命令。
 - T2/T3/T5 锚点预核验（行级）：plan.ts L5/L15/L18/L24-29/L47-49；config.rs L265/L301-315/L317-335/L337-345（MAC_SIGNING_TEAM 仅 L307/313 消费，debug_skip_gatekeeper 定义留用 config_os.rs L338）；rust.ts generate() L44-51 与 --check 消息 L80/L84；rust.test.ts &str 正则不受字节数组影响；release.ts upload L303-335（.published marker L330-332）/verify L339-364（api 行 + latest*.yml 枚举）；changelog.ts parseForkChangelog/buildChangelog 契约。
+
+### T2 — plan.ts beta 退役（闭合）
+
+- implementer DONE_WITH_CONCERNS（唯一 concern = 控制器计划修正未提交，非任务越界；先行提交 `f37d1fddb2` 后树洁净）；spec review SPEC COMPLIANT。
+- TDD 红：4 pass / 1 fail（恰为新拒绝测试，Received channel:"beta"）；绿：17 pass / 0 fail，47 expect()。
+- commit `4693ec37f1`（plan.ts + plan.test.ts，+6/-10）；行为抽查：my.1→stable/latest/publishNpm true、mb1→dev/dev/false、beta-my.3 抛 Unsupported release tag。
+- 范围外残留（设计内）：release.ts beta 注释/notes 逻辑 → T5 整体重写；Rust beta 身份常量保留（共存守卫 load-bearing）。
+- T6 前置核验：browser-pane crate 实名 `browser-pane`（计划 T6 构建命令已修正）；office = `opencode-feature-office`；desktop = `opencode-desktop`；两处 source.rs RELEASE_SOURCE 各 4 URL（L55/58/63/70、L48/51/56/63）行级确证；engine-revision.mjs --list 存在（L298）。

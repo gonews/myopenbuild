@@ -782,6 +782,10 @@ reserved); engine mirrors keep upstream Authenticode bytes (url not in any signi
 - ~~`script/mb` release machinery + `docs/fork/CHANGELOG-my.md` retrieval from main~~ **done T1
   `b8b0ed348d`** (8 files byte-identical to origin/main; 17 tests green as-retrieved: plan 5 +
   feed 9 + changelog 3; rewrite base for T2/T4/T5).
+- ~~`script/mb/plan.ts` beta channel retirement (tag shapes kept: `my.N`→stable, `mbN`→dev)~~
+  **done T2 `4693ec37f1`** (TDD red→green; Channel/npmTag types + TAGS table + feed comment +
+  error message; 17 tests green; Rust beta identity constants untouched; release.ts beta
+  residue retires in the T5 rewrite).
 
 ## CI & verification gates
 
