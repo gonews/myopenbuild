@@ -16,8 +16,9 @@ name: build-installers
 #   - No code signing or notarization: macOS apps are ad-hoc signed (Gatekeeper warns on
 #     first launch), Windows setups are unsigned (SmartScreen warns). Installers still work.
 #   - No PGO (OPENCODE_NO_PGO=1) and faster cargo profiles (release-thin / release-quick).
-#   - The bundled myopenbuild-cli is downloaded from the official npm dev dist-tag by
-#     scripts/fetch-cli.mjs instead of being built from this checkout.
+#   - The bundled myopenbuild-cli is compiled from this checkout (packages/cli, headless
+#     --skip-web-ui) and staged through fetch-cli.mjs's OPENCODE_RUNE_CLI_BIN local-binary
+#     channel; the branded myopenbuild-cli-* npm packages are not published yet.
 #   - Linux browser/office engine SHA-256 pins resolve from the public opencode.ai/update
 #     feed, exactly like the official build; macOS/Windows use the compiled-in publisher
 #     trust defaults.
@@ -68,17 +69,14 @@ jobs:
     runs-on: ${{ matrix.os == 'windows' && 'windows-latest' || matrix.os == 'macos' && 'macos-latest' || (matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest') }}
     timeout-minutes: 180
     steps:
-      - name: Check out desktop workspace and release scripts
+      # Full checkout: the bundled CLI is built from packages/cli and its workspace deps.
+      - name: Check out repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          sparse-checkout: |
-            /.github/release/
-            /packages/desktop/
-          sparse-checkout-cone-mode: false
           persist-credentials: false
 
-      - name: Install Bun (fetch-cli.mjs and run-js.sh prefer it over node)
-        uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76 # v2.0.2
+      - name: Set up Bun and install dependencies
+        uses: ./.github/actions/setup-bun
 
       - name: Install Rust toolchain
         working-directory: packages/desktop
@@ -100,6 +98,35 @@ jobs:
       - name: Stamp version
         working-directory: packages/desktop
         run: apps/desktop/scripts/set-crate-version.sh "$PWD" "$OPENCODE_RUNE_VERSION"
+
+      # Compile this checkout's branded CLI for the job's target (Bun cross-compiles, like the
+      # official build-cli job) and hand it to the packaging scripts via OPENCODE_RUNE_CLI_BIN,
+      # which fetch-cli.mjs stages instead of downloading the unpublished myopenbuild-cli-* npm
+      # packages. --skip-web-ui keeps it headless: the native desktop app does not use the CLI's
+      # embedded web bundle, so no wasm32 Rune Web build is needed.
+      - name: Build bundled CLI from source
+        env:
+          OS: ${{ matrix.os }}
+          ARCH: ${{ matrix.arch }}
+          OPENCODE_CHANNEL: dev
+          OPENCODE_VERSION: ${{ env.OPENCODE_RUNE_VERSION }}
+          BUN_COMPILE_RELEASE: bun-v1.4.4
+          GH_TOKEN: ${{ github.token }} # read-only; raises the rate limit for Bun release downloads
+        run: |
+          case "$OS-$ARCH" in
+            windows-x64)   target=windows-x64-baseline ;;
+            windows-arm64) target=windows-arm64 ;;
+            macos-x64)     target=darwin-x64-baseline ;;
+            macos-arm64)   target=darwin-arm64 ;;
+            linux-x64)     target=linux-x64-baseline ;;
+            linux-arm64)   target=linux-arm64 ;;
+          esac
+          (cd packages/cli && OPENCODE_TARGET="$target" bun run build --skip-web-ui)
+          bin="$PWD/packages/cli/dist/cli-$target/bin/myopenbuild"
+          # Git Bash $PWD is /d/a/... which Windows Node cannot resolve; emit D:/a/... instead.
+          if [ "$OS" = windows ]; then bin="$(cygpath -m "$bin.exe")"; fi
+          test -s "$bin"
+          echo "OPENCODE_RUNE_CLI_BIN=$bin" >> "$GITHUB_ENV"
 
       # ---- Linux ------------------------------------------------------------------------
 
@@ -221,4 +248,4 @@ jobs:
             --repo "${{ github.repository }}" \
             --prerelease \
             --title "myopenbuild Desktop $OPENCODE_RUNE_VERSION (unsigned)" \
-            --notes "Unsigned CI builds from ${{ github.sha }}. macOS: right-click -> Open on first launch (or xattr -dr com.apple.quarantine). Windows: expect a SmartScreen prompt. The bundled myopenbuild-cli is the official npm dev build."
+            --notes "Unsigned CI builds from ${{ github.sha }}. macOS: right-click -> Open on first launch (or xattr -dr com.apple.quarantine). Windows: expect a SmartScreen prompt. The bundled myopenbuild-cli is compiled from the same commit (headless, no embedded web UI)."
