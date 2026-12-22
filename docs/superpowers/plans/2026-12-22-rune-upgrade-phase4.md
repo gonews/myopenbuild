@@ -56,7 +56,7 @@
 **Files:**
 - Create: `.aliyun/flow/myopenbuild-release.yml`（从 main 取回 + 适配）
 
-- [ ] **Step 1: 从 main 取回基座**
+- [x] **Step 1: 从 main 取回基座**
 
 ```pwsh
 # repo root；cmd 重定向保字节（YAML 基本 ASCII）
@@ -65,7 +65,7 @@ cmd /c "git show main:.aliyun/flow/myopenbuild-release.yml > .aliyun/flow/myopen
 
 （`.aliyun/flow/` 目录若不存在先 `New-Item -ItemType Directory -Force .aliyun/flow`。）
 
-- [ ] **Step 2: beta 退役适配（3 处）**
+- [x] **Step 2: beta 退役适配（2 处编辑，commit 6302b27e42）**
 
 resolve_tag 步骤的 tag 形态 case（原 L84-89）：
 
@@ -91,7 +91,7 @@ resolve_tag 步骤的 tag 形态 case（原 L84-89）：
 
 头部注释 L15 `tagPush of v<upstream>-my.N / v<upstream>-beta-my.N` 改为 `tagPush of v<upstream>-my.N`。其余（bootstrap/resolve_tag/tooling_tests/plan_gate）逐字保留——gates-only 零凭据不变。
 
-- [ ] **Step 3: YAML 解析校验 + commit**
+- [x] **Step 3: YAML 解析校验 + commit**
 
 ```pwsh
 bun -e "const y=require('yaml');const fs=require('fs');y.parse(fs.readFileSync('.aliyun/flow/myopenbuild-release.yml','utf8'));console.log('release yml parses')"
@@ -108,13 +108,13 @@ git commit -m "feat(mb): retrieve flow release gates and retire beta tag shape"
 **Files:**
 - Create: `.aliyun/flow/myopenbuild-ci.yml`（从 main 取回 + 适配）
 
-- [ ] **Step 1: 从 main 取回基座**
+- [x] **Step 1: 从 main 取回基座**
 
 ```pwsh
 cmd /c "git show main:.aliyun/flow/myopenbuild-ci.yml > .aliyun/flow/myopenbuild-ci.yml"
 ```
 
-- [ ] **Step 2: 删 desktop Electron 测试步骤 + 加 mb 单测**
+- [x] **Step 2: 删 desktop Electron 测试步骤 + 加 mb 单测（commit 8b7d4703a7）**
 
 删除整个 `test_desktop` 步骤（原 L147-154，引用已删的 electron-builder.config.test.ts/electron.vite.config.test.ts/src/main/identity.test.ts）。在原位置替换为 mb 单测步骤：
 
@@ -131,7 +131,7 @@ cmd /c "git show main:.aliyun/flow/myopenbuild-ci.yml > .aliyun/flow/myopenbuild
 
 头部注释 L16 `desktop electron-builder.config.test.ts ...` 行改为 `mb      script/mb/ (release tooling; desktop is Rune Rust with zero automated tests)`。L9-11 注释保留（Rust crates 单独 cargo check）。core/cli/tui 测试步骤逐字保留（路径已确证存在）。brand_check + release_audit 保留。
 
-- [ ] **Step 3: YAML 解析校验 + commit**
+- [x] **Step 3: YAML 解析校验 + commit**
 
 ```pwsh
 bun -e "const y=require('yaml');const fs=require('fs');y.parse(fs.readFileSync('.aliyun/flow/myopenbuild-ci.yml','utf8'));console.log('ci yml parses')"
@@ -146,13 +146,13 @@ git commit -m "feat(mb): retrieve flow ci and swap deleted desktop tests for mb 
 **Files:**
 - Create: `docs/fork/release-runbook.md`（从 main 取回基座后全量重写）
 
-- [ ] **Step 1: 取回基座（留作对照，随后整体覆盖）**
+- [x] **Step 1: 取回基座（留作对照，随后整体覆盖）**
 
 ```pwsh
 cmd /c "git show main:docs/fork/release-runbook.md > D:\tmp\p4-runbook-base.md"
 ```
 
-- [ ] **Step 2: 全量重写 `docs/fork/release-runbook.md`**（下面内容逐字落盘）
+- [x] **Step 2: 全量重写 `docs/fork/release-runbook.md`**（逐字落盘 122 行，commit 0efb863d81）
 
 ```markdown
 # myopenbuild 客户端发版手册（Rune · 两源架构 · 单机一条龙）
@@ -279,7 +279,7 @@ TLS + HTTP→HTTPS 跳转；yml/json 开 gzip；部署为 dist 整份替换。fe
 - （T6 实测后由控制器补记：build/feed/engine-mirror/upload-dry/verify 结果 + Flow gates 干跑。）
 ```
 
-- [ ] **Step 3: commit**
+- [x] **Step 3: commit**
 
 ```pwsh
 git add docs/fork/release-runbook.md
@@ -313,20 +313,30 @@ feed 签名验证、L1142-1143 版本串 `opencode-rune …`→`myopenbuild <ver
 
 **Files:** 无入库改动（验证任务）
 
-- [ ] **Step 1: Flow release gates 本地干跑**（模拟 resolve_tag/tooling_tests/plan_gate）
+- [x] **Step 1: Flow release gates 本地干跑**（真实两层门：resolve_tag glob + plan_gate）
+
+release.yml 有两层 tag 门，语义不同，干跑须分别建模（控制器已实测确证 ground truth）：
+- **resolve_tag**（shell glob `v*-my.[0-9]*`，宽松）：`v*` 贪婪，故 `my.1` ACCEPT、`beta-my.1` ACCEPT、`mb1` REJECT（无 `-my.`）。练习 tag 在此即被拦，永不触发 release 管线。
+- **plan_gate**（`release.ts plan` → plan.ts 严格正则 `^v<X.Y.Z>-my\.N$` / `^v<X.Y.Z>-mbN$`）：`my.1` ACCEPT(stable)、`mb1` ACCEPT(dev)、`beta-my.1` **REJECT**（抛错）。beta 退役由此层生效。
+- **端到端**：`my.1` 通过；`mb1` 止于 resolve_tag（正确，练习不发版）；`beta-my.1` 过 glob 但 plan_gate 拒（正确，beta 已退役）。
 
 ```pwsh
 # repo root；bun PATH prepend
-# tag 形态：stable 接受、dev/beta 拒绝
-bun -e "const t=['v2.6.5-my.1','v2.6.5-mb1','v2.6.5-beta-my.1'];for(const x of t){const ok=/^v.*-my\.[0-9]+$/.test(x);console.log(x,ok?'ACCEPT':'REJECT')}"
-# 预期：v2.6.5-my.1 ACCEPT；v2.6.5-mb1 REJECT；v2.6.5-beta-my.1 REJECT
+# plan_gate 真实行为（纯函数，无写入）：逐 tag 调 release.ts plan，看 exit code
+foreach ($t in @('v2.6.5-my.1','v2.6.5-mb1','v2.6.5-beta-my.1')) {
+  bun script/mb/release.ts plan $t *> $null
+  if ($LASTEXITCODE -eq 0) { "plan ACCEPT  $t" } else { "plan REJECT  $t" }
+}
+# 预期：plan ACCEPT v2.6.5-my.1；plan ACCEPT v2.6.5-mb1；plan REJECT v2.6.5-beta-my.1
+# resolve_tag glob 层用解析推理确证（Windows 裸 bash 落 WSL 不可靠，勿用）：
+#   my.1 ACCEPT / beta-my.1 ACCEPT（v* 贪婪）/ mb1 REJECT —— 与 plan_gate 合成即端到端语义。
 # tooling_tests
 cd script/mb; bun test   # 28 pass
-# plan_gate（stable tag 需 changelog 小节；用已有 mb1 练习小节验 plan 解析）
-cd ../..; bun script/mb/release.ts plan v2.6.5-mb1
+# plan_gate changelog 门：stable tag 需对应小节（mb1 练习小节已在，验 grep 命中）
+cd ../..; Select-String -Path docs/fork/CHANGELOG-my.md -Pattern '^## v2.6.5-mb1' -Quiet   # True
 ```
 
-- [ ] **Step 2: frozen-lockfile 验证**
+- [x] **Step 2: frozen-lockfile 验证**（EXIT=0，no changes，bun.lock 零变化）
 
 ```pwsh
 # repo root
