@@ -18,7 +18,7 @@ pub const SKIP_MENTIONS_IDLE: u64 = 1 << 8;
 pub const SKIP_FIND_IDLE: u64 = 1 << 9;
 pub const SKIP_MODEL_PICKER_IDLE: u64 = 1 << 10;
 pub const SKIP_DICTATION_IDLE: u64 = 1 << 11;
-pub const SKIP_EGG_IDLE: u64 = 1 << 12;
+// Bit 12 is a retired hole (the removed egg feature's `SKIP_EGG_IDLE`); positions never renumber.
 pub const SKIP_HOVER_PREFETCH_IDLE: u64 = 1 << 13;
 pub const SKIP_FILES_QUIET: u64 = 1 << 14;
 pub const SKIP_SLASH_IDLE: u64 = 1 << 15;
@@ -41,15 +41,16 @@ pub const SKIP_SERVERS_RUNTIME_QUIET: u64 = 1 << 31;
 const SKIP_DRAFT_QUIET: u64 = 1 << 32;
 pub const SKIP_BG_SERVERS_QUIESCENT: u64 = 1 << 33;
 
-/// Every quiet-mode skip bit (all `SKIP_*` flags in `0..=33` except `SKIP_DRAG`, plus omitting the
-/// native-only `SKIP_DIAG_VIEWER_QUIET` and `SKIP_BROWSER_RPC_QUIET` bits on `wasm32`).
+/// Every quiet-mode skip bit (all `SKIP_*` flags in `0..=33` except `SKIP_DRAG` and the retired
+/// bit 12 hole, plus omitting the native-only `SKIP_DIAG_VIEWER_QUIET` and
+/// `SKIP_BROWSER_RPC_QUIET` bits on `wasm32`).
 /// Required in `PollCadenceDecision::skip_mask` before `tick::poll` may fast-exit before `SpanBatch`.
 #[cfg(not(target_arch = "wasm32"))]
-pub const FAST_EXIT_REQUIRED_SKIP_MASK: u64 = ((1u64 << 34) - 1) & !SKIP_DRAG;
+pub const FAST_EXIT_REQUIRED_SKIP_MASK: u64 = ((1u64 << 34) - 1) & !(SKIP_DRAG | (1 << 12));
 
 #[cfg(target_arch = "wasm32")]
 pub const FAST_EXIT_REQUIRED_SKIP_MASK: u64 =
-    ((1u64 << 34) - 1) & !(SKIP_DRAG | SKIP_DIAG_VIEWER_QUIET | SKIP_BROWSER_RPC_QUIET);
+    ((1u64 << 34) - 1) & !(SKIP_DRAG | (1 << 12) | SKIP_DIAG_VIEWER_QUIET | SKIP_BROWSER_RPC_QUIET);
 
 /// Scheduled system names not covered by [`FAST_EXIT_REQUIRED_SKIP_MASK`] whose idle/deadline
 /// invariants are explicitly verified by `tick::poll`'s pre-`SpanBatch` fast exit. Any newly
@@ -181,7 +182,6 @@ pub fn system_skip_flags(name: &'static str) -> u64 {
         "find.poll" => SKIP_FIND_IDLE | SKIP_DRAG,
         "model_picker.hover" => SKIP_MODEL_PICKER_IDLE | SKIP_DRAG,
         "dictation.poll" => SKIP_DICTATION_IDLE | SKIP_DRAG,
-        "egg.poll" => SKIP_EGG_IDLE | SKIP_DRAG,
         "hover_prefetch.poll" => SKIP_HOVER_PREFETCH_IDLE,
         "files.split" => SKIP_FILES_QUIET,
         "files.poll" => SKIP_FILES_QUIET | SKIP_DRAG,

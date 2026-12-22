@@ -256,7 +256,7 @@ pub struct Sounds {
     pub permissions: Option<String>,
     pub questions: Option<String>,
     pub errors: Option<String>,
-    /// Interface sounds: the wordmark's.
+    /// Interface sounds: a retained preference (the retired new-session egg was their only player).
     pub interface: bool,
 }
 

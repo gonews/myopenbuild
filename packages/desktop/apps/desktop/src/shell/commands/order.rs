@@ -4,7 +4,7 @@
 //! Every [`opencode_kernel::CommandEntry`] constructor requires an explicit `order` value so no
 //! built-in command can silently default to the end of the palette. Values are kept in one table,
 //! spaced by 10, matching the pre-refactor `rune_register::collect` sequence at `31a59a9` (where
-//! registration blocks sorted by module path: `add_selection`, `commands`, `connect`, `egg`,
+//! registration blocks sorted by module path: `add_selection`, `commands`, `connect`,
 //! `export_logs`, `mcp`, `text_rendering`, `usage`).
 //!
 //! # Placing a new built-in command
@@ -98,8 +98,6 @@ pub const PROMPT_MODE_NORMAL: u16 = 500;
 pub const PROMPT_STOP: u16 = 505;
 pub const PROVIDER_CONNECT: u16 = 510;
 pub const SECRET_SET: u16 = 515;
-#[cfg(not(target_arch = "wasm32"))]
-pub const EGG_PLAY: u16 = 520;
 pub const FEEDBACK: u16 = 525;
 #[cfg(not(target_arch = "wasm32"))]
 pub const LOGS_EXPORT: u16 = 530;

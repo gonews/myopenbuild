@@ -290,10 +290,6 @@ pub(super) fn capture_cert_key(
     #[cfg(target_arch = "wasm32")]
     let sidecar_pub = 0_u64;
     #[cfg(not(target_arch = "wasm32"))]
-    let egg_cap = crate::egg::sound::capturing();
-    #[cfg(target_arch = "wasm32")]
-    let egg_cap = false;
-    #[cfg(not(target_arch = "wasm32"))]
     let browser_dormancy_sig = super::browser::dormancy_sig(s, host_inbox_mail_seq, dormancy);
     #[cfg(target_arch = "wasm32")]
     let browser_dormancy_sig = {
@@ -310,7 +306,8 @@ pub(super) fn capture_cert_key(
         | (u32::from(crate::updater::shared_enabled()) << 7)
         | (u32::from(crate::launch::trace::held().is_some()) << 8)
         | (u32::from(crate::launch::onboarding::is_pending()) << 9)
-        | (u32::from(egg_cap) << 10)
+        // Bit 10 is a retired hole (the removed egg feature's sound-capture flag); positions
+        // never renumber.
         | (u32::from(session_view::timeline::projection_climbing()) << 11)
         | (u32::from(crate::files::split::ready_module(s).is_some_and(|m| (m.any_pending_docs)()))
             << 12)

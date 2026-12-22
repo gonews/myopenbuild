@@ -361,7 +361,6 @@ fn land_in_place_inner(s: &mut dyn ops::LandOps, session: &str, local: &str, fro
 }
 
 /// The composer box's corner radius: Desktop's form is `rounded-xl`, 10 px (`editor.tsx:254`).
-/// The new-session Easter egg's paddle grows out of the composer from this radius.
 pub use opencode_ui::style::COMPOSER_RADIUS as RADIUS;
 
 /// Renders the shared composer in its bottom dock (`12pt` side and bottom inset, matching

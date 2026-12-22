@@ -433,10 +433,6 @@ fn page_args() -> (Vec<String>, bool) {
                 out.push("--zoom".into());
                 out.push(value);
             }
-            "egg-seed" if value.parse::<u32>().is_ok() => {
-                out.push("--egg-seed".into());
-                out.push(value);
-            }
             "settings" => {
                 open_settings = !matches!(value.as_str(), "0" | "false");
             }

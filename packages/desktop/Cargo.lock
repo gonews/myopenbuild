@@ -1020,7 +1020,6 @@ dependencies = [
  "opencode-feature-connect",
  "opencode-feature-diag",
  "opencode-feature-dictation",
- "opencode-feature-egg",
  "opencode-feature-export-logs",
  "opencode-feature-files",
  "opencode-feature-find",
@@ -1252,21 +1251,6 @@ dependencies = [
  "opencode-kernel",
  "opencode-ui",
  "rune",
-]
-
-[[package]]
-name = "opencode-feature-egg"
-version = "0.0.1"
-dependencies = [
- "js-sys",
- "opencode-i18n",
- "opencode-kernel",
- "opencode-ui",
- "procwatch",
- "rune",
- "wasm-bindgen",
- "web-sys",
- "windows",
 ]
 
 [[package]]

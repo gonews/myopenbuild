@@ -1,6 +1,6 @@
 //! The window's frame: Rune's own, with what the app paints into effect slots at their places in
-//! it. Office pages (`office::compositor`) and the new-session Easter egg (`egg::gpu`) each own
-//! their marks. A frame with neither on screen is exactly Rune's default frame.
+//! it. Office pages (`office::compositor`) own their marks. A frame without one on screen is
+//! exactly Rune's default frame.
 
 #[cfg(feature = "office")]
 use rune::compose::DeviceKey;
@@ -31,10 +31,6 @@ pub struct AppCompositor {
     office_marks: Vec<OfficeMarkStamp>,
     #[cfg(feature = "office")]
     office_env: Option<OfficeEnvStamp>,
-    #[cfg(not(target_arch = "wasm32"))]
-    egg: crate::egg::gpu::EggGpu,
-    #[cfg(not(target_arch = "wasm32"))]
-    had_egg: bool,
 }
 
 impl AppCompositor {
@@ -98,14 +94,13 @@ impl AppCompositor {
 impl rune::Compositor<App> for AppCompositor {
     fn draws_own(&self) -> bool {
         #[cfg(feature = "office")]
-        if self.office.draws_own() {
-            return true;
+        {
+            self.office.draws_own()
         }
-        #[cfg(not(target_arch = "wasm32"))]
-        if self.egg.draws_own() {
-            return true;
+        #[cfg(not(feature = "office"))]
+        {
+            false
         }
-        false
     }
 
     fn partial_frames(&self) -> bool {
@@ -117,33 +112,14 @@ impl rune::Compositor<App> for AppCompositor {
     }
 
     fn render(&mut self, f: &mut Frame<'_, App>) {
-        #[cfg(any(feature = "office", not(target_arch = "wasm32")))]
+        #[cfg(feature = "office")]
         {
-            #[cfg(feature = "office")]
             let office = self.office.prepare(f);
-            #[cfg(not(feature = "office"))]
-            let office = false;
-            #[cfg(feature = "office")]
             let office_clean = self.sync_office_marks(f, office);
-            #[cfg(not(feature = "office"))]
-            let office_clean = false;
-
-            #[cfg(not(target_arch = "wasm32"))]
-            let (egg, egg_blocking) = {
-                use crate::egg::EggHost as _;
-                let drew = self.egg.prepare(f);
-                let live_active = drew || f.rt.state.egg().live.is_some();
-                let blocking = live_active || self.had_egg;
-                self.had_egg = live_active;
-                (drew, blocking)
-            };
-            #[cfg(target_arch = "wasm32")]
-            let (egg, egg_blocking) = (false, false);
-
-            if !office && !egg {
+            if !office {
                 return f.draw_ui();
             }
-            if office_clean && !egg_blocking {
+            if office_clean {
                 f.effects_unchanged();
             }
             let clear = f.rt.clear_color();
@@ -153,34 +129,23 @@ impl rune::Compositor<App> for AppCompositor {
                 f.rt.invalidate();
             }
             let (queue, device) = (f.queue, f.device);
-            #[cfg(feature = "office")]
             let pages = &mut self.office;
-            #[cfg(not(target_arch = "wasm32"))]
-            let egg = &mut self.egg;
             f.ui.draw_with(f.encoder, f.target, clear, &mut |pass, site| {
-                #[cfg(not(target_arch = "wasm32"))]
-                if crate::egg::gpu::is_mark(site.mark) {
-                    egg.draw(pass, site, queue, device);
-                    #[cfg(feature = "office")]
-                    return;
-                }
-                #[cfg(feature = "office")]
                 pages.draw(pass, site, queue, device);
             });
         }
-        #[cfg(all(not(feature = "office"), target_arch = "wasm32"))]
+        #[cfg(not(feature = "office"))]
         f.draw_ui();
     }
 
     fn animating(&self) -> bool {
         #[cfg(feature = "office")]
-        if self.office.animating() {
-            return true;
+        {
+            self.office.animating()
         }
-        #[cfg(not(target_arch = "wasm32"))]
-        if self.egg.animating() {
-            return true;
+        #[cfg(not(feature = "office"))]
+        {
+            false
         }
-        false
     }
 }
