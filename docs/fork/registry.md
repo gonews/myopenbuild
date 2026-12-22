@@ -225,7 +225,8 @@ Red baseline at T1: 370 leaks / 259 files (.rs 158/59 files, locales 190, plugin
 html 1, webmanifest 1) — `D:\tmp\p2-t1-red-baseline.txt` + counts. Expected-red arc: sweeps T7–T9
 burn it down; exit gate T13 zero. Arc so far: 370 (T1) → 356 (T2) → 347 (T3) → 338 (T4/T5/T6)
 → **148 (T7: locales 190 → 0 via sweep + key-scoped allowances)** → **22 (T8: .rs 126 → 0
-via 76 sweeps + 50 new allowances; remaining js 17 + toml 3 + markup 2 = T9 scope)**.
+via 76 sweeps + 50 new allowances; remaining js 17 + toml 3 + markup 2 = T9 scope)** →
+**0 (T9: brand check exit 0, 3146 files — all source leaks zero; binary audit re-derived at T13)**.
 
 #### T2 win-install identity + clean break + data dirs — `cb0acd1ca8` + `4550c112fc` + `62925b665f` (+fixes `cef1d01c06` + `7810050725`)
 
@@ -338,6 +339,25 @@ build-installers.yml); wasm pre-existing E0599 `web_sys::Window::location` @
 connect_screen/mod.rs:501 (predates T8, web.ps1 -Check exit 101 — Phase 4 web build item);
 stale doc comments (wire_error.rs "OpenCode's", links/parse/motion_log/deep_links/dialog
 `opencode-rune://` scheme refs, perf/README L127 example) → T9 comment sync.
+
+#### T9 plugin surfaces/locales + psbc + web entry + metadata — `b4a6f75515` + `f68ea3ddd0`
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `plugins/{browser,file,review,terminal,ssh,updater,wsl,usage,context}/*.{js,toml}` | Fork-self display strings swept (22 leaks → 0); functional ids KEEP (install-opencode/opencodeChecks/linksInOpenCode/basicAuth user/plugin.toml id-name); context parity comments kept; usage "OpenCode Go" naturally excluded | Upstream plugin churn: re-classify by referent; functional identifiers permanent KEEP |
+| 8 plugins `locales/{,fill/}*.json` (544 files, 2471 values) | All fork-referent values swept (scope widened from named 4 — reviewer verified 0 upstream mis-sweep); keys/placeholders/format byte-identical; fi/hr inflections correct; updater catalog↔Rust fallback lockstep closed (80/80) | Re-run desktop.ts after upstream locale merges; never re-sync from upstream |
+| `plugins/updater/whatsnew.js` | CHANGELOG_URL = https://myopenbuild.com/changelog.json (↔ brand CHANGELOG_URL exact) | **Site asset dependency Phase 4/5**: changelog.json must be published |
+| `apps/desktop/assets/web-plugin-records-en.json` + `psbc_web/mod.rs` | Prebaked cache emptied {"version":4,"plugins":{}} (dormant.rs VERSION=4, empty map legal, seed_prebaked early-return); plugins self-record on first wake (fixture-verified 17 dormant) | Upstream prebake format churn: keep version gate; fork ships empty until a deliberate re-bake |
+| `crates/opencode-plugin-spec/contract.json` + regenerated artifacts | 5 title sweeps + 3 OpenCode Go KEEP; opencode.d.ts/api.md/generated .rs regenerated (--check 70 files match 1.22); **writing-a-plugin.md is HAND-WRITTEN** (not in codegen render list) — L216 data-dir fixed to fork slug directly | Generated artifacts: regenerate via cargo run -p opencode-plugin-spec, never hand-edit; writing-a-plugin.md edits are normal source edits |
+| `apps/web/{index.html,pwa/manifest.webmanifest,Cargo.toml}` | title/apple-mobile-web-app-title/name/short_name/description → myopenbuild; manifest id/start_url/scope + boot.js storage keys + sw.js header KEEP | Upstream web entry churn: keep fork display, functional fields upstream |
+| 54 Cargo.toml descriptions (62 inventoried: 54 SWEEP + 8 KEEP tokens) | description-only sweeps; package names zero-change; LF kept; KEEP: engine bundle proper name, opencode-i18n official-catalog semantics, lowercase functional tokens (OPENCODE_DRIVE etc.) | Upstream description churn: re-classify; names never swept |
+| packages/desktop docs/README/AGENTS/ARCHITECTURE/SECURITY/THIRD_PARTY/skills/crate READMEs/scripts templates | User-visible display swept; download URL domains → myopenbuild.com (**feed path segments/artifact names kept = Phase 3 contract**); dev .app name fact-fixed to "myopenbuild Dev.app" (dev.sh L10); historical parity/upstream-contribution/official-coexistence refs kept (25 uppercase KEEP classified); trying-opencode-rune.md filename stable | Phase 3 aligns feed URLs in docs; T10/T11 sweep wordmark/badge SVG URLs+alt |
+| T8 comment-sync follow-ups (wire_error/links/parse/motion_log/deep_links/dialog/deep_link/perf README) | Doc comments match swept constants + fork scheme/dirs; cross-build accept-list comments stay accurate; .rs changes comment-only (72 lines, zero literals) | Comments follow behavior |
+
+Phase 2 residuals added: trying update-check URL docs↔brand UPDATE_BASE_URL factual gap
+(Phase 3 alignment); wsl locale lowercase "opencode is not installed" vs runtime.js probing
+myopenbuild binary (functional KEEP scope, future display-layer candidate). Site asset
+dependencies (Phase 4/5): myopenbuild.com/changelog.json + README/trying download feed URLs.
 
 ## Functional whitelist (KEEP — never sweep)
 
@@ -609,10 +629,11 @@ fileURLToPath infra adaptation — not added logic.
   (locales group zero; upstream-identity values restored under LOCALE_KEY_ALLOWANCES; sync.ts
   re-sync forbidden). ~~features crates display strings (T8)~~ **done T8 `a56a8ced56`+`51799dc8d4`**
   (.rs group zero unexempted; crash/log prefixes lockstep; P2.6 manifests/frame key/dictation).
-  Remaining: wordmark/splash assets + egg removal per my.2 (T10); web UI (`apps/web` WASM) +
-  plugins JS/locales + metadata (T9); icons (T11).
-- Desktop plugin display boundary: `plugins/{ssh,wsl}` UI strings/locales display values/
-  whatsnew changelog URL; internal identifiers permanent KEEP (whitelist).
+  Remaining: wordmark/splash assets + egg removal per my.2 (T10); icons (T11).
+  ~~web UI (`apps/web` WASM) + plugins JS/locales + metadata (T9)~~ **done T9**.
+- ~~Desktop plugin display boundary: `plugins/{ssh,wsl}` UI strings/locales display values/
+  whatsnew changelog URL~~ **done T9 `b4a6f75515`+`f68ea3ddd0`** (8 plugins swept, updater
+  lockstep closed, psbc emptied, CHANGELOG_URL ↔ brand; internal identifiers permanent KEEP).
 - ~~`Brand` constants: scheme/publisher/binary names added when the Rust generator needs them;
   `updateBaseURL` stale Electron comment updated~~ **done T1 `598933cf21`**; desktop
   comment/description residuals swept (T8/T9).

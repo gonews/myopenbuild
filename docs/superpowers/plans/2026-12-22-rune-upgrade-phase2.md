@@ -736,11 +736,11 @@ opencode.ai 服务）的显示串 KEEP 上游名，走 RUST_FILE_ALLOWANCES 精�
 **目标**：设计 L93 + registry L469–472；预研 E18 清单。
 
 **Steps:**
-- [ ] plugins JS 显示串扫荡 + whatsnew CHANGELOG_URL + 内部标识 KEEP 对照
-- [ ] plugin locales 四插件（ssh/wsl/updater/context）值扫荡（key 不动）
-- [ ] psbc 预烘焙缓存清空为空表（先读 dormant.rs parse_records 确认格式）+ mod.rs 注释
-- [ ] apps/web index.html/manifest/Cargo.toml + 39 crate description 元数据 + docs/README + scripts 注释残留
-- [ ] 验证（tables-check + 构建 + plugins/web/locales 组泄漏归零 + fixture 目视）与提交（2 commits）+ 控制器记账
+- [x] plugins JS 显示串扫荡 + whatsnew CHANGELOG_URL + 内部标识 KEEP 对照
+- [x] plugin locales 四插件（ssh/wsl/updater/context）值扫荡（key 不动）
+- [x] psbc 预烘焙缓存清空为空表（先读 dormant.rs parse_records 确认格式）+ mod.rs 注释
+- [x] apps/web index.html/manifest/Cargo.toml + 39 crate description 元数据 + docs/README + scripts 注释残留
+- [x] 验证（tables-check + 构建 + plugins/web/locales 组泄漏归零 + fixture 目视）与提交（2 commits）+ 控制器记账
 
 ### 落点
 
@@ -1333,3 +1333,47 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
   的 opencode-rune:// scheme 引用、perf/README L127 示例）→ T9 注释同步追加项；
   跨版本持久文本（旧 last-fault.txt 头/旧 outbox 错误文本）解析优雅降级（Option/None）= 协调改名固有瞬态。
 - **registry**：T8 surgical 子节已登记；T5 指派的 crash 前缀/cli.rs 死候选/variant.ts 三项跟进闭合。
+
+### Task 9 — APPROVE（spec review A1–I24 全 PASS，无修复项；四大偏差裁定正当）
+
+- **Commits**：`b4a6f75515` feat(desktop): sweep plugin display surfaces and locales（580 文件
+  2580+/2576−：544 plugin locale JSON + 36 其他）；`f68ea3ddd0` feat(desktop): rebrand web entry
+  and metadata（74 文件 116+/116− 纯替换平衡）。
+- **里程碑：brand check exit 0（3146 文件）——源码泄漏全归零**。弧 370→356→347→338→148→22→0。
+  22 条全 SWEEP（P2.17 指称证据逐条核：browser/mcp.js "in OpenCode" 指宿主应用非引擎专名；
+  manifest id/start_url/scope 功能字段零改动；plugin.toml id/name 未动）。
+- **四大偏差裁定（reviewer 完整事实链）**：
+  ①**locales 范围扩至 8 插件 544 文件**（点名 4 + browser/details/pairing/terminal）——扩展插件
+  值全为 fork 指称（逐条证据），2471 删除行 0 保留名误扫，544/544 文件字节级比对 == 基线经替换
+  （键/序/占位符/格式零漂移），fi/hr 语法格变位正确（myopenbuildin/-ia/-a）；
+  ②**writing-a-plugin.md 手写合规**——codegen render() 输出列表实证不含该文件（手写 walkthrough，
+  api.md 头部链接指向它），直接编辑 L3/L216/L224/L370 合规；L216 数据目录与 dirs.rs/brand
+  DATA_DIR_SLUG 精确锁步（兼具事实修正）；
+  ③**Cargo descriptions 实际 62 = 54 SWEEP + 8 KEEP token**（任务估计 39 低估）——KEEP：
+  browser-pane 引擎专名 + opencode-i18n 官方目录共存语义 + 6 小写功能 token（OPENCODE_DRIVE env 等）；
+  package name 零改动、LF 保留；
+  ④**下载 URL 域名扫 myopenbuild.com、feed 路径段/制品名保留 = Phase 3 契约边界正确**
+  （rune-feed-contract.md §8 映射表属 Phase 3 实施）；dev 安装包名事实修正 "myopenbuild Dev.app"
+  （dev.sh L10 APP_NAME 实证）；trying CLI 命令与 Brand CLI_NAME 锁步。
+- **updater 瞬态闭合**：reviewer 独立锁步脚本 80 对/52 唯一键 **80/80 精确同值 0 失配**
+  （implementer 67 为去重口径差）；web.ready.* 走 opencode-i18n 官方层（surfaces/web_updater.rs
+  t!）、migration.* 全仓无消费方 = dormant locale-only。plugin locales 大写 OpenCode 残留 **0**
+  （连保留名都无——原本不含）；小写 187 处全功能 KEEP（env 名/CLI 二进制指称）。
+- **psbc 清空**：{"version":4,"plugins":{}}（dormant.rs VERSION=4 + parse_records 空 map 合法 +
+  seed_prebaked is_empty 早返回实证）；隔离 fixture 17 插件 boot→dormant 实证"首次唤醒自记录"设计。
+- **CHANGELOG_URL** ↔ brand/lib.rs L34 精确一致（brand 生成物只读未改）；contract.json 5 SWEEP +
+  3 KEEP（GoUsage* 上游服务名）；再生成 --check exit 0（70 文件匹配 1.22），产物 diff 仅 doc-comment。
+- **T8 注释同步追加项闭合**：wire_error/links×2/parse/motion_log/deep_links/dialog/deep_link/perf README；
+  deep_links 模块注释与 product.rs default_scheme 精确吻合，跨构建兼容列表注释如实描述（未误改为仅 fork）；
+  .rs 变更 72 行逐行核**全为注释，零字面量改动**。
+- **验证（双份）**：build exit 0（警告全在未改文件）；tables-check 全量含 step 4 绿；plugin-spec
+  --check 绿；定向 plugins+web/locales 四层/.rs/plugin locales glob 全 0；dry-run 0 变更；
+  102 pass/0 fail；--version 横幅不变；隔离 fixture 首帧 1156ms、cn.myopenbuild.desktop.local、
+  17 插件 dormant、无 panic、scratch slug 锁步。
+- **观察项（非阻断）**：trying 更新 URL docs↔brand UPDATE_BASE_URL 事实差 → Phase 3 对齐；
+  wsl locale 小写 "opencode is not installed" ↔ runtime.js 探测 myopenbuild 二进制显示层不一致
+  （功能 KEEP 范畴，未来候选）；规格 A2 措辞失准（wsl plugin.toml 无 usage 字段，实为
+  usage/plugin.toml description）——实质 KEEP 成立。
+- **站点资产依赖（Phase 4/5 登记）**：myopenbuild.com/changelog.json（whatsnew）；README/trying
+  下载 URL 域名已扫、feed 路径/制品名待 Phase 3 协议 + Phase 4/5 发布管线。
+- **registry**：T9 surgical 子节已登记；plugin 显示边界 pending 闭合。
