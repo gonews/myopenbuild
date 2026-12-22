@@ -1657,7 +1657,7 @@ $deadline = (Get-Date).AddSeconds(120)
 while ((Get-Date) -lt $deadline -and -not (Test-Path $newExe)) { Start-Sleep -Seconds 2 }
 if (-not (Test-Path $newExe)) { Get-Content $errLog -Tail 40; throw "apply never published the new exe" }
 Start-Sleep -Seconds 5
-Get-Process | Where-Object { $_.Path -like "$app*" } | ForEach-Object { Write-Host "post-apply process: $($_.Name) pid=$($_.Id)"; Stop-Process -Id $_.Id -Force }
+Get-Process -Name "myopenbuild-desktop","opencode-desktop" -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$app*" } | ForEach-Object { Write-Host "post-apply process: $($_.Name) pid=$($_.Id)"; Stop-Process -Id $_.Id -Force }
 
 # 7. Assertions.
 $banner = (& $newExe --version | Out-String).Trim()
@@ -1700,9 +1700,21 @@ cargo build -p opencode-desktop 2>&1 | Tee-Object D:\tmp\p3-t8-runner-build.log
 
 - [ ] **Step 5: 实跑 E2E**
 
+跑前后注册表只读快照（零写入核验，证据归档）：
+
 ```pwsh
+New-Item -ItemType Directory -Force D:\tmp\p3-t8-evidence | Out-Null
+reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall" /s | Out-File D:\tmp\p3-t8-evidence\reg-uninstall-before.txt -Encoding utf8
+reg query "HKCU\Software\Classes\myopenbuild" /s | Out-File D:\tmp\p3-t8-evidence\reg-scheme-before.txt -Encoding utf8
+# （键不存在时 reg query 报 "unable to find" —— 记录为 absent，跑后同样 absent 即零差异）
+```
+
+```pwsh
+$env:TEMP = "D:\tmp"; $env:TMP = "D:\tmp"   # scratch 必须与 payload 同卷（硬链接）
 pwsh script/mb/e2e/run-update-e2e.ps1 -Artifacts D:\tmp\p2-t12-pkg -SignBin "<钉版 checkout>\target\debug\rune-update-sign.exe" -Runner packages\desktop\target\debug\opencode-desktop.exe -Keep
 ```
+
+跑后同命令快照 `-after.txt`，`Compare-Object (Get-Content before) (Get-Content after)` 差异必须为零（任何差异如实报告并归因，绝不掩盖）。
 
 预期输出序列：feed 3 targets sequence=1 → runner pid → `ready=2.6.5-mb1` → （可能 close lingering）→ post-apply process myopenbuild-desktop → `E2E PASS: banner='myopenbuild 2.6.5-my.0 (dev)'` + lastSequence JSON `{"last_sequence":1,…}`。
 
