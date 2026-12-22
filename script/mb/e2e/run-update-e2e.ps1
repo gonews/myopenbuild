@@ -61,16 +61,29 @@ $proc = Start-Process (Join-Path $app "opencode-desktop.exe") -RedirectStandardE
 Write-Host "runner pid=$($proc.Id) scratch=$scratch payload=$payloadVersion feed=$version"
 
 # 6. Wait for ready state, snapshot, then wait for the apply swap (old exits, new exe runs).
+#    State reads go through snapshot copies (the app holds an EXCLUSIVE sqlite lock until exit);
+#    torn copies fail and the next poll retries. Auto-apply may quit the app before a poll sees
+#    ready, so re-read once after exit (the helper's file swap takes seconds; ready persists).
 $sqlite = Join-Path $root "data\myopenbuild\opencode.sqlite"
 $deadline = (Get-Date).AddSeconds(180)
 $ready = $false
 while ((Get-Date) -lt $deadline) {
   Start-Sleep -Seconds 3
   if (Test-Path $sqlite) {
-    $state = bun (Join-Path $repo "script/mb/e2e/assert-state.ts") $sqlite | ConvertFrom-Json
-    if ($state.ready -eq $version) { $ready = $true; break }
+    $raw = bun (Join-Path $repo "script/mb/e2e/assert-state.ts") $sqlite 2>$null
+    if ($LASTEXITCODE -eq 0 -and $raw) {
+      $state = $raw | ConvertFrom-Json
+      if ($state.ready -eq $version) { $ready = $true; break }
+    }
   }
   if ($proc.HasExited) { break }
+}
+if (-not $ready -and (Test-Path $sqlite)) {
+  $raw = bun (Join-Path $repo "script/mb/e2e/assert-state.ts") $sqlite 2>$null
+  if ($LASTEXITCODE -eq 0 -and $raw) {
+    $state = $raw | ConvertFrom-Json
+    if ($state.ready -eq $version) { $ready = $true }
+  }
 }
 if (-not $ready) { Get-Content $errLog -Tail 40; Get-Content $siteLog -Tail 20; throw "ready state never reached" }
 $state | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $scratch "state-ready.json")
