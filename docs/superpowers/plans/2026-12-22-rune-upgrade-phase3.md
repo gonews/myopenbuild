@@ -545,7 +545,7 @@ describe("buildManifestChannel", () => {
     expect(stable.cli).toEqual({ npm: "myopenbuild", version: "2.6.5-my.1" })
     expect(stable.assets.map((asset) => asset.platform).sort()).toEqual(["linux-x64", "win-x64", "win-x64"])
     expect(stable.assets[0]!.url).toStartWith("https://myopenbuild.oss-cn-beijing.aliyuncs.com/releases/2.6.5-my.1/")
-    expect(manifest.channels.beta).toBeUndefined()
+    expect(Object.keys(manifest.channels)).toEqual(["stable"])
   })
 
   test("the dev channel lands under channels.dev", () => {
@@ -1464,6 +1464,8 @@ public/ 内的上一版 manifest，或上次 feed 输出），无独立状态文
 ```
 
 §8 表 sequence 行改为：`| sequence | 上游单调 | fork 每 channel 独立单调递增（显式 --sequence > 已发布 manifest+1 > 首发 1，第 6 节） |`
+
+§8 表 Ed25519 公钥集合行改为：`| Ed25519 公钥集合 | 上游钥 | fork 自生成钥（desktop feed，Required）；引擎镜像 feed 无 Ed25519 签名（信任 = 上游 OS 发布者钉） |`
 
 - [ ] **Step 4: trying/releasing docs 事实差对齐**
 
