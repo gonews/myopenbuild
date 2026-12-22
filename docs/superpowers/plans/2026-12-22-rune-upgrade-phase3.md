@@ -1510,6 +1510,8 @@ git commit -m "docs: align feed contract and update docs with phase 3"
 
 **背景**：完整更新链在 loopback 测试站 + scratch root 跑通：check→Ed25519 验签（Required，fork 公钥）→sequence 单调→target 选择（windows-x64-zst 优先）→下载→sha256→staging→ready→auto-apply→重启到新版。安全依据见"权威源与关键事实"（未注册 root refresh no-op → 零注册表写入；RUNE_DIRS_ROOT 全隔离；release 新 exe 忽略 debug feed → 无循环）。**fixture 复用声明**：feed 标签 v2.6.5-mb1，payload = T12 my.0 真实字节（内部横幅 `myopenbuild 2.6.5-my.0 (dev)`）——intentional，执行记录登记；外层产物名经硬链接重标为 mb1（字节不动，满足 feed 版本守卫）；Phase 5 真 my.1→my.2。
 
+**前置修复（第一轮 NEEDS_CONTEXT 裁定，控制器已落地）**：①根因 A（T3 接线遗漏，fork-owned）：features/updater/Cargo.toml 的 rune-update features 缺 `ed25519`（workspace default-features=false，全 workspace 无 crate 启用）→ 钉版 trust.rs 编译为 unavailable 分支，Required fail-closed 报 "Ed25519 signature verification is unavailable on this build/target"；一行补齐。②根因 B（上游设计语义，不改产品代码）：opencode-storage WAL + `locking_mode=EXCLUSIVE` 明示外部读者须等进程退出 → assert-state.ts 改快照副本读（db + -wal 复制到临时目录，活库绝不打开），轮询容忍 torn copy，post-exit 回退读数（auto-apply 可能抢在轮询前退出；ready 持久化至新 exe reconcile，helper 换文件需数秒）。
+
 - [ ] **Step 1: serve.ts（静态测试站 + 请求日志）**
 
 `script/mb/e2e/serve.ts`：
@@ -1547,23 +1549,39 @@ console.log(`test site: http://127.0.0.1:${server.port} root=${root}`)
 
 ```ts
 #!/usr/bin/env bun
-// Reads the updater's persisted state from the scratch storage database (strictly read-only).
+// Reads the updater's persisted state from the scratch storage database. The app holds
+// PRAGMA locking_mode = EXCLUSIVE until it exits (opencode-storage native/boot/sqlite.rs), so
+// reading the live file is always SQLITE_BUSY: snapshot the db + -wal into a temp dir and read
+// the copy (a fresh -shm is rebuilt on open; the live database is never opened). A torn
+// snapshot (copy mid-write) fails loudly and the caller retries on its next poll.
 // Usage: bun assert-state.ts <opencode.sqlite> [key]
 import { Database } from "bun:sqlite"
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import path from "node:path"
 
 const file = process.argv[2]
 if (!file) {
   console.error("usage: bun assert-state.ts <opencode.sqlite> [key]")
   process.exit(1)
 }
-const db = new Database(file, { readonly: true })
-const rows = db.query("SELECT key, value FROM state WHERE name = 'plugin.updater'").all() as Array<{ key: string; value: string }>
-// The value column holds JSON text (storage::set_json writes value.to_string()): ready is a
-// JSON string, the sequence keys JSON objects. Parse each entry back into its real value.
-const state = Object.fromEntries(rows.map((row) => [row.key, JSON.parse(row.value)]))
-const key = process.argv[3]
-console.log(JSON.stringify(key ? { [key]: state[key] } : state, null, 2))
-db.close()
+const dir = mkdtempSync(path.join(tmpdir(), "mb-state-"))
+try {
+  const copy = path.join(dir, "opencode.sqlite")
+  copyFileSync(file, copy)
+  if (existsSync(`${file}-wal`)) copyFileSync(`${file}-wal`, `${copy}-wal`)
+  // Read-write open on the disposable copy lets SQLite recover the WAL; the live DB is untouched.
+  const db = new Database(copy)
+  const rows = db.query("SELECT key, value FROM state WHERE name = 'plugin.updater'").all() as Array<{ key: string; value: string }>
+  // The value column holds JSON text (storage::set_json writes value.to_string()): ready is a
+  // JSON string, the sequence keys JSON objects. Parse each entry back into its real value.
+  const state = Object.fromEntries(rows.map((row) => [row.key, JSON.parse(row.value)]))
+  const key = process.argv[3]
+  console.log(JSON.stringify(key ? { [key]: state[key] } : state, null, 2))
+  db.close()
+} finally {
+  rmSync(dir, { recursive: true, force: true })
+}
 ```
 
 - [ ] **Step 3: run-update-e2e.ps1（编排器）**
@@ -1634,16 +1652,29 @@ $proc = Start-Process (Join-Path $app "opencode-desktop.exe") -RedirectStandardE
 Write-Host "runner pid=$($proc.Id) scratch=$scratch payload=$payloadVersion feed=$version"
 
 # 6. Wait for ready state, snapshot, then wait for the apply swap (old exits, new exe runs).
+#    State reads go through snapshot copies (the app holds an EXCLUSIVE sqlite lock until exit);
+#    torn copies fail and the next poll retries. Auto-apply may quit the app before a poll sees
+#    ready, so re-read once after exit (the helper's file swap takes seconds; ready persists).
 $sqlite = Join-Path $root "data\myopenbuild\opencode.sqlite"
 $deadline = (Get-Date).AddSeconds(180)
 $ready = $false
 while ((Get-Date) -lt $deadline) {
   Start-Sleep -Seconds 3
   if (Test-Path $sqlite) {
-    $state = bun (Join-Path $repo "script/mb/e2e/assert-state.ts") $sqlite | ConvertFrom-Json
-    if ($state.ready -eq $version) { $ready = $true; break }
+    $raw = bun (Join-Path $repo "script/mb/e2e/assert-state.ts") $sqlite 2>$null
+    if ($LASTEXITCODE -eq 0 -and $raw) {
+      $state = $raw | ConvertFrom-Json
+      if ($state.ready -eq $version) { $ready = $true; break }
+    }
   }
   if ($proc.HasExited) { break }
+}
+if (-not $ready -and (Test-Path $sqlite)) {
+  $raw = bun (Join-Path $repo "script/mb/e2e/assert-state.ts") $sqlite 2>$null
+  if ($LASTEXITCODE -eq 0 -and $raw) {
+    $state = $raw | ConvertFrom-Json
+    if ($state.ready -eq $version) { $ready = $true }
+  }
 }
 if (-not $ready) { Get-Content $errLog -Tail 40; Get-Content $siteLog -Tail 20; throw "ready state never reached" }
 $state | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $scratch "state-ready.json")
@@ -2030,3 +2061,16 @@ git commit -m "docs: close phase 3 plan and registry"
 - **零改动核验（控制器行级确证）**：config.rs active_service_url L164（debug_feed 覆盖 → DEFAULT_SERVICE_URL = opencode_brand::UPDATE_BASE_URL）、is_unified_service L168-187（path 以 /update 结尾 → myopenbuild.com/update 判 unified）、build_feed L314 unified 分支、wire_channel_for L208-214（stable→latest 仅 unified）——unified feed 路径零代码改动就绪；CLI updater.ts L325 unified 端点（Brand.updateAPIBaseURL + ?current=）、L543-544 siteURL/install curl 法——端点契约零改动。
 - 观察项（非缺口）：契约 §7 "保留上游签名"措辞按新 §4 口径 = OS 代码签名层，语义相容；§9 构建注记与新 §5 一致；CRLF→LF warning 属既有行尾常规 autocrlf。
 - T8 前置：payload 三产物确证在位（setup.exe 215,139,328 / tar.zst 214,172,752 / zip 223,580,330 B）；runner 无条件重建已入计划（现有 exe 9:23 构建早于 T3）；硬链接要求 scratch 与 payload 同卷（D:），实跑前 TEMP/TMP=D:\tmp。
+
+### T8 第一轮 — NEEDS_CONTEXT 与控制器修复（重跑待第二轮）
+
+- implementer NEEDS_CONTEXT（未伪造证据，按失败处置报告）；harness 三文件逐字交付 commit `eef5d3f79a`（148 行）。
+- runner 重建：干净 env，Finished 8m54s，警告全存量；横幅 `myopenbuild 0.0.1 (local)` ✓。
+- 实跑：feed 3 targets sequence=1 ✓；manifest GET current=0.0.1 → 200 ✓；**stderr `updater: check failed: Ed25519 signature verification is unavailable on this build/target`** → 无 payload GET、无 staging、ready 从未到达；180s 轮询全 SQLITE_BUSY。
+- **根因 A（控制器独立确证）**：features/updater/Cargo.toml L23/L29 rune-update features 无 ed25519；workspace Cargo.toml L152 default-features=false；全 desktop 无 Cargo.toml 启用 "ed25519"（grep 零匹配）；钉版 rune-update Cargo.toml L29 ed25519 feature 存在、trust.rs L484-490 unavailable 分支。T3 接线遗漏（fork-owned）→ 一行补齐（fix commit）。
+- **根因 B（控制器独立确证）**：opencode-storage native/boot/sqlite.rs L355-370 WAL + locking_mode=EXCLUSIVE，注释明示 "an outside reader waits until it quits"——上游设计，不改产品代码；assert-state.ts 改快照副本读 + 轮询容忍 + post-exit 回退（test commit）。
+- **公钥链离线全量核验通过**（implementer，node:crypto 从种子派生，种子从未打印）：派生公钥 = brand 锚逐字节一致；canonical 10-field payload 重建，feed 三 target 签名对 brand 锚全部验签通过 → 排除密钥问题，唯一阻塞 = 根因 A。
+- **注册表零写入核验通过（第一轮即成立）**：Uninstall + scheme 四份快照 Compare-Object 差异 0 行（scheme 键指向 dev2 真实安装，跑后未动）；dev2 pid 10136 与真实客户端 pid 12116 全程未触。
+- 证据：D:\tmp\p3-t8-evidence\（site.log/runner.stderr.log 全文/feed-envelope.json/state-postkill.json/keychain-check.txt/reg 四快照+reg-diff.txt/build-log-tail.txt/runner-banner.txt/scratch-path.txt）；scratch D:\tmp\mb-update-e2e-3d8c4691e8614645be82cf87e79d2a08（-Keep，残留进程已手动杀停复查）。
+- 附带观察（非阻塞）：隔离 runner 有 managed-service 端口 3084 冲突与 browser-engine 47981 拒连——ISOLATED_SERVER 未阻止 managed service 尝试，但 updater 进程内 manifest GET 正常，不影响本链；debug --version 首启 >60s 属预期。
+- 时序核验（控制器）：auto_install_on_ready 在 Ready 即 dispatch InstallRequested（钉版 service/mod.rs L476-487）；ready 键持久化（store.rs save_unlocked）至新 exe reconcile → post-exit 回退读数可行。
