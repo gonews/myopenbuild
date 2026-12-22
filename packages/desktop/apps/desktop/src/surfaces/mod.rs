@@ -11,6 +11,7 @@ pub mod review;
 pub(crate) mod split;
 pub mod terminal;
 pub mod updater;
+pub mod wordmark;
 
 // The registration macro emits a linker section. Keep it outside Automations,
 // which forbids unsafe attributes even in macro expansions.

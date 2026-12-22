@@ -1,11 +1,12 @@
-//! First-launch startup splash screen and outlined OpenCode wordmark draw animation.
+//! First-launch startup splash screen and outlined myopenbuild wordmark draw animation.
 //!
 //! Official Electron references:
 //! - `packages/desktop/src/renderer/startup/splash.tsx` (geometry, insets, wordmark placement)
 //! - `packages/desktop/src/renderer/startup/splash.css` (1000 ms ease-out normalized stroke draw)
 //! - `packages/desktop/src/renderer/startup/machine.ts` (`Booting -> Hydrating -> Fading -> Revealed`)
 //! - `packages/desktop/src/renderer/desktop-app.tsx` (300 ms ease-out opacity fade, `pointer-events-none`)
-//! - `packages/app/src/new-session/wordmark.tsx` (exact 8-path `234×42` outline geometry + `fitStage` pitch grid)
+//! - `packages/app/src/new-session/wordmark.tsx` (historical outline source; the fork draws an
+//!   11-glyph `330×42` grid with the same `fitStage` pitch convention)
 
 use std::cell::Cell;
 use std::sync::OnceLock;
@@ -36,32 +37,36 @@ const FADE_DURATION_SECS: f32 = 0.3;
 /// Animation tick cadence (~60 Hz, aligned with `crate::AMBIENT_FPS`).
 const DRAW_STEP_INTERVAL: Duration = Duration::from_millis(16);
 
-const WORDMARK_VIEW_W: f32 = 234.0;
+const WORDMARK_VIEW_W: f32 = 330.0;
 const WORDMARK_VIEW_H: f32 = 42.0;
 
-/// Exact 8-path `234×42` OpenCode wordmark outline (`packages/app/src/new-session/wordmark.tsx:16-67`),
-/// matching `features/egg/src/view.rs::logo_at`'s integer `78×14` pitch grid vertex-for-vertex so the
-/// splash outline and New Session wordmark overlap with zero sub-pixel shift.
-const WORDMARK_PATHS: [&str; 8] = [
-    "M18 12H6V30H18V12ZM24 36H0V6H24V36Z",
-    "M36 30H48V12H36V30ZM54 36H36V42H30V6H54V36Z",
-    "M84 24H66V30H84V36H60V6H84V24ZM66 18H78V12H66V18Z",
-    "M108 12H96V36H90V6H108V12ZM114 36H108V12H114V36Z",
-    "M144 12H126V30H144V36H120V6H144V12Z",
-    "M168 12H156V30H168V12ZM174 36H150V6H174V36Z",
-    "M198 12H186V30H198V12ZM204 36H180V6H198V0H204V36Z",
-    "M216 12V18H228V12H216ZM234 24H216V30H234V36H210V6H234V24Z",
+/// The fork's 11-path `330×42` `myopenbuild` wordmark outline, matching
+/// `surfaces::wordmark::logo_at`'s integer `110×14` pitch grid vertex-for-vertex so the splash
+/// outline and New Session wordmark overlap with zero sub-pixel shift. Historical source:
+/// `packages/app/src/new-session/wordmark.tsx:16-67` (8-path `234×42` OpenCode grid).
+const WORDMARK_PATHS: [&str; 11] = [
+    "M0 6H24V36H18V12H15V36H9V12H6V36H0Z",
+    "M30 6H36V24H48V6H54V42H36V36H48V30H30Z",
+    "M78 12H66V30H78V12ZM84 36H60V6H84V36Z",
+    "M96 30H108V12H96V30ZM114 36H96V42H90V6H114V36Z",
+    "M144 24H126V30H144V36H120V6H144V24ZM126 18H138V12H126V18Z",
+    "M168 12H156V36H150V6H168V12ZM174 36H168V12H174V36Z",
+    "M198 12H186V30H198V12ZM186 0H180V36H204V6H186V0Z",
+    "M216 6H210V36H234V6H228V30H216V6Z",
+    "M255 0H249V6H255V0ZM255 12H249V36H255V12Z",
+    "M285 0H279V36H285V0Z",
+    "M318 12H306V30H318V12ZM324 36H300V6H318V0H324V36Z",
 ];
 
-fn wordmark_paths() -> &'static [Path; 8] {
-    static PARSED: OnceLock<[Path; 8]> = OnceLock::new();
+fn wordmark_paths() -> &'static [Path; 11] {
+    static PARSED: OnceLock<[Path; 11]> = OnceLock::new();
     PARSED.get_or_init(|| std::array::from_fn(|i| Path::from_svg(WORDMARK_PATHS[i])))
 }
 
 /// Stroke-draw progress sub-phase while [`State::Hydrating`] is active.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DrawPhase {
-    /// Tracing the 8 wordmark paths from `0.0 -> 1.0` over `1000 ms ease-out`.
+    /// Tracing the 11 wordmark paths from `0.0 -> 1.0` over `1000 ms ease-out`.
     Drawing,
     /// Full static wordmark outline painted (`1.0`); waiting quietly for onboarding or 30 s timeout.
     Complete,
@@ -396,9 +401,9 @@ pub(crate) fn poll(s: &mut App, tx: &mut Tx) -> bool {
 }
 
 /// Computes the exact `[x, y, w, h]` of the New Session wordmark in `inner` view points, matching
-/// `draft.rs` (`48 + (0.25375 * panel_h - 48).max(0)`) and `features/egg/src/lib.rs::Geo::stage`
-/// (`78×14` whole-point pitch grid rounded inside `panel`) so the splash outline and New Session
-/// wordmark overlap with zero horizontal, vertical, or scale shift.
+/// `draft.rs` (`48 + (0.25375 * panel_h - 48).max(0)`) and `surfaces::wordmark`'s whole-point
+/// `110×14` pitch grid rounded inside `panel` so the splash outline and New Session wordmark
+/// overlap with zero horizontal, vertical, or scale shift.
 fn wordmark_rect(s: &App, cx: &Cx<App>, safe: [f32; 4]) -> ([f32; 2], [f32; 4]) {
     let (raw_w, raw_h) = cx.window_size();
     let win_w = (if raw_w > 0.0 { raw_w } else { 1280.0 } - safe[1] - safe[3]).max(0.0);
@@ -437,17 +442,17 @@ fn wordmark_rect(s: &App, cx: &Cx<App>, safe: [f32; 4]) -> ([f32; 2], [f32; 4]) 
     let content = (pw - 48.0).min(880.0);
     let bx = 24.0 + (pw - 48.0 - content) / 2.0 + (content - bw) / 2.0;
     let by = f64::from(48.0 + (0.25375 * draft_h - 48.0).max(0.0));
-    let pitch = (bw / 78.0).round().max(3.0);
-    let stage_w = pitch * 78.0;
+    let pitch = (bw / 110.0).round().max(3.0);
+    let stage_w = pitch * 110.0;
     let stage_h = pitch * 14.0;
     let stage_x = (bx + (bw - stage_w) / 2.0).round();
     let stage_y = (by + (bh - stage_h) / 2.0).round();
     (main, [panel_x + stage_x as f32, panel_y + stage_y as f32, stage_w as f32, stage_h as f32])
 }
 
-/// Builds the 8-path `234×42` outlined OpenCode wordmark trimmed to normalized `progress` (`0..=1`),
-/// matching SVG `pathLength="1"` (`wordmark.tsx:24-56`, `splash.css:1-14`) with a non-scaling `1.0`
-/// stroke (`Shape::view_box` preserves point stroke width).
+/// Builds the 11-path `330×42` outlined myopenbuild wordmark trimmed to normalized `progress`
+/// (`0..=1`), matching SVG `pathLength="1"` (`wordmark.tsx:24-56`, `splash.css:1-14`) with a
+/// non-scaling `1.0` stroke (`Shape::view_box` preserves point stroke width).
 fn wordmark_shape(color: Color, progress: f32) -> Shape {
     let paths = wordmark_paths();
     let style = StrokeStyle::new().with_cap(LineCap::Butt).with_join(LineJoin::Miter);
@@ -456,13 +461,13 @@ fn wordmark_shape(color: Color, progress: f32) -> Shape {
         return Shape::new().view_box(WORDMARK_VIEW_W, WORDMARK_VIEW_H);
     }
     if p >= 1.0 {
-        let mut shape = Shape::with_capacity(15).view_box(WORDMARK_VIEW_W, WORDMARK_VIEW_H);
+        let mut shape = Shape::with_capacity(19).view_box(WORDMARK_VIEW_W, WORDMARK_VIEW_H);
         for path in paths {
             shape = shape.stroke_path_styled(path, 1.0, &style, color);
         }
         return shape;
     }
-    let mut combined = Shape::with_capacity(15).view_box(WORDMARK_VIEW_W, WORDMARK_VIEW_H);
+    let mut combined = Shape::with_capacity(19).view_box(WORDMARK_VIEW_W, WORDMARK_VIEW_H);
     for path in paths {
         let letter = Shape::new().stroke_path_styled(path, 1.0, &style, color).drawn(p);
         combined.ops.extend(letter.ops);
@@ -525,7 +530,7 @@ pub(super) fn view(s: &App, p: &Pal, cx: &Cx<App>, safe: [f32; 4], reduced_motio
     let stroke = p.icon_faint.alpha(p.icon_faint.a * 0.5);
     let mark = (mark_w > 0.0 && mark_h > 0.0).then(|| {
         // Match `main-content`'s `.paint_contained(main)` so fractional-DPI pixel snapping aligns
-        // the splash outline with `draft.rs` / `egg::view::wordmark` to 0 px.
+        // the splash outline with `draft.rs` / `surfaces::wordmark::wordmark` to 0 px.
         el().key("first-launch-splash-stage")
             .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
             .dir(Direction::Ltr)

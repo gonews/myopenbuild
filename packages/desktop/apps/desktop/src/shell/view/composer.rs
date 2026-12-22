@@ -107,7 +107,7 @@ fn resolve_retained_change(
             &slot.region, &slot.submit_region, slot.last_submit_flags.get()?,
             shell || s.busy(id) || queue_editing_for_session(s, id), slot.last_multiline_fade.get(), None,
         ),
-        Route::Draft(_) if !super::draft::egg_live(s) && slot.last_draft_chrome_stamp.get() == stamp => {
+        Route::Draft(_) if slot.last_draft_chrome_stamp.get() == stamp => {
             let sidebar = (sidebar_shows_draft_title(s)
                 && slot.last_draft_title_hash.get() != Some(dock::draft_title_hash(s)))
                 .then_some(&slot.sidebar_draft_region);
@@ -674,7 +674,7 @@ impl ComposerHost for App {
         let stamp = Some(dock::composer_chrome_stamp_hash(self));
         let token = match rune::Tracked::untracked(&self.route) {
             Route::Session { .. } if slot.last_chrome_stamp.get() == stamp => slot.region.mount_token(),
-            Route::Draft(_) if !super::draft::egg_live(self) && slot.last_draft_chrome_stamp.get() == stamp => {
+            Route::Draft(_) if slot.last_draft_chrome_stamp.get() == stamp => {
                 slot.draft_region.mount_token()
             }
             _ => None,
