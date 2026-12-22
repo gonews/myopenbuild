@@ -7,6 +7,18 @@ Fork 自有发布说明（ newest first ）。上游 CHANGELOG.md 保持原样�
 条目格式是硬约定：小节标题 `## v<版本> — <日期>`，`### Highlights` 下的
 `- **标题**: 描述` 一行一条，没有粗体标题的行不会出现在面板里。
 
+## v2.6.5-my.2 — 2026-12-23
+
+### Highlights
+
+- **更新链验收**: Phase 5 真实 my.1→my.2 更新链排练版（loopback，不发布）。
+
+## v2.6.5-my.1 — 2026-12-23
+
+### Highlights
+
+- **Rune 首发基线**: myopenbuild Rune 化首个 stable 基线版（Phase 5 验收排练，不发布）。
+
 ## v2.6.5-mb2 — 2026-12-23
 
 ### Highlights
