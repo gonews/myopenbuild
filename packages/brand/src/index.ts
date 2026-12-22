@@ -30,6 +30,10 @@ export const Brand = Object.freeze({
   dataDirSlug: "myopenbuild",
   /** What's-new changelog feed the updater plugin reads. */
   changelogURL: "https://myopenbuild.com/changelog.json",
+  /** Ed25519 public key (standard base64, 32 bytes) that verifies fork release manifests.
+   *  The signing seed lives on the release machine (%USERPROFILE%\.myopenbuild\), never in the
+   *  repo; generated once via rune-update-sign keygen (docs/fork/rune-feed-contract.md §5). */
+  updateSigningPublicKey: "8VkkqPE7aUlCuaLbaGTiQVZzTZIeI7/uVo+Z6nJ1IlI=",
 } as const)
 
 export type Brand = typeof Brand

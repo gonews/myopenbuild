@@ -9,7 +9,7 @@ use rune_update::config::{
     UpdaterConfig as RuneUpdaterConfig,
 };
 const DEFAULT_SERVICE_URL: &str = opencode_brand::UPDATE_BASE_URL;
-use rune_update::feed::{AnomalyFeed, AnomalyProtocol, Feed, allowed_update_url, is_loopback_http};
+use rune_update::feed::{AnomalyFeed, AnomalyProtocol, Feed, allowed_update_url};
 use rune_update::hooks::{ExternalOpen, ProfileLease, UpdateHooks};
 use rune_update::model::BuildChannel;
 use rune_update::trust::{MacTeamPolicy, SignatureMode, TrustPolicy, WindowsPublisherPolicy};
@@ -24,7 +24,6 @@ pub const TEAM_BUNDLE_ID: &str = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL"
     _ => opencode_brand::APP_ID_DEV,
 };
 
-const MAC_SIGNING_TEAM: &str = "5NZ4Q7NXJ4";
 pub(crate) const LEGACY_ENV_PREFIX: &str = "OPENCODE_UPDATE";
 const HELPER_PREFIX: &str = opencode_brand::HELPER_PREFIX;
 
@@ -262,7 +261,6 @@ pub(crate) fn build_updater_config() -> RuneUpdaterConfig {
         "myopenbuild/{}/{version}/desktop",
         wire_channel_for(&service, &feed_ch)
     );
-    let loopback_debug = cfg!(debug_assertions) && is_loopback_http(&service);
 
     let mut cfg = RuneUpdaterConfig::new(crate::build_info().product_name, version)
         .with_channels(build_ch, feed_ch)
@@ -298,50 +296,17 @@ pub(crate) fn build_updater_config() -> RuneUpdaterConfig {
         cfg.extra_warm_binaries = vec![format!("share/{}/{}", linux_package_name(), opencode_brand::CLI_NAME)];
     }
 
-    let mac_team = {
-        #[cfg(target_os = "macos")]
-        {
-            if loopback_debug && debug_skip_gatekeeper() {
-                MacTeamPolicy::Disabled
-            } else {
-                MacTeamPolicy::TeamId(MAC_SIGNING_TEAM.to_owned())
-            }
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            let _ = loopback_debug;
-            MacTeamPolicy::TeamId(MAC_SIGNING_TEAM.to_owned())
-        }
-    };
-
-    let windows_publisher = {
-        #[cfg(windows)]
-        {
-            if loopback_debug {
-                WindowsPublisherPolicy::Disabled
-            } else {
-                WindowsPublisherPolicy::AnyOf(
-                    crate::windows::ACCEPTED_PUBLISHERS
-                        .iter()
-                        .map(|s| (*s).to_owned())
-                        .collect(),
-                )
-            }
-        }
-        #[cfg(not(windows))]
-        {
-            WindowsPublisherPolicy::AnyOf(vec![crate::windows::EXPECTED_PUBLISHER.to_owned()])
-        }
-    };
-
-    // Keep Ed25519 verification disabled until Anomaly embeds a real verifying public key so
-    // enabling manifest signing server-side never bricks installed clients.
+    // Fork trust anchor (design D3, unsigned mode): every desktop manifest must carry a valid
+    // Ed25519 signature from the fork key and sequences advance monotonically. OS publisher
+    // pins stay disabled until the fork ships its own certificate (certificate slot reserved:
+    // mac_team TeamId / windows_publisher AnyOf). Engine mirrors keep upstream's Authenticode
+    // signatures; their publisher pins live in the engine source crates, not here.
     cfg.trust = TrustPolicy {
-        ed25519_public_keys: Vec::new(),
-        signature_mode: SignatureMode::Disabled,
-        enforce_monotonic_sequence: false,
-        mac_team,
-        windows_publisher,
+        ed25519_public_keys: vec![opencode_brand::UPDATE_SIGNING_PUBLIC_KEY],
+        signature_mode: SignatureMode::Required,
+        enforce_monotonic_sequence: true,
+        mac_team: MacTeamPolicy::Disabled,
+        windows_publisher: WindowsPublisherPolicy::Disabled,
     };
     cfg
 }

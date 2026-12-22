@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { Buffer } from "node:buffer"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -59,6 +60,15 @@ describe("rust generator", () => {
     // gatewayBaseURL is read from process.env at TS module load; it never becomes a Rust constant.
     expect(text).not.toContain("gw.myopenbuild.com")
     expect(text).not.toContain("GATEWAY")
+  })
+
+  test("emits the signing public key as a [u8; 32] array matching Brand", () => {
+    const text = generate()
+    const match = text.match(/pub const UPDATE_SIGNING_PUBLIC_KEY: \[u8; 32\] = \[([\s\S]*?)\];/)
+    expect(match).not.toBeNull()
+    const bytes = [...match![1]!.matchAll(/0x([0-9a-f]{2})/g)].map((m) => parseInt(m[1]!, 16))
+    expect(bytes).toEqual([...Buffer.from(Brand.updateSigningPublicKey, "base64")])
+    expect(bytes).toHaveLength(32)
   })
 
   test("--check exits 0 on the committed file and 1 on a tampered copy", async () => {

@@ -1,6 +1,7 @@
 // Writes packages/desktop/crates/brand/src/lib.rs: the user-visible identity constants of
 // packages/brand/src/index.ts, which the Rune desktop workspace reads instead of hardcoding
 // display names. gatewayBaseURL stays out: it is a TS runtime value (process.env), not identity.
+import { Buffer } from "node:buffer"
 import { fileURLToPath } from "node:url"
 import { Brand } from "../../packages/brand/src/index.ts"
 
@@ -39,6 +40,20 @@ const CONSTANTS: ReadonlyArray<readonly [string, string, string?]> = [
   ["CHANGELOG_URL", Brand.changelogURL],
 ]
 
+// Byte-array constants: base64 in Brand, [u8; 32] in Rust. Ed25519 public keys are identity
+// material the updater trust policy embeds (features/updater/src/config.rs).
+const BYTE_CONSTANTS: ReadonlyArray<readonly [string, string]> = [
+  ["UPDATE_SIGNING_PUBLIC_KEY", Brand.updateSigningPublicKey],
+]
+
+/** Renders one 32-byte base64 value as a Rust byte-array constant (8 bytes per row). */
+function byteArray(name: string, base64: string): string {
+  const bytes = Buffer.from(base64, "base64")
+  if (bytes.length !== 32) throw new Error(`${name} must decode to 32 bytes, got ${bytes.length}`)
+  const rows = [0, 8, 16, 24].map((i) => "    " + [...bytes.subarray(i, i + 8)].map((b) => `0x${b.toString(16).padStart(2, "0")},`).join(" "))
+  return `pub const ${name}: [u8; 32] = [\n${rows.join("\n")}\n];`
+}
+
 /** The full generated lib.rs text, derived only from Brand. */
 export function generate(): string {
   return [
@@ -47,6 +62,8 @@ export function generate(): string {
     "#![forbid(unsafe_code)]",
     "",
     ...CONSTANTS.map(([name, value, note]) => `pub const ${name}: &str = ${JSON.stringify(value)};${note ? ` // ${note}` : ""}`),
+    "",
+    ...BYTE_CONSTANTS.map(([name, value]) => byteArray(name, value)),
     "",
   ].join("\n")
 }
@@ -77,9 +94,9 @@ if (import.meta.main) {
       console.error(`brand rust constants drifted:\n${drift.join("\n")}`)
       process.exit(1)
     }
-    console.log(`brand rust constants in sync (${CONSTANTS.length} constants)`)
+    console.log(`brand rust constants in sync (${CONSTANTS.length} strings + ${BYTE_CONSTANTS.length} byte arrays)`)
     process.exit(0)
   }
   await Bun.write(COMMITTED, generate())
-  console.log(`brand: ${CONSTANTS.length} constants`)
+  console.log(`brand: ${CONSTANTS.length} strings + ${BYTE_CONSTANTS.length} byte arrays`)
 }
