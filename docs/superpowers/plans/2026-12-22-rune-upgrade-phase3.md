@@ -1845,7 +1845,7 @@ $gfx.CopyFromScreen([int]$bounds.X, [int]$bounds.Y, 0, 0, $bmp.Size)
 $bmp.Save((Join-Path $scratch "browser-pane.png"))
 $gfx.Dispose(); $bmp.Dispose()
 Stop-Process -Id $browser.Id -Force
-Get-Process | Where-Object { $_.Path -like "$root*" -or $_.Name -like "*browser-engine*" } | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process -Name "opencode-desktop","myopenbuild-desktop","*browser-engine*" -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$root*" -or $_.Name -like "*browser-engine*" } | Stop-Process -Force -ErrorAction SilentlyContinue
 if (-not $installed) { throw "browser engine never installed (see browser.stderr.log; UIA fallback rule in plan)" }
 Write-Host "BROWSER E2E PASS (engine installed + pane screenshot)"
 Write-Host "evidence: $scratch"
@@ -1860,6 +1860,7 @@ if (-not $Keep) { Remove-Item -Recurse -Force $scratch -ErrorAction SilentlyCont
 - [ ] **Step 2: 实跑**
 
 ```pwsh
+$env:TEMP = "D:\tmp"; $env:TMP = "D:\tmp"   # scratch 落 D 盘（引擎下载+安装 ~1GB，避免 C 盘容量）
 pwsh script/mb/e2e/run-engine-e2e.ps1 -Runner packages\desktop\target\debug\opencode-desktop.exe -Keep
 ```
 
