@@ -14,11 +14,8 @@ describe("planRelease", () => {
     })
   })
 
-  test("beta tag publishes under the beta dist-tag", () => {
-    const plan = planRelease("v2.6.0-beta-my.3")
-    expect(plan.channel).toBe("beta")
-    expect(plan.npmTag).toBe("beta")
-    expect(plan.upstreamVersion).toBe("2.6.0")
+  test("beta tags are retired and rejected", () => {
+    expect(() => planRelease("v2.6.0-beta-my.3")).toThrow(/Unsupported release tag/)
   })
 
   test("legacy practice tags land on dev without npm publishing", () => {

@@ -2,7 +2,7 @@
 // Release plans for fork tags (分发设计 §6「版本号」: 上游版本 + -my.N 后缀). Pure functions; the
 // executable entry is release.ts. Fork releases are tag-driven, unlike the upstream event matrix.
 
-export type Channel = "stable" | "beta" | "dev"
+export type Channel = "stable" | "dev"
 
 export interface ReleasePlan {
   /** The git tag, e.g. v2.5.1-my.1. */
@@ -12,10 +12,10 @@ export interface ReleasePlan {
   /** Upstream baseline, e.g. 2.5.1. Recorded in the site manifest. */
   upstreamVersion: string
   channel: Channel
-  /** Desktop feed directory (stable|beta|dev), matching the electron-builder config. */
+  /** Desktop feed directory (stable|dev); the wire channel maps stable→latest in feed.ts. */
   feed: Channel
   /** npm dist-tag the CLI wrapper is published under. */
-  npmTag: "latest" | "beta" | "dev"
+  npmTag: "latest" | "dev"
   /** Whether the npm stage runs for this channel. */
   publishNpm: boolean
 }
@@ -23,7 +23,6 @@ export interface ReleasePlan {
 const BASE = "([0-9]+\\.[0-9]+\\.[0-9]+)"
 const TAGS: Array<{ pattern: RegExp; channel: Channel; npmTag: ReleasePlan["npmTag"] }> = [
   { pattern: new RegExp(`^v${BASE}-my\\.([0-9]+)$`), channel: "stable", npmTag: "latest" },
-  { pattern: new RegExp(`^v${BASE}-beta-my\\.([0-9]+)$`), channel: "beta", npmTag: "beta" },
   // Practice tags (v2.5.1-mb3 and friends) map to the dev feed and never touch npm.
   { pattern: new RegExp(`^v${BASE}-mb[0-9]+$`), channel: "dev", npmTag: "dev" },
 ]
@@ -45,6 +44,6 @@ export function planRelease(tag: string): ReleasePlan {
     }
   }
   throw new Error(
-    `Unsupported release tag ${JSON.stringify(tag)}: expected v<upstream>-my.<N>, v<upstream>-beta-my.<N> or v<upstream>-mb<N>`,
+    `Unsupported release tag ${JSON.stringify(tag)}: expected v<upstream>-my.<N> or v<upstream>-mb<N>`,
   )
 }
