@@ -1,0 +1,110 @@
+# myopenbuild release: the 云效 Flow GATES pipeline for fork release tags (两源分发设计 §4,
+# 方案 1). 2026-12-19 two-origin decision supersedes the 2026-12-18 split: installers live on OSS
+# (bucket-domain direct links), the site and every update feed are deployed manually to a
+# self-hosted server, and one machine owns the whole publish chain — so this pipeline publishes
+# NOTHING. It only gates the tag before/after the local release machine acts:
+#
+#   local release machine (runbook: docs/fork/release-runbook.md):
+#     build all platform artifacts (win here, mac on macOS, linux via docker/WSL)
+#     bun script/mb/release.ts feed   --tag ... --out feed/ --desktop ...   (feeds + release.json)
+#     bun script/mb/release.ts upload --out feed/ --publish                 (releases/<v>/** -> OSS)
+#     bun script/mb/release.ts npm    --tag ... --publish                   (npmjs egress lives here)
+#     copy feed/ into myopenbuild-site public/ → build + deploy the self-hosted site (manual)
+#     git tag -a v<up>-my.N && git push origin v<up>-my.N                   (this pipeline starts)
+#
+#   this pipeline (tagPush of v<upstream>-my.N):
+#     gates — reject non-release tags, run the script/mb unit tests, check the plan parses the tag
+#     and that docs/fork/CHANGELOG-my.md carries the release section. Pure verification: no uploads,
+#     no credentials, no approval card needed.
+#
+# Deliberately NOT here (anymore): the OSS upload and verify (they run on the local release machine
+# against the bucket domain), the npm visibility wait (npm-visible is a local aid), CDN refresh
+# (there is no CDN; feeds are static files served by the site's nginx with no-cache), desktop/CLI
+# building (needs mac/windows), the site itself (myopenbuild-site repo).
+#
+# Registry assumptions: bun install never runs (script/mb imports only its own files plus node
+# builtins — zero dependencies). Bun is fetched from the domestic npmmirror binary mirror,
+# reachable from the runner per the 2026-12-17 egress probe. No ossutil: nothing here touches OSS.
+#
+# Console wiring checklist:
+#   1. Reuse or create the Codeup service connection; replace <YOUR_SERVICE_CONNECTION_ID>.
+#   2. 新建流水线 → YAML 编辑 → paste this file. No private variables are required.
+name: myopenbuild-release
+
+sources:
+  repo:
+    type: codeup
+    name: myopenbuild-client
+    endpoint: https://codeup.aliyun.com/linuxsir/codes/myopenbuild-client.git
+    # tagPush: the tag that triggered the run is checked out detached; every step re-derives it
+    # from the workspace (shells do not share env), see the resolve_tag step.
+    branch: main
+    triggerEvents:
+      - tagPush
+    certificate:
+      type: serviceConnection
+      serviceConnection: "<YOUR_SERVICE_CONNECTION_ID>"
+
+stages:
+  gates:
+    name: release gates
+    jobs:
+      gate:
+        name: script/mb tests + tag + changelog gate
+        runsOn:
+          group: public/cn-beijing
+          container: build-steps-public-registry.cn-beijing.cr.aliyuncs.com/build-steps/alinux3:latest
+          instanceType: LARGE_4C8G
+        timeoutMinutes: 20
+        steps:
+          bootstrap:
+            step: Command
+            name: install the pinned bun from the npmmirror binary mirror (github is unreachable)
+            with:
+              run: |
+                if ! command -v curl >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1; then
+                  yum install -y curl unzip
+                fi
+                BUN_VERSION="$(sed -n 's/.*"packageManager"[[:space:]]*:[[:space:]]*"bun@\([^"]*\)".*/\1/p' package.json)"
+                [ -n "$BUN_VERSION" ] || { echo "no packageManager bun@x.y.z in package.json" >&2; exit 1; }
+                curl -fsSL "https://registry.npmmirror.com/-/binary/bun/bun-v${BUN_VERSION}/bun-linux-x64.zip" -o /tmp/bun.zip
+                unzip -q -o /tmp/bun.zip -d /tmp/bun
+                mkdir -p "$HOME/.bun/bin"
+                mv /tmp/bun/bun-linux-x64 "$HOME/.bun/bin/bun"
+                export PATH="$HOME/.bun/bin:$PATH"
+                bun --version
+          resolve_tag:
+            step: Command
+            name: resolve the release tag and enforce the fork release shapes
+            with:
+              run: |
+                # tagPush exposes the tag name; git describe is the fallback if the checkout kept it.
+                TAG="${CI_COMMIT_REF_NAME:-}"
+                [ -n "$TAG" ] || TAG="$(git describe --tags --exact-match HEAD 2>/dev/null || true)"
+                case "$TAG" in
+                  v*-my.[0-9]*) ;;
+                  *) echo "release pipeline needs a v<upstream>-my.N tag, got '${TAG:-none}'" >&2; exit 1 ;;
+                esac
+                # Practice tags (v2.6.5-mb1 style) fall out above: they are dev-channel markers
+                # that never publish, per script/mb/plan.ts. Beta channel retired (Phase 3 T2).
+                echo "$TAG" > .mb-release-tag
+                echo "release tag: $TAG"
+          tooling_tests:
+            step: Command
+            name: bun test ./script/mb/ (the pipeline tests its own tooling)
+            with:
+              run: |
+                export PATH="$HOME/.bun/bin:$PATH"
+                # script/mb is dependency-free: no bun install needed for the whole pipeline.
+                bun test ./script/mb/
+          plan_gate:
+            step: Command
+            name: plan the release + require a changelog section for the tag
+            with:
+              run: |
+                export PATH="$HOME/.bun/bin:$PATH"
+                TAG="$(cat .mb-release-tag)"
+                bun script/mb/release.ts plan "$TAG"
+                # feed dies on a missing changelog section; fail here instead, loudly and early.
+                grep -q "^## ${TAG}" docs/fork/CHANGELOG-my.md \
+                  || { echo "docs/fork/CHANGELOG-my.md has no section for ${TAG}" >&2; exit 1; }
