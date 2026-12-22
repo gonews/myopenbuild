@@ -1048,11 +1048,11 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
 **目标**：出口判据 1–5 全绿；意图真源同步；Phase 3 交接清单。
 
 **Steps:**
-- [ ] 全量 release-thin 构建（CLI override）+ 二进制 brand audit（RUST_BINARY_ALLOWANCES 从真实字节重推导）+ rust.ts --check
-- [ ] guardrails 全量 14 检查 + wasm web.ps1 -Check
-- [ ] 安装器出口实跑（默认根静默 + UI 全流程 + 自定义根卸载 + 注册表共存断言）
-- [ ] 根门（bun run check + script/brand 测试 + 最终 HEAD 定向构建）
-- [ ] registry 同步（处置表/KEEP/residual/merge-surface pin/上游跟踪政策）+ 计划闭合 + Phase 3 交接简报
+- [x] 全量 release-thin 构建（CLI override）+ 二进制 brand audit（RUST_BINARY_ALLOWANCES 从真实字节重推导）+ rust.ts --check
+- [x] guardrails 全量 14 检查 + wasm web.ps1 -Check
+- [x] 安装器出口实跑（默认根静默 + UI 全流程 + 自定义根卸载 + 注册表共存断言）
+- [x] 根门（bun run check + script/brand 测试 + 最终 HEAD 定向构建）
+- [x] registry 同步（处置表/KEEP/residual/merge-surface pin/上游跟踪政策）+ 计划闭合 + Phase 3 交接简报
 
 ### 步骤
 
@@ -1533,3 +1533,128 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
   Welcome footer 显初始路径无回退导航——均无实际影响。D11 独立静默重跑按允许条款跳过
   （保护 dev2 scheme，证据链完整）。
 - **registry**：T12 surgical 子节已登记；my.3 pending 闭合；dev2 环境事实入库。
+
+### Task 13 — APPROVE（spec review A1–E17 全 PASS，无修复项；Phase 2 出口闭合）
+
+- **Commit**：`2794af984d` fix(brand): derive rust binary allowances from shipped bytes
+  （仅 script/brand/shared.ts + shared.test.ts，+99/−5）。
+- **复用评估**：`git diff 384a3f9ff2..b6ff068c52 -- packages/desktop` 为空 → T12 产物即最终
+  HEAD 的 desktop 构建，未重复 12 分钟打包。zip 解包 == stage == tar.zst 载荷（reviewer 独立
+  bsdtar）逐哈希一致；setup.exe 215,139,328 B SHA256 `bcada7c9…b1585`；安装内 exe
+  `6dd146dc…fb5795` / dll `43b34cba…79a52a` / cli `e30df3ac…0cd3`。
+- **二进制审计（核心）**：首轮 exe 零泄漏；dll 36 个 LEAK span = 9 base 豁免 + **27 未覆盖**。
+  逐条溯源 27 处全为上游身份/共存/功能性上下文，**零 fork 自身缺陷** → 无需改源码重 build。
+  `RUST_BINARY_ALLOWANCES` 填入 **23 条字面锚定正则**（无通配、全跨度覆盖、±160 窗口、每条
+  溯源注释）：引擎 bundle×5（Browser/Office Engine 池连写）、Beta 共存 exe、Go 计划名池、
+  Proxy realm+源码路径、Console+locale 后继、Free+provider、`X-OpenCode-Mcp-App` 功能头、
+  官方 storage seed 英文文案×7、钉住 rev `rune-theme-opencode` git 依赖内嵌主题 JSON（fork
+  自有 theme.json 已是 myopenbuild）、内置插件上游设计语言注释×4。TDD 先红（49 pass/2 fail）
+  后绿；空表断言改锁步断言 + 正/负精度测试（11 条近似负例）。复审 **dll 27→0、exe 0**；
+  池连写失界豁免最小化（仅覆盖实际失界跨度，reviewer 逐条字节定位核实零掩盖零冗余）。
+- **门禁（implementer + reviewer 双份独立重跑，全 exit 0 逐项一致）**：guardrails 14/14；
+  web.ps1 -Check（wasm + 时钟 1947 文件）；根 bun run check 35/35（警告集 68==68 Compare 空，
+  全为未触碰 packages/ui 存量）；script/brand **117 pass**/409 expect；cargo build
+  -p opencode-desktop 零新警告（11 条存量逐行一致）；源码 brand check 3123 文件 exit 0
+  （弧 370→356→347→338→148→22→**0**）；rust.ts --check 30 常量同步。
+- **静默实跑（implementer）**：/S 装 exit 0 + 横幅 "myopenbuild 2.6.5-my.0 (dev)" + 卸载键 +
+  scheme + AUMID + toast CLSID + 开始菜单断言；卸载 exit 0 + 根删除 + fork 痕迹清除；
+  **四项字节级比对 True**（dev2 scheme 恢复/上游 opencode:// 一致/HKCU Uninstall 整树/
+  AUMID 整树）；默认根 `%LOCALAPPDATA%\Programs\cn.myopenbuild.desktop.dev`
+  （**Programs 段**，rune-update mod.rs:266 源码核实——任务文本漏写，已修正）。
+- **UI 实跑（控制器 UIA 驱动；ComputerUse cua-driver 不可用 → System.Windows.Automation
+  替代裁定）**：12 截图 `D:\tmp\p2-t13-ui-01..12-*.png`。Welcome（品牌文案全中）→Directory→
+  Browse 选择器（COM SetTitle 生效）→自定义根 `D:\tmp\p2-t13-ui`（content+footer 同步）→
+  **非法路径双验证**（Documents "Unsafe install folder" + @opencodedesktop "Cannot install
+  into the shared Electron directory."——错误显示/旧路径保留/不导航）→取消停留→Install→
+  Done（"myopenbuild Dev is installed"）→Finish（**Launch 取消勾选**，避免非隔离 GUI 触碰
+  dev2 共享数据目录；launch 接线已经 T12 代码审查证实）。**隔离启动已装 exe**：
+  RUNE_DIRS_ROOT scratch + OPENCODE_DESKTOP_ISOLATED_SERVER=1，ALIVE_AT_25S=True、窗口
+  'myopenbuild Dev' class=RuneWindow、notifications cn.myopenbuild.desktop.dev (Installed)、
+  updater off scratch、插件 dormant（日志 p2-t13-ui-launch-err.txt），限时杀。
+  UIA quirks 登记：选择器嵌套为 setup descendant Window；OK 须复合条件（Button+class=Button+
+  auto=1，裸 auto=1 误中列表项）；Win32 GetDlgItem/WM_SETTEXT 对 DirectUI 无效。
+- **卸载清理 + 恢复（控制器）**：installed exe `--uninstall --quiet` exit 0、根删除；
+  延迟清扫助手两对（rune-uninstall-8288/1184.*）无运行进程、手动清理（上游 uninstall.rs:343
+  下次卸载清扫设计）；dev2 scheme reg import **字节级恢复 MATCH=True**；opencode/uninstall/
+  aumid 三树差异**全归因上游 OpenCode 自升级 2.4.6→2.6.7**（快照间隔发生：exe CreationTime
+  2026-12-22 18:14:36；OpenCode.exe→opencode-desktop.exe、NSIS GUID 键→ai.opencode.desktop、
+  AUMID 新增 CustomActivator 条目）——fork 写入面（cn.myopenbuild.desktop.dev/myopenbuild://）
+  与变更键零交集；dev2 本体 + CLI 常驻服务（pid 10136，Roaming 路径）未触碰；HKLM 零 fork 键；
+  @opencodedesktop 测试目录已删；数据目录不动。
+- **三发现裁定**：①**卸载遮蔽**（lib.rs L532 `updater::apply::run_if_asked` 先于 L571 fork
+  `install::run_if_asked`；上游 rune-update win-install 接管 --uninstall 仅收 --root/--quiet/
+  --purge，fork install.rs 文档 --delete-data/--plan/--log 拒 exit 2 永不可达；现场助手
+  rune-uninstall-* 命名确证上游路径；QuietUninstallString 实证 exit 0 + 清理干净 = Windows
+  卸载契约完整）→ **Phase 3 updater 边界 residual，非阻塞**（reviewer D14 九层事实链裁定
+  一致）；②默认根 Programs 段修正（上述）；③延迟清扫助手上游语义登记。
+- **带外提交（审查窗口内，非控制器/子代理所为，推定用户并行会话手工工作）**：`d51a19e66a`
+  fix: compile bundled CLI from source in build-installers workflow（20:21:26，仅
+  .github/workflows/build-installers.yml +37/−10）：full checkout + setup-bun 复合动作
+  （上游 d49d34e517 所有，存在核实）+ packages/cli headless `--skip-web-ui` 编译 +
+  OPENCODE_RUNE_CLI_BIN staging + cygpath Windows 路径修正——**解决 fetch-cli registry 404
+  transient**（fork npm 未发布）。裁定保留并登记；CI 在 Codeup 惰性，不影响出口门禁；
+  reviewer E17 对受审提交本身判定 PASS 并如实披露 HEAD 前移。
+- **reviewer**：fresh 只读会话（原子会话因服务器重启 error 终止后重派）；A1–E17 全 PASS；
+  B4 23 条豁免逐条溯源表（类别/锚定跨度/指称判定）零掩盖；11 条源码溯源链（≥8 要求）；
+  D12 静默轮 4 组 reg 快照 IDENTICAL + startmenu 增删净零；D13 现状 + 上游归因独立复核；
+  全程只读未触注册表/仓库。
+- **registry**：T13 surgical 子节登记；KEEP/brand tokens 追加 Rust 豁免表引用；residual
+  追加（卸载遮蔽 Phase 3、延迟清扫、Programs 段）；merge-surface pin 重算（1315 文件/
+  93 commits）；上游跟踪政策 desktop 合并指引；Phase 2 pending→处置表闭合；环境事实更新
+  （上游已 Rune 化 2.6.7）；CI 门段追加 Phase 2 出口门。
+
+#### Phase 3 交接简报（出口结果 + 范围 + 前置依赖）
+
+**出口结果表（全绿）**：
+
+| 门 | 结果 |
+| --- | --- |
+| 源码 brand check | exit 0，3123 文件（弧 370→0） |
+| 二进制 brand audit | exe 0 泄漏；dll 27→0（23 条锚定豁免，零 fork 掩盖） |
+| rust.ts --check | 30 常量同步 |
+| guardrails.ps1 | 14/14 |
+| web.ps1 -Check | wasm + 时钟 1947 文件无违规 |
+| 根 bun run check | 35/35 任务，警告全存量 |
+| script/brand 测试 | 117 pass / 0 fail |
+| 最终 desktop build | exit 0 零新警告 |
+| 静默装/卸 | exit 0 + 四项字节级注册表断言 True |
+| UI 全流程 | 12 截图 + 非法路径/取消分支 + 隔离启动验证 |
+| 共存 | dev2 scheme 字节级恢复；上游键零 fork 触碰（三树差异=上游自升级） |
+
+**Phase 3 范围（设计 §4，权威 `docs/fork/rune-feed-contract.md`）**：
+
+1. **feed 协议重写**：script/mb/feed.ts → rune_update AnomalyFeed unified API
+   （`/update/api/{latest|dev}/desktop/myopenbuild?current=<v>`；manifest
+   channel/name/distribution/version/sequence/metadata.targets{url,size,sha256,signature,
+   patches}；target `windows-x64-zst` 优先/`windows-x64` zip 回退；sequence 单调防回滚；
+   SemVer `2.6.5-my.N` prerelease 排序）；electron-updater `latest*.yml` 兼容 feed 退役。
+2. **Ed25519 双模式信任（D3）**：未签名模式首发——`rune-update-sign keygen` fork 密钥对、
+   feed 私钥签名、app 内嵌 fork 公钥（`TrustPolicy.ed25519_public_keys` +
+   `SignatureMode::Required`）、`WindowsPublisherPolicy`/`MacTeamPolicy` Disabled；
+   签名模式后补发布者/team 策略；两模式 fail-closed。**信任钉替换**（T4 边界留置）：
+   MAC_SIGNING_TEAM "5NZ4Q7NXJ4"、EXPECTED_PUBLISHER "Anomaly Innovations, Inc
+   https://anoma.ly/"、ACCEPTED_PUBLISHERS、TrustPolicy。
+3. **is_unified_service**：service base `https://myopenbuild.com/update` 触发 unified API
+   协议判定。
+4. **引擎镜像**：script/mb 新增 engine.ts 子命令（拉上游引擎 feed+产物→验 sha256/签名→
+   OSS `engines/<版本>/**` immutable 跨 app 共享→出引擎 feed）；URL 重写 OSS 直链；
+   引擎版本跟随上游钉版（字节一致 → Anomaly 签名/钉照样验证通过）。
+5. **ocpatch 差分/staged rollout**：首发不做（全量 .tar.zst 干净回退），登记后续优化。
+6. **beta 退役**：plan.ts stable/dev 两形态（`v<up>-my.N`→stable、`v<up>-mbN`→dev）。
+7. **卸载遮蔽 residual 裁定**（T13 D14）：对齐 fork install.rs 死代码/文档或调整 lib.rs
+   分发顺序——Phase 3 updater 边界内决策。
+8. **trying update-check URL docs↔brand UPDATE_BASE_URL 事实差对齐**（T9 residual）。
+9. **CLI 更新链**：updater.ts 端点重放契约不变；npm 发布链（leaf→wrapper）不变。
+
+**前置依赖**：
+
+- 站点资产（Phase 4/5 部署）：myopenbuild.com/changelog.json（T9 whatsnew CHANGELOG_URL）+
+  README/trying 下载 feed URL + `/update/api/*` feed 端点 + manifest.json。
+- `rune-update-sign` 二进制：从钉版 rune crate 构建
+  （`C:\Users\Administrator\.cargo\git\checkouts\rune-c9b805e9ed8a3730\0e644dd`），
+  release.ts 调用；script/mb 保持零依赖。
+- 钉版上游语义权威：`rune-update/src/`（apply.rs/win_install/uninstall.rs/registry.rs/
+  mod.rs default_root）——信任/卸载/注册表语义以钉版源码为准。
+- OSS bucket + 凭据（upload/verify 覆盖引擎对象）——**公开动作须用户确认**（Phase 5 边界）。
+- Phase 4 构建前置（非 Phase 3 阻塞）：win-arm64 需 VS Installer MSVC ARM64 组件；
+  Linux 构建需 WSL sudo（用户 paul）或 Docker daemon。

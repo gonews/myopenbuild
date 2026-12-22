@@ -209,7 +209,7 @@ fresh build (zero leaks at Phase 1 exit).
 | Generation define | `parity/cli/client.ts` `cliNameDefine = ["--define", 'OPENCODE_CLI_NAME="opencode"']` wired through `parity/fixtures.ts`, `script/drift.ts`, `script/generate.ts` | **Keep the define on every fixture-spawning path** — fixtures are generated from untransformed TS source; the define pins USAGE/root-name to `opencode` for the Rust spec (sandbox env `OPENCODE_CLI_NAME` is Rust-only) |
 | fileURLToPath infra (39) | `script/gen/*` (15), `parity/oracle/*` (15), `parity/{app/scenarios.test.tsx, component/E.16-models.tsx, component/U.6-motion.tsx, fixtures.ts, lib/component.tsx}`, `script/{drift,generate,generate-api,perf}.ts` | Windows `URL.pathname` drive-letter mangling fix (standard URL spec, upstream Linux-centric infra). Upstream edits: keep `fileURLToPath`; registry-tracked environment adaptation |
 
-### Phase 2 — Rune desktop identity (in progress; plan `docs/superpowers/plans/2026-12-22-rune-upgrade-phase2.md`)
+### Phase 2 — Rune desktop identity (complete, T1–T13 closed; plan `docs/superpowers/plans/2026-12-22-rune-upgrade-phase2.md`)
 
 #### T1 Brand source + rust generator + crates/brand + check extension — `598933cf21` + `88573c1468`
 
@@ -227,6 +227,8 @@ burn it down; exit gate T13 zero. Arc so far: 370 (T1) → 356 (T2) → 347 (T3)
 → **148 (T7: locales 190 → 0 via sweep + key-scoped allowances)** → **22 (T8: .rs 126 → 0
 via 76 sweeps + 50 new allowances; remaining js 17 + toml 3 + markup 2 = T9 scope)** →
 **0 (T9: brand check exit 0, 3146 files — all source leaks zero; binary audit re-derived at T13)**.
+T13 exit: source 3123 files exit 0; shipped exe zero leaks, dll 27 uncovered → 0 via
+23 anchored RUST_BINARY_ALLOWANCES (all upstream/coexistence/functional referents).
 
 #### T2 win-install identity + clean break + data dirs — `cb0acd1ca8` + `4550c112fc` + `62925b665f` (+fixes `cef1d01c06` + `7810050725`)
 
@@ -403,8 +405,59 @@ Environment fact (T13+ installer runs): user has a pre-existing fork dev2 instal
 D:\Application\myopenbuild\dev2 owning the myopenbuild:// scheme baseline
 (`"D:\Application\myopenbuild\dev2\myopenbuild.exe" "%1"`). Fork installer runs overwrite the
 scheme; **always snapshot before and restore this baseline after uninstall cleanup**; never
-touch dev2 itself. Upstream OpenCode Electron/CLI runs live (port 3084) — coexistence keys
-(opencode://, ai.opencode.desktop) must stay byte-identical across any fork installer run.
+touch dev2 itself. dev2's resident CLI service (Roaming\myopenbuild\cli, `serve --service`)
+must never be killed by test cleanup. Upstream OpenCode self-updated 2.4.6 Electron → 2.6.7
+Rune-based during T13 (2026-12-22 18:14): exe renamed OpenCode.exe → opencode-desktop.exe,
+uninstall key migrated NSIS GUID d074f30d-… → ai.opencode.desktop, AUMID gained
+CustomActivator {881e1e79-…}. Coexistence rule: fork installer runs must never touch upstream
+keys (opencode://, ai.opencode.desktop); upstream's own changes between snapshots are
+expected — attribute diffs by write-surface disjointness, not byte-identity against a stale
+snapshot.
+
+#### T13 exit gate + binary allowances + plan/registry closure — `2794af984d`
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `script/brand/shared.ts` + `shared.test.ts` | RUST_BINARY_ALLOWANCES 23 literal-anchored patterns re-derived from shipped bytes (dll 27 uncovered leaks → 0; exe 0): engine bundle pool runs ×5, OpenCode Beta coexistence exe, Go plan-name pool, Browser Proxy realm+source path, Console+locale successor, Free+provider, X-OpenCode-Mcp-App functional header, official storage-seed en values ×7, pinned-rev rune-theme-opencode embedded theme JSON, upstream design-language plugin comments ×4; empty-table assertion → lockstep + positive/negative precision tests (11 near-miss negatives) | **Re-derive from real bytes on any binary churn — never widen an entry to paper over a leak**; every entry covers the whole leak span (±160 window, no wildcards); referent rule: upstream/coexistence/engine/protocol/comment strings are never fork-self display |
+
+Exit gates (implementer + reviewer double independent rerun, all exit 0): guardrails 14/14;
+web.ps1 -Check (wasm + clock, 1947 files); root bun run check 35/35 (warning set identical,
+all pre-existing packages/ui); script/brand 117 pass/409 expects; cargo build zero new
+warnings (11 pre-existing line-identical); source brand check 3123 files; rust.ts --check
+30 constants. T12 package reused (desktop code unchanged since `384a3f9ff2`; zip == stage ==
+tar.zst payload hash-identical, reviewer bsdtar-verified).
+
+Installer live runs: silent round (implementer) /S install+uninstall exit 0, four byte-level
+registry comparisons True, default root `%LOCALAPPDATA%\Programs\cn.myopenbuild.desktop.dev`
+(**Programs segment** — rune-update mod.rs:266; task text had omitted it). UI round
+(controller, UIA via System.Windows.Automation — ComputerUse driver unavailable): 12
+screenshots D:\tmp\p2-t13-ui-01..12; Welcome→Directory→Browse custom root→invalid-path double
+guard (Documents "Unsafe install folder" + @opencodedesktop shared-Electron guard; error
+shown, old path kept, no navigation)→cancel stays→Install→Done→Finish (Launch unchecked to
+protect dev2's shared data dir); installed exe isolated launch verified (scratch
+RUNE_DIRS_ROOT + ISOLATED_SERVER, alive at 25s, RuneWindow 'myopenbuild Dev', notifications
+cn.myopenbuild.desktop.dev Installed, killed after). Uninstall cleanup: --uninstall --quiet
+exit 0, root removed, dev2 scheme byte-restored (MATCH=True); opencode/uninstall/aumid tree
+diffs fully attributed to the upstream 2.4.6→2.6.7 self-update (write surfaces disjoint);
+HKLM zero fork keys; delayed-sweep helpers rune-uninstall-8288/1184.* manually cleaned.
+
+Phase 2 residuals added (T13):
+- **Uninstall shadowing → Phase 3 updater-boundary ruling**: lib.rs L532
+  `updater::apply::run_if_asked` runs before L571 fork `install::run_if_asked`; upstream
+  rune-update win-install (features/updater Cargo.toml windows features
+  ["authenticode","win-install"]) intercepts --uninstall accepting only --root/--quiet/--purge
+  and always exits — fork install.rs's documented --delete-data/--plan/--log rich CLI,
+  myopenbuild-uninstall-<pid> helper naming and multi-channel data-retention guard are
+  unreachable (exit 2 on those flags). Registered QuietUninstallString (--uninstall --quiet)
+  works end-to-end (verified exit 0 + clean removal) — Windows uninstall contract intact,
+  not a break. Phase 3 decides: align fork dead code/docs or reorder dispatch.
+- Delayed-sweep uninstall helpers (rune-uninstall-<pid>.*, upstream uninstall.rs:343
+  next-uninstall sweep design) — upstream semantics, registered; test runs clean them manually.
+- Out-of-band commit `d51a19e66a` (user parallel session, during T13 review window):
+  build-installers.yml compiles the bundled CLI from source (full checkout + setup-bun
+  composite action + packages/cli headless --skip-web-ui + OPENCODE_RUNE_CLI_BIN staging +
+  cygpath fix) — closes the fetch-cli registry-404 transient for CI; kept and registered,
+  inert on Codeup, exit gates unaffected.
 
 ## Functional whitelist (KEEP — never sweep)
 
@@ -474,6 +527,15 @@ Single source: `script/brand/shared.ts`.
     from that binary's bytes — never widen an entry to paper over it**. Discipline: every
     allowance ships with positive + negative tests (fail-closed; extended words like
     "OpenCode accounts" still fail).
+- **Desktop/Rust allowance tables (Phase 2, same source)**: `RUST_FILE_ALLOWANCES` **49**
+  (file×exact-literal source exemptions: coexistence reads, engine bundle names — load-bearing
+  for tar_zst strict_bundle validation + opencode.ai download source, connect/story provider
+  names, HOST_HTML whole-body exact); `LOCALE_KEY_ALLOWANCES` **4** (file×key×literal
+  phrase-span: provider display name / storage seed "OpenCode Desktop" / de compound / bare
+  retry target); `RUST_BINARY_ALLOWANCES` **23** (T13, re-derived from shipped exe/dll bytes —
+  literal anchors, whole-span coverage, upstream/coexistence/engine/protocol/comment referents
+  only; see the T13 surgical subsection for the full classification). All three tables ship
+  with lockstep + positive/negative tests; re-derive from real bytes on churn, never widen.
 - Audit targets: `packages/cli/dist/**/*.js` + `packages/cli/dist/*/bin/*` (the CLI compiles
   straight to binaries; at Phase 1 exit: 1 file scanned, zero leaks, `--require-targets`
   guards the empty-run hole). Lexer known misses (documented in shared.ts, fuzz-corpus-tested):
@@ -602,32 +664,35 @@ Authoritative source: the plan's 执行记录 (`docs/superpowers/plans/2026-12-2
   `system_commands::toggles` — the registered `\\?\` Windows-environmental failure above
   (117 pass otherwise); Linux CI is the authority for that assertion.
 
-## Merge-surface accounting (pinned at Task 10 close, `8253f3f861`)
+## Merge-surface accounting (pinned at Phase 2 close, T13 closure commit)
 
-`git diff v2.6.5...8253f3f861 --stat`: **238 files changed** (219 M + 1 R + 1 D + 17 A),
-5032 insertions / 735 deletions (including this registry). **53 fork commits,
-linear — zero upstream merges**: 7 Phase-0/plan docs/infra + 41 Phase-1 task commits
-(= 48 at this registry's commit `9e41d924be`) + 5 Task-10 close commits (2 registry
-accuracy fixups, controller plan record, USAGE assertion sync `cddef46665`, registry
-sync `8253f3f861`). Later docs-only commits leave the path count unchanged.
+`git diff v2.6.5...HEAD --stat`: **1315 files changed** (1256 M + 28 A + 30 D + 1 R),
+19844 insertions / 20185 deletions (net-negative: egg removal −7455 lines dominates).
+**93 fork commits, linear — zero upstream merges**: 53 at the Phase 1 pin `8253f3f861`
+(7 Phase-0/plan docs/infra + 41 Phase-1 task + 5 Task-10 close) + 38 Phase-2 T1–T13
+(code + docs records) + 1 out-of-band CI fix `d51a19e66a` (user parallel session:
+build-installers.yml compiles bundled CLI from source) + 1 Phase-2 closure docs commit.
+Docs-only commits leave the path count unchanged.
 By area (each path counted once):
 
 | Area | Paths | Notes |
 | --- | --- | --- |
-| Brand infra (additions) | 8 | `packages/brand` 2 + `script/brand` 6 |
-| Docs/CI (additions) | 6 | design + 2 plans + feed contract + this registry + `build-installers.yml` |
+| Brand infra (additions) | 13 | `packages/brand` 2 + `script/brand` 11 (+2765, all fork-added) |
+| Docs/CI (additions) | 7 | design + 2 plans + feed contract + this registry + `build-installers.yml` |
 | Root | 3 | `install`, `turbo.json`, `bun.lock` |
 | `packages/core` | 46 | provider 4 (incl. package.json), OAuth 3, api-skill mount + regenerated docs, sweep src/test |
 | `packages/cli` | 45 | publish identity, mount, updater, install-chain pair/retained/uninstall, sweep, tests (incl. auth/mini USAGE sync) |
 | `packages/tui` | 14 | ordering 2 + tests 2, usage hoist, dialog-update/pair, footer, utils + tests |
 | `packages/cli-rs` | 105 | Rust surgical 38 (src+tests) + 6 regenerated cli fixtures; parity infra/fixtures/oracles/gen 61 |
-| `packages/desktop` (JS only) | 5 | plugins ssh×2/wsl×2 + `scripts/fetch-cli.mjs`; **Rust crate sources: zero changes** |
+| `packages/desktop` | 1076 | **Phase 2**: +11527/−19494 — i18n locales 193, plugins 8×~64–129 (locales 544 files), apps/desktop 125, egg 26 D, icons/assets, installer, brand crate; Cargo output names KEEP |
 | server/plugin/plugin-browser/client | 6 | sweep only |
 
-`--dirstat` highlights: `cli-rs/script/gen` 6.3%, `cli/test` 6.3%, `cli-rs/parity/oracle` 5.8%,
-`cli-rs/parity/fixtures/E.18b` 3.3%, `script/brand` 2.5%. The overage vs ~30 intent-level
-edits is the display sweep (one- to four-line string replacements) + fixture regen + the
-fileURLToPath infra adaptation — not added logic.
+`--dirstat` highlights: locale catalogs dominate (rune/official/fill + 8 plugin locale trees
+each ~4.7–4.8% — the 64-locale × multi-layer display sweep), then `features/` 4.6% (egg
+removal + updater identity), cli-rs parity/gen ~1.1% each, `script/brand` infra. The overage
+vs intent-level edits is the display sweep (value-only replacements, keys/order/format
+byte-identical) + egg removal + icon regeneration + fixture regen — not added logic.
+Phase 1 pin history: 238 files / 53 commits at `8253f3f861` (Task 10 close).
 
 ## Upstream tracking policy
 
@@ -645,13 +710,29 @@ fileURLToPath infra adaptation — not added logic.
 - Advance the baseline reference at the top of this file and reconcile every table.
 - Known residuals above are the tracking list; upstream-owned items (model-picker divergence,
   moving-master recordings, Linux-centric infra) resolve via merges, not fork patches.
+- **Desktop (Rune) merge guidance (Phase 2 exit)**: migration machinery is deleted (clean
+  break) — upstream churn in that area is never re-adopted; `opencode-i18n` official/intl
+  layers are fork-swept, **re-sync from upstream forbidden** (sync.ts header) — re-run
+  `bun script/brand/desktop.ts --write` after merges instead; generated artifacts
+  (crates/brand/lib.rs via rust.ts, plugin-spec contract/artifacts via cargo, icon faces via
+  icons.ts, wordmark grid is fork-owned design) **regenerate, never hand-merge**; egg never
+  re-added; cert bit 10 / skip bit 12 holes are protocol positions — upstream new caps/skips
+  must not reuse them without deliberate decision, FAST_EXIT mask exclusion stays; installer
+  COM vtable compile-time asserts must be re-verified against shobjidl.h on windows-sys
+  bumps; silent install path is a permanent byte-identical invariant; binary allowances
+  re-derive from real shipped bytes (never widen); engine bundle names / feed path segments /
+  artifact names stay KEEP until the Phase 3 feed decision.
 
-## Phase 2 pending (Rune desktop identity/brand — design §3)
+## Phase 2 dispositions (completed — Rune desktop identity/brand, design §3)
+
+All items closed T1–T13; exit gate green (see the T13 surgical subsection and the plan's
+执行记录/Phase 3 交接简报). Trust pins/feed rewrite/is_unified_service deliberately remain
+Phase 3 (design §4 boundary).
 
 - ~~`script/brand/rust.ts` generator → `packages/desktop/crates/brand/src/lib.rs`; brand check
   scope extends to the Rust workspace (source + build artifacts)~~ **done T1 `598933cf21`+`88573c1468`**
   (source scan live, red baseline 370; `RUST_BINARY_ALLOWANCES` re-derived for Rune functional
-  strings at exit T13).
+  strings at exit T13 — **done `2794af984d`**, 23 anchored patterns, dll 27→0/exe 0).
 - ~~Windows install identity: `crates/win-install/src/product.rs` (exe/dll names, PUBLISHER,
   HOMEPAGE, `myopenbuild://` scheme, appId `cn.myopenbuild.desktop*`, display names)~~ **done T2
   `cb0acd1ca8`+`4550c112fc`** (clean break: migration machinery removed, coexistence guards kept);
@@ -703,6 +784,15 @@ fileURLToPath infra adaptation — not added logic.
   --require-targets` (root, zero leaks); `bun test` from `script/brand` (58 pass / 154 expects);
   targeted core/cli/tui suites; cli-rs cargo (`auth output`, `integration model system`);
   composite `check:drift` (Windows plugin-schema half + WSL generators/oracles half).
+- Phase 2 exit gates (all run at T13, implementer + reviewer double independent):
+  `pwsh scripts/guardrails.ps1` (cwd=packages/desktop, 14 checks); `pwsh scripts/web.ps1
+  -Check` (official wasm gate — standalone desktop-lib wasm check shows a feature-unification
+  E0599 artifact, not a defect); root `bun run check`; `bun script/brand/check.ts` (source
+  3123 files) + `--require-targets <shipped exe> <dll>` (binary zero-leak, 23 anchored
+  allowances); `bun script/brand/rust.ts --check` (30 constants); `cd script/brand; bun test`
+  (117 pass); `cargo build -p opencode-desktop` (zero new warnings); installer live runs
+  (silent /S + UIA-driven UI full flow + isolated installed-exe launch) with registry
+  snapshot/restore discipline (dev2 scheme baseline; upstream keys untouched).
 - Environment lessons (binding for future runs): bun PATH prepend
   `D:\Application\nvm\v24.22.3\node_modules\bun\bin`; cargo at
   `C:\Users\Administrator\.rustup\toolchains\1.99.1-x86_64-pc-windows-msvc\bin`
