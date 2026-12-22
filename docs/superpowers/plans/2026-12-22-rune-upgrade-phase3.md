@@ -392,7 +392,7 @@ git commit -m "feat(updater): anchor trust on fork ed25519 signing key"
 
 **背景**：electron-updater yml 退役（干净断裂）；新 feed = rune-update-sign 签名的 ReleaseV1 → unified 信封变换 + 新产物命名分类 + sequence 分配。纯函数，签名由 release.ts 调工具（T5）。契约真源 `docs/fork/rune-feed-contract.md` §1-6。
 
-- [ ] **Step 1: 重写 feed.test.ts（先失败）**
+- [x] **Step 1: 重写 feed.test.ts（先失败）**
 
 `script/mb/feed.test.ts` 完整替换为：
 
@@ -562,7 +562,7 @@ describe("buildCliApi", () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 ```pwsh
 cd script/mb
@@ -571,7 +571,7 @@ bun test feed.test.ts
 
 预期：FAIL——导入解析错误（`cliApiPath`/`desktopFeedPath`/`nextSequence`/`toUnifiedEnvelope`/`wireChannel`/`SignedReleaseV1` 尚不存在）。
 
-- [ ] **Step 3: 重写 feed.ts**
+- [x] **Step 3: 重写 feed.ts**
 
 `script/mb/feed.ts` 完整替换为：
 
@@ -803,7 +803,7 @@ export function buildCliApi(plan: ReleasePlan, config: FeedConfig): { version: s
 }
 ```
 
-- [ ] **Step 4: 跑测试确认全绿**
+- [x] **Step 4: 跑测试确认全绿**
 
 ```pwsh
 cd script/mb
@@ -812,14 +812,14 @@ bun test
 
 预期：全绿（feed.test 新套件 + plan.test + changelog.test；release.ts 仍引用旧 feed 导出会编译错——**release.ts 是 CLI 入口不被 bun test 导入**，若 bun test 报 release.ts 解析错则属预期，T5 修复；以 feed/plan/changelog 三测试文件全绿为本任务门）。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```pwsh
 git add script/mb/feed.ts script/mb/feed.test.ts
 git commit -m "feat(mb): rewrite feed for rune_update unified api"
 ```
 
-**控制器记账**：勾选 + 执行记录 + registry T4 条目（electron-updater yml 退役登记）。
+**控制器记账**：✅ commit `75ee8d9059`（2 files, +250/-178）；spec review SPEC COMPLIANT（导出面 8 接口 + 9 函数精确、旧 yml 导出零残留、语义行为抽查确证、21 pass）；执行记录见文末。release.ts 旧导出引用 = 预期残留（T5 修复）。
 
 ---
 
@@ -1969,3 +1969,13 @@ git commit -m "docs: close phase 3 plan and registry"
 - 同步门：`30 strings + 1 byte arrays`；brand check 3123 文件零泄漏。script/mb 17 pass 不受影响。
 - commit `8e2420dae1`（5 files, +51/-48）；保留项消费点核验：debug_skip_gatekeeper→config_os.rs L338、EXPECTED_PUBLISHER→release.yml verify-windows（Phase 4 适配前保留）、TEAM_BUNDLE_ID→共存守卫。
 - residual：release.yml EXPECTED_PUBLISHER 正则 + verify-windows 适配 = Phase 4（registry Phase 3 段已登记）。
+
+### T4 — feed.ts 重写为 unified 契约（闭合）
+
+- implementer DONE（零偏离，逐字照抄）；spec review SPEC COMPLIANT（导出面精确、旧 yml 契约干净断裂、语义行为抽查确证）。
+- TDD 红：`SyntaxError: Export named 'cliApiPath' not found`（0 pass / 1 fail / 1 error，预期缺失导出）；绿：21 pass / 0 fail（feed 13 + plan 5 + changelog 3，60 expect）。
+- commit `75ee8d9059`（feed.ts + feed.test.ts，+250/-178）；旧导出 buildDesktopYml/stringifyDesktopYml/desktopFeedFile + sha512/blockmap 字段全删（git grep 零匹配）。
+- 行为抽查：nextSequence(undefined)=1、nextSequence({sequence:7},7) 抛 does not advance、setup.exe→windows-x64-setup。
+- 非阻塞观察（审查登记）：arm64 zip/-setup 分类由共享正则支持但测试仅断言 arm64 zst；required 真值判断（false 省略）符合契约语义；两新文件末尾无换行（纯风格）。
+- 预期残留：release.ts L35/38/40 import + L125/150/155 旧导出引用 → T5 整体重写修复。
+- T5/T6 前置核验：release.ts 全锚点行级吻合（parseArgs L69/hashFile L87/Collected L107/blockmap L328/marker L330/verify L348-355/main L372-378）；CHANGELOG-my.md mb1 插入点 L10 确证；dev 频道上游索引实时确证含兼容版（browser -69 history[4]、office -11 history[3]）；三份上游信封素材在位。

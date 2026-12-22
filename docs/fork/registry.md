@@ -798,6 +798,13 @@ reserved); engine mirrors keep upstream Authenticode bytes (url not in any signi
   **KEEP**: TEAM_BUNDLE_ID (coexistence guard), debug_skip_gatekeeper (config_os.rs consumer),
   windows.rs EXPECTED_PUBLISHER (release.yml verify-windows regex consumer until Phase 4) /
   ACCEPTED_PUBLISHERS (engine authenticode trust). Build zero warnings; brand suite 118 green.
+- ~~`script/mb/feed.ts` electron-updater yml contract → rune_update unified API (clean break)~~
+  **done T4 `75ee8d9059`** (TDD red→green; 13-test suite; exports = 8 interfaces + 9 functions:
+  wireChannel stable→latest, desktopFeedPath/cliApiPath unified layout, toUnifiedEnvelope
+  verbatim signing-payload carry, nextSequence explicit > published+1 > 1, classifyDesktopAsset
+  new artifact names → target keys, buildManifestChannel/buildCliApi; buildDesktopYml/
+  stringifyDesktopYml/desktopFeedFile/sha512/blockmap all retired; 21 tests green).
+  release.ts old-import residue retires in the T5 rewrite.
 
 ## CI & verification gates
 
