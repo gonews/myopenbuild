@@ -68,7 +68,7 @@ $env:MB_RUNE_UPDATE_SIGN="C:\Users\Administrator\.cargo\git\checkouts\rune-c9b80
 
 **背景:** 设计 §6.5 item 5 需真实 my.1→my.2 更新链。my.1=安装基线（prev-manifest seq1 源），my.2=更新 payload。两者均真实 stable release 产物（非 fixture）。channel latest（runbook L57），banner "(latest)"（实证为准）。`OPENCODE_RUNE_BUNDLE_CLI=0` 跳过 CLI bundle（排练简化；真实公开发版含 CLI bundle 是单独构建步骤，登记公开门）。
 
-- [ ] **Step 1: 加 CHANGELOG my.1/my.2 真实小节**
+- [x] **Step 1: 加 CHANGELOG my.1/my.2 真实小节**（my.2 在上 my.1 次之，均 mb2 前，硬约定格式）
 
 在 `docs/fork/CHANGELOG-my.md` 顶部版本区（现有 `## v2.6.5-mb2` 之前）插入两节（my.2 在 my.1 前，新版在上）：
 ```markdown
@@ -86,7 +86,7 @@ $env:MB_RUNE_UPDATE_SIGN="C:\Users\Administrator\.cargo\git\checkouts\rune-c9b80
 ```
 （格式硬约定 `## v<版本> — <日期>` + `### Highlights` + `- **标题**: 描述`；其余不动。）
 
-- [ ] **Step 2: 构建 my.1（release-thin，长构建 background）**
+- [x] **Step 2: 构建 my.1（release-thin，长构建 background）**（8m19s EXIT=0，三产物，banner=myopenbuild 2.6.5-my.1 (latest) 实证，BUNDLE_CLI=0）
 
 cwd=**packages/desktop**。先设 crate 版本（Git Bash 显式）：
 ```pwsh
@@ -100,7 +100,7 @@ pwsh apps/installer/scripts/package.ps1 -Out D:\tmp\p5-my1-pkg -Arch x64 -Profil
 package.ps1 内置 --version 冒烟必须报 `myopenbuild 2.6.5-my.1 (latest)`（**实证 banner channel 串**；若与 runbook "(latest)" 不符，读 package.ps1 channel 规范化定位，如实记录，不盲改）。
 产物：`myopenbuild-2.6.5-my.1-windows-x64.{tar.zst,zip,-setup.exe}`。
 
-- [ ] **Step 3: 还原 my.1 构建戳 + 构建 my.2**
+- [x] **Step 3: 还原 my.1 构建戳 + 构建 my.2**（my.2 8m04s EXIT=0，banner (latest)，构建戳还原 0.0.1，bun.lock 未改）
 
 repo root 还原构建期戳：
 ```pwsh
@@ -170,7 +170,7 @@ pwsh script/mb/e2e/run-update-e2e.ps1 -Artifacts D:\tmp\p5-my2-pkg -SignBin $env
 预期：debug runner ready→apply swap→真实 my.2 thin exe+dll 落地；banner=`myopenbuild 2.6.5-my.2 (latest)`；sequence state=2；site.log 有 manifest GET（current=）+ tar.zst payload GET；stderr 无 untrusted/verification failed。
 **若失败，读 runner.stderr.log/site.log 原文系统调试，不盲改；BLOCKED 带细节。**
 
-- [ ] **Step 4: 证据归档 + commit**
+- [x] **Step 4: 证据归档 + commit**（D:\tmp\p5-evidence my1/my2-build/version/unpack；commit 110f873753 仅 CHANGELOG +12）
 
 证据复制 `D:\tmp\p5-update-e2e\`：state-ready.json/state-final.json（sequence）+ site.log + runner.stderr.log + banner 输出 + harness scratch 路径。
 commit（**只 harness 扩展**）：
@@ -325,6 +325,14 @@ git commit -m "docs: close phase 5 non-public prep and register public-action ga
 ---
 
 ## Phase 5 执行记录（控制器）
+
+### T1 真实 my.1/my.2 stable 构建（spec review PASS）
+- commit `110f873753`（仅 CHANGELOG +12，my.2 在上 my.1 次之均 mb2 前）。
+- 两构建 release-thin -NoPgo channel latest BUNDLE_CLI=0：my.1 8m19s（cargo 7m56s）/ my.2 8m04s（cargo 7m44s），均 EXIT=0。
+- **banner 实证 `(latest)`**（双重取证：package.ps1 内置冒烟 + 解包 tar.zst headless 运行）：myopenbuild 2.6.5-my.1 (latest) / my.2 (latest)，与 runbook L59 一致 → T2 断言据此。
+- 产物 sha256：my.1 tar.zst `632a49c9…`/zip `01067bfd…`/setup `031b5bd8…`；my.2 tar.zst `840426d7…`/zip `8f07f52e…`/setup `f10bacae…`（字节见证据）。
+- 构建戳 Cargo.toml/Cargo.lock 两次均还原 0.0.1，bun.lock 全程未改；产物 D:\tmp\p5-my1-pkg/p5-my2-pkg 不入库；证据 D:\tmp\p5-evidence（my1/my2-build/version/unpack）。
+- 红线遵守：未 push/推 tag/--publish，未触 dev2/真实客户端，仅 headless --version。
 
 ### T4 release.yml 裁定（保持惰性延期）
 - 裁定：**保持 Phase 4 T4 延期裁定，不改 release.yml**。fork origin=Codeup，`.github/workflows` 惰性；真实发版走 runbook+Flow gates；无 GitHub runner 可验证适配（改了无法测，风险>收益）。
