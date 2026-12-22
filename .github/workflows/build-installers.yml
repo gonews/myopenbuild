@@ -121,6 +121,11 @@ jobs:
             linux-x64)     target=linux-x64-baseline ;;
             linux-arm64)   target=linux-arm64 ;;
           esac
+          # build.ts unzips the cross-compile Bun runtime with `unzip`; Git for Windows ships it
+          # in usr/bin, which is not on the runner PATH by default (Linux/macOS have it already).
+          if [ "$OS" = windows ] && ! command -v unzip > /dev/null; then
+            export PATH="$PATH:/c/Program Files/Git/usr/bin"
+          fi
           (cd packages/cli && OPENCODE_TARGET="$target" bun run build --skip-web-ui)
           bin="$PWD/packages/cli/dist/cli-$target/bin/myopenbuild"
           # Git Bash $PWD is /d/a/... which Windows Node cannot resolve; emit D:/a/... instead.
