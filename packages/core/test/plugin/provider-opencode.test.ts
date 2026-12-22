@@ -157,7 +157,7 @@ describe("OpencodePlugin", () => {
           type: "oauth",
           label: "OpenCode account",
           form: [
-            { key: "server", type: "string", format: "uri", hidden: true, default: "https://opencode.ai/console" },
+            { key: "server", type: "string", format: "uri", hidden: true, default: "https://gateway-api.conn12.cn" },
           ],
         },
         { type: "key", label: "API key (service account)" },
@@ -1314,7 +1314,26 @@ describe("OpencodePlugin", () => {
       yield* addPlugin().pipe(Effect.provideService(HttpClient.HttpClient, http))
       yield* drain
 
-      expect(requests).toEqual(["https://opencode.ai/console/api/v2/config"])
+      expect(requests).toEqual(["https://gateway-api.conn12.cn/api/v2/config"])
+    }),
+  )
+
+  it.effect("sends credentials saved with the upstream opencode.ai/console server to the default Console", () =>
+    Effect.gen(function* () {
+      const credentials = yield* Credential.Service
+      const requests: string[] = []
+      const http = HttpClient.make((request) => {
+        requests.push(request.url)
+        return Effect.succeed(HttpClientResponse.fromWeb(request, new Response(null, { status: 404 })))
+      })
+      yield* credentials.create({
+        integrationID: Integration.ID.make("opencode"),
+        value: Credential.Key.make({ type: "key", key: "secret", metadata: { server: "https://opencode.ai/console" } }),
+      })
+      yield* addPlugin().pipe(Effect.provideService(HttpClient.HttpClient, http))
+      yield* drain
+
+      expect(requests).toEqual(["https://gateway-api.conn12.cn/api/v2/config"])
     }),
   )
 
@@ -1773,7 +1792,7 @@ describe("OpencodePlugin", () => {
         Bun.serve({
           port: 0,
           fetch: (request) => {
-            if (new URL(request.url).pathname === "/console/api/v2/config") {
+            if (new URL(request.url).pathname === "/api/v2/config") {
               return Response.json({
                 providers: {},
                 websearch: { provider: "opencode" },
@@ -1809,8 +1828,8 @@ describe("OpencodePlugin", () => {
             new WebSearch.Response({ providerID: WebSearch.ID.make("opencode"), results: [] }),
           )
           expect(requests).toEqual([
-            "https://opencode.ai/console/api/v2/config",
-            "https://opencode.ai/console/api/websearch",
+            "https://gateway-api.conn12.cn/api/v2/config",
+            "https://gateway-api.conn12.cn/api/websearch",
           ])
         }),
       (server) => Effect.promise(() => server.stop(true)),

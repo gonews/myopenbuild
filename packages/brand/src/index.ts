@@ -4,6 +4,9 @@
  * myopenbuild:// URL scheme, and OPENCODE_* environment variables are functional identifiers that
  * never change.
  */
+/** Console and model gateway share one OpenAI-compatible origin (new-api gateway). */
+const gatewayOrigin = "https://gateway-api.conn12.cn"
+
 export const Brand = Object.freeze({
   productName: "myopenbuild",
   productNameDev: "myopenbuild Dev",
@@ -17,7 +20,9 @@ export const Brand = Object.freeze({
   /** CLI version-check endpoint serving { version, metadata: { package } } JSON. */
   updateAPIBaseURL: "https://myopenbuild.com/update/api",
   /** Gateway origin the myopenbuild provider talks to. Read once at module load. */
-  gatewayBaseURL: process.env.MYBUILD_GATEWAY_URL ?? "https://gw.myopenbuild.com",
+  gatewayBaseURL: process.env.MYBUILD_GATEWAY_URL ?? gatewayOrigin,
+  /** Console origin sign-in, usage limits and Go links point at (OpenAI-compatible gateway). */
+  consoleURL: gatewayOrigin,
   /** URL scheme the desktop registers (stable/dev); beta/local derive in the Rust generator. */
   scheme: "myopenbuild",
   /** Display publisher in Apps & features and PE CompanyName. */

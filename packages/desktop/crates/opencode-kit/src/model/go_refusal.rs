@@ -1,8 +1,8 @@
 //! OpenCode Console's Go refusal metadata (`packages/schema/src/go-refusal.ts`), decoded leniently
 //! from a provider error's response body (`StepError.body`).
 //!
-//! Any provider can send an error body, so only HTTPS actions pointing at `opencode.ai` (or a
-//! subdomain of `opencode.ai`) without embedded credentials are accepted.
+//! Any provider can send an error body, so only HTTPS actions pointing at `conn12.cn` (or a
+//! subdomain of `conn12.cn`) without embedded credentials are accepted.
 
 use std::fmt::Write as _;
 
@@ -207,12 +207,12 @@ pub fn decode_go_limit_legacy(body: Option<&str>) -> Option<(Option<String>, Opt
     Some((workspace, limit_name))
 }
 
-/// Legacy Extra Usage link (`go-limit-tray.tsx:60`): falls back to `https://opencode.ai/console`
-/// when the refusal names no workspace.
+/// Legacy Extra Usage link (`go-limit-tray.tsx:60`): falls back to the Console root when the
+/// refusal names no workspace.
 pub fn legacy_go_link(workspace: Option<&str>) -> String {
     match workspace.filter(|w| !w.is_empty()) {
-        Some(w) => format!("https://opencode.ai/console/{}/go", encode_uri_component(w)),
-        None => "https://opencode.ai/console".to_owned(),
+        Some(w) => format!("{}/{}/go", super::console_extensions::CONSOLE_URL, encode_uri_component(w)),
+        None => super::console_extensions::CONSOLE_URL.to_owned(),
     }
 }
 
@@ -224,7 +224,7 @@ fn is_valid_workspace(w: &str) -> bool {
     !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
-/// Accepts only an HTTPS URL to `opencode.ai` or `*.opencode.ai` with no username/password
+/// Accepts only an HTTPS URL to `conn12.cn` or `*.conn12.cn` with no username/password
 /// (`consoleAction`, `packages/schema/src/go-refusal.ts:64-70`).
 fn console_action(v: &Value) -> Option<GoAction> {
     let obj = v.as_object()?;
@@ -236,7 +236,7 @@ fn console_action(v: &Value) -> Option<GoAction> {
 
 /// Intentionally stricter than WHATWG `URL.parse` (rejects schemeless `https:host`, `_` in
 /// host labels, interior spaces, and port `0`): all differences err on the safe side while
-/// matching Console's `https://opencode.ai/...` and `https://*.opencode.ai/...` links.
+/// matching Console's `https://conn12.cn/...` and `https://*.conn12.cn/...` links.
 fn sanitize_console_https_url(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.bytes().any(|b| b <= 0x20 || b == 0x7f) {
@@ -267,7 +267,7 @@ fn sanitize_console_https_url(raw: &str) -> Option<String> {
         }
     };
     let host = host_raw.to_ascii_lowercase();
-    if !is_opencode_host(&host) {
+    if !is_console_host(&host) {
         return None;
     }
     let mut out = String::with_capacity(trimmed.len() + 1);
@@ -284,11 +284,11 @@ fn sanitize_console_https_url(raw: &str) -> Option<String> {
     Some(out)
 }
 
-fn is_opencode_host(host: &str) -> bool {
-    if host == "opencode.ai" {
+fn is_console_host(host: &str) -> bool {
+    if host == "conn12.cn" {
         return true;
     }
-    let Some(prefix) = host.strip_suffix(".opencode.ai") else {
+    let Some(prefix) = host.strip_suffix(".conn12.cn") else {
         return false;
     };
     !prefix.is_empty()

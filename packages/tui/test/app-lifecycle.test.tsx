@@ -1919,7 +1919,7 @@ test("free usage limit offers OpenCode Go once per 24h, transitions Subscribe to
                       type: "string",
                       format: "uri",
                       hidden: true,
-                      default: "https://opencode.ai/console",
+                      default: "https://gateway-api.conn12.cn",
                     },
                   ],
                 },
@@ -1944,7 +1944,7 @@ test("free usage limit offers OpenCode Go once per 24h, transitions Subscribe to
           data: {
             attemptID: "attempt_go",
             mode: "auto",
-            url: "https://opencode.ai/console/device?user_code=GOGO-1234",
+            url: "https://gateway-api.conn12.cn/device?user_code=GOGO-1234",
             instructions: "Enter code: GOGO-1234",
           },
         })
@@ -2096,7 +2096,7 @@ test("free usage limit offers OpenCode Go once per 24h, transitions Subscribe to
   await setup.waitForFrame((frame) => frame.includes("GOGO-1234"))
   expect(openSpy).toHaveBeenCalledWith("https://opencode.ai/go")
   expect(oauthRequests).toEqual([
-    { methodID: "device", answer: { server: "https://opencode.ai/console" } },
+    { methodID: "device", answer: { server: "https://gateway-api.conn12.cn" } },
   ])
   const connectFrame = setup.captureCharFrame()
   expect(connectFrame).toContain("OpenCode Console account")
@@ -2233,7 +2233,7 @@ test("free usage limit Subscribe handles mid-auth/mid-sync Escape, sync failure,
           data: {
             attemptID: "attempt_no_go",
             mode: "auto",
-            url: "https://opencode.ai/console/device?user_code=NOGO-5678",
+            url: "https://gateway-api.conn12.cn/device?user_code=NOGO-5678",
             instructions: "Enter code: NOGO-5678",
           },
         })
@@ -2814,7 +2814,7 @@ async function goNoticeFrame(
   return setup.captureCharFrame()
 }
 
-const goPage = "https://opencode.ai/console/wrk_go/go"
+const goPage = "https://gateway-api.conn12.cn/wrk_go/go"
 const goEnded = {
   type: "provider.go-access",
   message: "An active OpenCode Go subscription is required to use OpenCode Go models.",
@@ -2887,7 +2887,7 @@ const goEmptyBalance = (metadata: unknown) => ({
 })
 
 test("an empty balance behind Use balance links Add balance", async () => {
-  const billing = "https://opencode.ai/console/wrk_go/billing?credits=1"
+  const billing = "https://gateway-api.conn12.cn/wrk_go/billing?credits=1"
   const frame = await goNoticeFrame(
     goEmptyBalance({ workspace: "wrk_go", source: "go_balance", action: { kind: "add_balance", url: billing } }),
     { until: "Add balance:" },
@@ -2903,7 +2903,7 @@ test("another provider's 402 never reads as Go's empty balance", async () => {
     goEmptyBalance({
       workspace: "wrk_go",
       source: "go_balance",
-      action: { kind: "add_balance", url: "https://opencode.ai/console/wrk_go/billing?credits=1" },
+      action: { kind: "add_balance", url: "https://gateway-api.conn12.cn/wrk_go/billing?credits=1" },
     }),
     { until: "Error:", providerID: "acme" },
   )

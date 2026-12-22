@@ -1,3 +1,4 @@
+import { Brand } from "@myopenbuild/brand"
 import type { UsageLimitsBudget, UsageLimitsInfo } from "@opencode/client"
 import type { GoRefusal } from "@opencode/schema/go-refusal"
 
@@ -134,10 +135,10 @@ export function goLimitName(error: { readonly response?: { readonly body: string
   return /"limitName"\s*:\s*"([^"]+)"/.exec(error?.response?.body ?? "")?.[1]
 }
 
-/** The OpenCode Console Go page for the workspace a Go usage limit names, where it can turn on Extra Usage. */
+/** The myopenbuild Console Go page for the workspace a Go usage limit names, where it can turn on Extra Usage. */
 export function goLimitLink(error: { readonly response?: { readonly body: string } } | undefined) {
   const workspace = /"workspace"\s*:\s*"((?:org|wrk)_[\w-]+)"/.exec(error?.response?.body ?? "")?.[1]
-  return workspace ? `https://opencode.ai/console/${workspace}/go` : "https://opencode.ai/console"
+  return workspace ? `${Brand.consoleURL}/${workspace}/go` : Brand.consoleURL
 }
 
 /**

@@ -189,7 +189,7 @@ describe("toSessionError", () => {
     const metadata = {
       workspace: "wrk_go",
       reason: "ended",
-      action: { kind: "renew", url: "https://opencode.ai/console/wrk_go/go?comeback=1" },
+      action: { kind: "renew", url: "https://gateway-api.conn12.cn/wrk_go/go?comeback=1" },
     }
     const message = "An active OpenCode Go subscription is required to use OpenCode Go models."
     const openai = { error: { type: "permission_error", message }, metadata }

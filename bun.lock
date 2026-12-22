@@ -641,6 +641,7 @@
       "name": "@opencode/tui",
       "version": "2.6.5",
       "dependencies": {
+        "@myopenbuild/brand": "workspace:*",
         "@opencode/client": "workspace:*",
         "@opencode/core": "workspace:*",
         "@opencode/latex": "workspace:*",

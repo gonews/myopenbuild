@@ -2,16 +2,18 @@ export * as ConsoleAccess from "./console-access.js"
 
 import { Effect, Option, type Schema } from "effect"
 import { HttpClient, HttpClientRequest, HttpClientResponse, type HttpMethod } from "effect/http"
+import { Brand } from "@myopenbuild/brand"
 import type { Credential } from "./credential.js"
 
-export const defaultServer = "https://opencode.ai/console"
+export const defaultServer = Brand.consoleURL
 
-/** The OpenCode Console a credential signed in to. */
+/** The Console a credential signed in to. */
 export function server(value: Credential.Value) {
   const server = typeof value.metadata?.server === "string" ? value.metadata.server : defaultServer
-  // Credentials saved before August 2026 store the retired console.opencode.ai host, which maps path-for-path onto
-  // the default server; rewriting it lets that host be shut down without forcing those users to reconnect.
-  return server.replace(/^https:\/\/console\.opencode\.ai(?=\/|$)/, defaultServer)
+  // Credentials saved against the upstream Console hosts (the retired console.opencode.ai and the
+  // opencode.ai/console path) map path-for-path onto this fork's Console, so the address change
+  // reaches existing sign-ins without forcing them to reconnect.
+  return server.replace(/^https:\/\/(?:console\.opencode\.ai|opencode\.ai\/console)(?=\/|$)/, defaultServer)
 }
 
 /** Authenticates a Console request as the credential's member, in the workspace the sign-in chose. */

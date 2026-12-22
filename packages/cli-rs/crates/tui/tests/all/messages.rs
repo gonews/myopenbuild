@@ -390,7 +390,7 @@ fn a_go_limit_notice_names_its_window_and_every_step_console_offers() {
             2000,
             json!({
                 "type": "provider.go-limit", "message": "weekly limit reached", "status": 429,
-                "response": { "body": r#"{"metadata":{"workspace":"wrk_1","limitName":"weekly","product":"go","resetsAt":"2026-01-15T12:00:00Z","action":{"kind":"extra_usage","url":"https://opencode.ai/console/wrk_1/go"},"secondary":{"kind":"upgrade","url":"https://opencode.ai/upgrade"}}}"# },
+                "response": { "body": r#"{"metadata":{"workspace":"wrk_1","limitName":"weekly","product":"go","resetsAt":"2026-01-15T12:00:00Z","action":{"kind":"extra_usage","url":"https://gateway-api.conn12.cn/wrk_1/go"},"secondary":{"kind":"upgrade","url":"https://gateway-api.conn12.cn/upgrade"}}}"# },
             }),
         ),
     ];
@@ -403,9 +403,9 @@ fn a_go_limit_notice_names_its_window_and_every_step_console_offers() {
     assert!(words.contains("Switch to a free model with"), "{screen}");
     assert!(!screen.contains("An owner or admin"), "{screen}");
     assert!(screen.contains("Turn on Use balance:"), "{screen}");
-    assert!(screen.contains("https://opencode.ai/console/wrk_1/go"), "{screen}");
+    assert!(screen.contains("https://gateway-api.conn12.cn/wrk_1/go"), "{screen}");
     assert!(screen.contains("Upgrade to Go Plus:"), "{screen}");
-    assert!(screen.contains("https://opencode.ai/upgrade"), "{screen}");
+    assert!(screen.contains("https://gateway-api.conn12.cn/upgrade"), "{screen}");
 }
 
 #[test]
@@ -423,7 +423,7 @@ fn go_access_notices_follow_the_reason_and_stay_plain_without_a_step() {
             2000,
             json!({
                 "type": "provider.go-access", "message": "refused", "status": 403,
-                "response": { "body": r#"{"metadata":{"reason":"ended","product":"go","workspace":"wrk_1","action":{"kind":"renew","url":"https://opencode.ai/console/wrk_1/go"}}}"# },
+                "response": { "body": r#"{"metadata":{"reason":"ended","product":"go","workspace":"wrk_1","action":{"kind":"renew","url":"https://gateway-api.conn12.cn/wrk_1/go"}}}"# },
             }),
         ),
         failed(
@@ -431,7 +431,7 @@ fn go_access_notices_follow_the_reason_and_stay_plain_without_a_step() {
             3000,
             json!({
                 "type": "provider.go-access", "message": "refused", "status": 403,
-                "response": { "body": r#"{"metadata":{"reason":"lapsed","product":"go-teams","action":{"kind":"pay","url":"https://opencode.ai/console/wrk_1/go"},"secondary":{"kind":"update_payment","url":"https://opencode.ai/console/wrk_1/billing"}}}"# },
+                "response": { "body": r#"{"metadata":{"reason":"lapsed","product":"go-teams","action":{"kind":"pay","url":"https://gateway-api.conn12.cn/wrk_1/go"},"secondary":{"kind":"update_payment","url":"https://gateway-api.conn12.cn/wrk_1/billing"}}}"# },
             }),
         ),
         failed(
@@ -439,7 +439,7 @@ fn go_access_notices_follow_the_reason_and_stay_plain_without_a_step() {
             4000,
             json!({
                 "type": "provider.go-access", "message": "refused", "status": 403,
-                "response": { "body": r#"{"metadata":{"reason":"paused","product":"go","workspace":"wrk_1","resumesAt":"2026-01-15T12:00:00Z","action":{"kind":"resume","url":"https://opencode.ai/console/wrk_1/go"}}}"# },
+                "response": { "body": r#"{"metadata":{"reason":"paused","product":"go","workspace":"wrk_1","resumesAt":"2026-01-15T12:00:00Z","action":{"kind":"resume","url":"https://gateway-api.conn12.cn/wrk_1/go"}}}"# },
             }),
         ),
         failed(
@@ -466,7 +466,7 @@ fn go_access_notices_follow_the_reason_and_stay_plain_without_a_step() {
     );
     assert!(screen.contains("Pay for next month:"), "{screen}");
     assert!(screen.contains("Update payment method:"), "{screen}");
-    assert!(screen.contains("https://opencode.ai/console/wrk_1/billing"), "{screen}");
+    assert!(screen.contains("https://gateway-api.conn12.cn/wrk_1/billing"), "{screen}");
     // Paused: when it resumes on its own.
     assert!(screen.contains("  ┃ OpenCode Go is paused until "), "{screen}");
     assert!(words.contains("It resumes on its own then. Switch to a free model with"), "{screen}");
@@ -480,7 +480,7 @@ fn a_402_from_another_provider_stays_a_plain_error() {
     let mut message = assistant("msg_2", 2000, json!([]));
     message["error"] = json!({
         "type": "provider", "message": "payment required", "status": 402,
-        "response": { "body": r#"{"metadata":{"source":"balance","workspace":"wrk_1","action":{"kind":"add_balance","url":"https://opencode.ai/console/wrk_1/usage"}}}"# },
+        "response": { "body": r#"{"metadata":{"source":"balance","workspace":"wrk_1","action":{"kind":"add_balance","url":"https://gateway-api.conn12.cn/wrk_1/usage"}}}"# },
     });
     message["time"]["completed"] = json!(2100);
     let h = open(40, session(json!({})), vec![user("msg_1", 1000, "Go"), message], Vec::new(), Info::default());

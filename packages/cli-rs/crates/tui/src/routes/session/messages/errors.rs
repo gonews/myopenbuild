@@ -285,8 +285,8 @@ fn limit_notice(
                 None => "OpenCode Go usage limit reached".to_owned(),
             };
             let link = match body.and_then(|body| json_string(body, "workspace")).filter(|id| valid_workspace(id)) {
-                Some(workspace) => format!("https://opencode.ai/console/{workspace}/go"),
-                None => "https://opencode.ai/console".to_owned(),
+                Some(workspace) => format!("https://gateway-api.conn12.cn/{workspace}/go"),
+                None => "https://gateway-api.conn12.cn".to_owned(),
             };
             Some(LimitNotice {
                 title,
@@ -490,7 +490,7 @@ impl Refusal {
     }
 }
 
-/// Any provider can send an error body, so only an action that opens OpenCode Console is offered.
+/// Any provider can send an error body, so only an action that opens the myopenbuild Console is offered.
 fn console_action(value: Option<&serde_json::Value>) -> Option<GoAction> {
     let value = value?;
     let kind = GoActionKind::parse(value.get("kind")?.as_str()?)?;
@@ -499,7 +499,7 @@ fn console_action(value: Option<&serde_json::Value>) -> Option<GoAction> {
         return None;
     }
     let host = url.host_str()?;
-    (host == "opencode.ai" || host.ends_with(".opencode.ai")).then(|| GoAction { kind, url: url.to_string() })
+    (host == "conn12.cn" || host.ends_with(".conn12.cn")).then(|| GoAction { kind, url: url.to_string() })
 }
 
 /// `GoRefusal`'s workspace: an `org_` or `wrk_` ID.
@@ -646,12 +646,12 @@ mod tests {
         let error = refusal(
             "provider",
             402,
-            r#"{"metadata":{"source":"go_balance","workspace":"wrk_1","action":{"kind":"add_balance","url":"https://opencode.ai/console/wrk_1/go"}}}"#,
+            r#"{"metadata":{"source":"go_balance","workspace":"wrk_1","action":{"kind":"add_balance","url":"https://gateway-api.conn12.cn/wrk_1/go"}}}"#,
         );
         let notice = go_notice(&error, "", true).unwrap();
         assert_eq!(notice.title, "OpenCode Go limit used up");
         assert_eq!(notice.body, "Your balance has run out. Switch to a free model with");
-        assert_eq!(notice.links, [("Add balance:".to_owned(), "https://opencode.ai/console/wrk_1/go".to_owned())]);
+        assert_eq!(notice.links, [("Add balance:".to_owned(), "https://gateway-api.conn12.cn/wrk_1/go".to_owned())]);
         // The same body from a provider that is not OpenCode Console stays a plain error.
         assert!(go_notice(&error, "", false).is_none());
 
@@ -680,7 +680,7 @@ mod tests {
         let limit = refusal(
             "provider.go-limit",
             429,
-            r#"{"metadata":{"workspace":"wrk_1","limitName":"weekly","product":"go-plus","action":{"kind":"extra_usage","url":"https://opencode.ai/console/wrk_1/go"}}}"#,
+            r#"{"metadata":{"workspace":"wrk_1","limitName":"weekly","product":"go-plus","action":{"kind":"extra_usage","url":"https://gateway-api.conn12.cn/wrk_1/go"}}}"#,
         );
         let notice = go_notice(&limit, "Resets Jan 15, 8:00 PM. ", false).unwrap();
         assert_eq!(notice.title, "OpenCode Go Plus weekly limit reached");
@@ -689,36 +689,36 @@ mod tests {
         let ended = refusal(
             "provider.go-access",
             403,
-            r#"{"metadata":{"reason":"ended","product":"go-plus","action":{"kind":"renew","url":"https://opencode.ai/console/wrk_1/go"}}}"#,
+            r#"{"metadata":{"reason":"ended","product":"go-plus","action":{"kind":"renew","url":"https://gateway-api.conn12.cn/wrk_1/go"}}}"#,
         );
         let notice = go_notice(&ended, "", false).unwrap();
         assert_eq!(notice.title, "OpenCode Go Plus has ended");
-        assert_eq!(notice.links, [("Renew Go Plus:".to_owned(), "https://opencode.ai/console/wrk_1/go".to_owned())]);
+        assert_eq!(notice.links, [("Renew Go Plus:".to_owned(), "https://gateway-api.conn12.cn/wrk_1/go".to_owned())]);
     }
 
     #[test]
     fn a_lapsed_go_says_how_it_comes_back() {
         let body = |kind: &str| {
             format!(
-                r#"{{"metadata":{{"reason":"lapsed","product":"go","action":{{"kind":"{kind}","url":"https://opencode.ai/go"}}}}}}"#
+                r#"{{"metadata":{{"reason":"lapsed","product":"go","action":{{"kind":"{kind}","url":"https://gateway-api.conn12.cn/go"}}}}}}"#
             )
         };
         let pay = go_notice(&refusal("provider.go-access", 403, &body("pay")), "", false).unwrap();
         assert_eq!(pay.body, "Go comes back as soon as next month is paid. Switch to a free model with");
-        assert_eq!(pay.links, [("Pay for next month:".to_owned(), "https://opencode.ai/go".to_owned())]);
+        assert_eq!(pay.links, [("Pay for next month:".to_owned(), "https://gateway-api.conn12.cn/go".to_owned())]);
 
         let update = go_notice(&refusal("provider.go-access", 403, &body("update_payment")), "", false).unwrap();
         assert_eq!(update.body, "Go comes back once the payment method is updated. Switch to a free model with");
-        assert_eq!(update.links, [("Update payment method:".to_owned(), "https://opencode.ai/go".to_owned())]);
+        assert_eq!(update.links, [("Update payment method:".to_owned(), "https://gateway-api.conn12.cn/go".to_owned())]);
     }
 
     #[test]
-    fn go_steps_open_only_opencode_console() {
+    fn go_steps_open_only_myopenbuild_console() {
         for action in [
             r#"{"kind":"renew","url":"https://elsewhere.example/go"}"#,
-            r#"{"kind":"renew","url":"https://user:secret@opencode.ai/go"}"#,
-            r#"{"kind":"renew","url":"http://opencode.ai/go"}"#,
-            r#"{"kind":"teleport","url":"https://opencode.ai/go"}"#,
+            r#"{"kind":"renew","url":"https://user:secret@gateway-api.conn12.cn/go"}"#,
+            r#"{"kind":"renew","url":"http://gateway-api.conn12.cn/go"}"#,
+            r#"{"kind":"teleport","url":"https://gateway-api.conn12.cn/go"}"#,
         ] {
             let body = format!(r#"{{"metadata":{{"reason":"ended","product":"go","action":{action}}}}}"#);
             assert!(go_notice(&refusal("provider.go-access", 403, &body), "", false).is_none(), "{action}");

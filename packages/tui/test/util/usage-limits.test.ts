@@ -141,10 +141,10 @@ describe("util.usage-limits", () => {
 
   test("a Go limit links to its workspace's Go page for new and migrated workspaces", () => {
     const body = (workspace: string) => ({ response: { body: JSON.stringify({ metadata: { workspace } }) } })
-    expect(goLimitLink(body("org_01JXYZ7Q2M"))).toBe("https://opencode.ai/console/org_01JXYZ7Q2M/go")
-    expect(goLimitLink(body("wrk_legacy"))).toBe("https://opencode.ai/console/wrk_legacy/go")
-    expect(goLimitLink(body("acct_other"))).toBe("https://opencode.ai/console")
-    expect(goLimitLink({ response: { body: "{}" } })).toBe("https://opencode.ai/console")
+    expect(goLimitLink(body("org_01JXYZ7Q2M"))).toBe("https://gateway-api.conn12.cn/org_01JXYZ7Q2M/go")
+    expect(goLimitLink(body("wrk_legacy"))).toBe("https://gateway-api.conn12.cn/wrk_legacy/go")
+    expect(goLimitLink(body("acct_other"))).toBe("https://gateway-api.conn12.cn")
+    expect(goLimitLink({ response: { body: "{}" } })).toBe("https://gateway-api.conn12.cn")
   })
 
   test("a monthly Go limit keeps its reset weeks out", () => {

@@ -2,6 +2,10 @@ export * as GoRefusal from "./go-refusal.js"
 
 import { Effect, Option, Schema } from "effect"
 
+// Mirrors Brand.consoleURL (packages/brand/src/index.ts). Schema is published, so it cannot depend
+// on the private brand package; keep the two in sync when the Console origin changes.
+const consoleURL = "https://gateway-api.conn12.cn"
+
 /** The next step OpenCode Console offers on a Go refusal; clients label it by kind and open its URL. */
 export const ActionKind = Schema.Literals([
   "renew",
@@ -62,11 +66,11 @@ export function decode(body: string | undefined) {
   }
 }
 
-// Any provider can send an error body, so only an action that opens OpenCode Console is offered.
+// Any provider can send an error body, so only an action that opens the myopenbuild Console is offered.
 function consoleAction(action: Action | undefined) {
   const url = action && URL.parse(action.url)
   if (!url || url.protocol !== "https:" || url.username !== "" || url.password !== "") return undefined
-  return url.hostname === "opencode.ai" || url.hostname.endsWith(".opencode.ai")
+  return url.hostname === "conn12.cn" || url.hostname.endsWith(".conn12.cn")
     ? { ...action, url: url.href }
     : undefined
 }
@@ -80,9 +84,9 @@ export function planName(product: string | undefined) {
   return "Go"
 }
 
-/** The workspace's Go page in OpenCode Console, or Console's own Go page when the refusal names no workspace. */
+/** The workspace's Go page in the myopenbuild Console, or Console's own Go page when the refusal names no workspace. */
 export function goPage(workspace: string | undefined) {
   return workspace
-    ? `https://opencode.ai/console/${encodeURIComponent(workspace)}/go`
-    : "https://opencode.ai/console/go"
+    ? `${consoleURL}/${encodeURIComponent(workspace)}/go`
+    : `${consoleURL}/go`
 }
