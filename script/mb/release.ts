@@ -3,21 +3,18 @@
 // directory (deployed with the site repo) plus the immutable OSS installer tree. Subcommands:
 //
 //   plan   <tag>                       print the release plan JSON
-//   feed   --tag <tag> --out <dir> --desktop <dir>... [--manifest-base <file>] [--binary-origin <url>]
-//                                     hash installers, write update feeds whose installer URLs point
-//                                     at the OSS bucket domain, the site manifest, changelog.json,
-//                                     the CLI api JSON and release.json (upload/verify input) under <dir>
-//   npm    --tag <tag> [--publish]     npm publish orchestration: leaf packages first, wrappers
-//                                     last; NPM_REGISTRY overrides the registry; dry by default
-//   npm-visible --tag <tag> [--package <name>]
-//                                     poll NPM_REGISTRY (default: the npmmirror mirror) until the
-//                                     plan version resolves — visibility aid after npm --publish
-//   upload --out <dir> [--publish]     ossutil upload of releases/<version>/ (installers + blockmaps
-//                                     + .published marker) to the OSS bucket; dry by default
+//   feed   --tag <tag> --out <dir> --desktop <dir>... [--sequence <n>] [--prev-manifest <file>]
+//          [--key-file <path> | --key-env <VAR>] [--binary-origin <url>] [--manifest-base <file>]
+//                                     hash artifacts, sign via rune-update-sign, write the unified
+//                                     desktop manifest, site manifest, changelog.json, CLI api JSON
+//                                     and release.json under <dir>
+//   npm    --tag <tag> [--publish]     (unchanged)
+//   npm-visible --tag <tag> [--package <name>]  (unchanged)
+//   upload --out <dir> [--publish]     ossutil upload of releases/<version>/ + engines/ (dry default)
 //   verify --tag <tag> --out <dir> [--binary-origin <url>] [--site-origin <url>]
-//                                     feed files exist in <dir> and the first installer GETs on the
-//                                     binary origin; --site-origin additionally GETs every feed file
-//                                     on the self-hosted site (once the manual deploy has run)
+//   engine-mirror --out <dir> [--channel latest|dev] [--artifact browser-engine|office-engine|both]
+//          [--platforms windows-x64,...] [--binary-origin <url>]
+//                                     mirror upstream engine archives + feeds (script/mb/engine.ts)
 //
 // One machine owns the release (两源设计 §1, 方案 1): build → feed → upload --publish →
 // npm --publish → copy <out> into myopenbuild-site public/ + deploy the site → push the tag
@@ -32,15 +29,19 @@ import path from "node:path"
 import { buildChangelog, parseForkChangelog } from "./changelog"
 import {
   buildCliApi,
-  buildDesktopYml,
   buildManifestChannel,
   classifyDesktopAsset,
-  desktopFeedFile,
+  cliApiPath,
+  desktopFeedPath,
+  nextSequence,
   releaseDir,
-  stringifyDesktopYml,
+  toUnifiedEnvelope,
+  wireChannel,
   type FeedConfig,
   type ReleaseFile,
+  type UnifiedManifest,
 } from "./feed"
+import { engineMirror } from "./engine"
 import { planRelease } from "./plan"
 
 const repoRoot = path.resolve(import.meta.dir, "../..")
@@ -51,6 +52,9 @@ const REGION = process.env.MB_OSS_REGION ?? ENDPOINT.replace(/^oss-/, "").replac
 /** Public host of the installer blobs (两源设计 §2). Derived from the bucket so switching buckets
  *  needs no edit; MB_BINARY_ORIGIN overrides (e.g. a CDN custom domain after ICP filing). */
 const BINARY_ORIGIN = process.env.MB_BINARY_ORIGIN ?? `https://${BUCKET.replace(/^oss:\/\//, "")}.${ENDPOINT}`
+/** The pinned rune-update-sign binary (built inside the pinned rune checkout, contract §5).
+ *  MB_RUNE_UPDATE_SIGN overrides; default resolves on PATH. Never hardcode machine paths. */
+const SIGN_BIN = process.env.MB_RUNE_UPDATE_SIGN ?? "rune-update-sign"
 
 interface Args {
   flags: Map<string, string | true>
@@ -66,7 +70,7 @@ function parseArgs(argv: string[]): Args {
       const next = argv[++i]
       return next ?? die(`${token} needs a value`)
     }
-    if (token === "--tag" || token === "--out" || token === "--site-origin" || token === "--binary-origin" || token === "--manifest-base" || token === "--package") flags.set(token.slice(2), value())
+    if (["--tag", "--out", "--site-origin", "--binary-origin", "--manifest-base", "--package", "--sequence", "--prev-manifest", "--key-file", "--key-env", "--channel", "--artifact", "--platforms"].includes(token)) flags.set(token.slice(2), value())
     else if (token === "--desktop") flags.set(`desktop:${value()}`, true)
     else if (token === "--publish") flags.set("publish", true)
     else if (token.startsWith("--")) die(`unknown flag ${token}`)
@@ -84,15 +88,15 @@ function die(message: string): never {
   process.exit(1)
 }
 
-async function hashFile(file: string): Promise<{ sha256: string; sha512: string }> {
-  const digests = { sha256: createHash("sha256"), sha512: createHash("sha512") }
+async function hashFile(file: string): Promise<{ sha256: string }> {
+  const digest = createHash("sha256")
   await new Promise<void>((resolve, reject) => {
     createReadStream(file)
-      .on("data", (chunk) => Object.values(digests).forEach((hash) => hash.update(chunk)))
+      .on("data", (chunk) => digest.update(chunk))
       .on("end", resolve)
       .on("error", reject)
   })
-  return { sha256: digests.sha256.digest("hex"), sha512: digests.sha512.digest("base64") }
+  return { sha256: digest.digest("hex") }
 }
 
 async function exists(file: string) {
@@ -109,6 +113,19 @@ interface Collected extends ReleaseFile {
   source: string
 }
 
+/** Resolves the signing key arguments: explicit flags win, then env defaults. The seed never
+ *  lives in the repo (contract §5). */
+function signingKeyArgs(flags: Map<string, string | true>): string[] {
+  const file = flags.get("key-file") as string | undefined
+  const env = flags.get("key-env") as string | undefined
+  if (file && env) die("--key-file and --key-env are mutually exclusive")
+  if (file) return ["--key-file", path.resolve(file)]
+  if (env) return ["--key-env", env]
+  if (process.env.MB_UPDATE_KEY_FILE) return ["--key-file", process.env.MB_UPDATE_KEY_FILE]
+  if (process.env.MB_UPDATE_KEY) return ["--key-env", "MB_UPDATE_KEY"]
+  return die("feed needs a signing key: --key-file <path> or --key-env <VAR> (or MB_UPDATE_KEY_FILE / MB_UPDATE_KEY)")
+}
+
 async function feed(args: Args) {
   const plan = planRelease(required(args.flags, "tag"))
   const outDir = path.resolve(required(args.flags, "out"))
@@ -122,39 +139,46 @@ async function feed(args: Args) {
   const files: Collected[] = []
   for (const dir of desktopDirs) {
     for (const name of await readdir(dir).catch(() => die(`missing ${dir}`))) {
-      if (name.endsWith(".blockmap") || desktopFeedFile(name) === undefined) continue
+      if (!classifyDesktopAsset(name)) continue
+      if (!name.startsWith(`myopenbuild-${plan.version}-`)) die(`${name} does not carry the plan version ${plan.version}`)
       const source = path.join(dir, name)
       const [info, digests] = await Promise.all([stat(source), hashFile(source)])
-      const blockmapName = `${name}.blockmap`
-      const blockmap = await exists(path.join(dir, blockmapName)) ? await stat(path.join(dir, blockmapName)) : undefined
-      files.push({
-        name,
-        source,
-        size: info.size,
-        sha256: digests.sha256,
-        sha512: digests.sha512,
-        ...(blockmap ? { blockmap: { name: blockmapName, size: blockmap.size } } : {}),
-      })
+      files.push({ name, source, size: info.size, sha256: digests.sha256 })
     }
   }
-  if (files.length === 0) die(`no desktop installers found under ${desktopDirs.join(", ")}`)
+  if (files.length === 0) die(`no release artifacts found under ${desktopDirs.join(", ")}`)
+
+  // Sequence: explicit flag > published manifest + 1 > 1 (contract §6). The published feed file
+  // from the site repo (or a prior feed run) is the counter.
+  const prevFile = args.flags.get("prev-manifest") as string | undefined
+  const previous = prevFile ? (JSON.parse(await readFile(path.resolve(prevFile), "utf8")) as UnifiedManifest) : undefined
+  const sequence = nextSequence(previous, args.flags.get("sequence") !== undefined ? Number(args.flags.get("sequence")) : undefined)
+
+  // Sign via the pinned rune-update-sign tool (contract §5): it hashes each artifact, fills
+  // size/sha256 and signs the 10-field payload. url is not signed, so the final binary-origin
+  // URL is baked in here. --channel is the wire value and enters the signing payload.
+  const wire = wireChannel(plan.channel)
+  const signArgs = [
+    "manifest",
+    "--app", "myopenbuild",
+    "--artifact", "desktop",
+    "--channel", wire,
+    "--version", plan.version,
+    "--sequence", String(sequence),
+    ...files.flatMap((file) => ["--target", `${classifyDesktopAsset(file.name)!.targetKey}=${file.source}@${cfg.binaryOrigin}${releaseDir(plan)}/${file.name}`]),
+    ...signingKeyArgs(args.flags),
+    "--notes", `myopenbuild ${plan.version}`,
+  ]
+  const signed = Bun.spawnSync([SIGN_BIN, ...signArgs], { stdout: "pipe", stderr: "inherit" })
+  if (signed.exitCode !== 0) die(`rune-update-sign failed (exit ${signed.exitCode})`)
+  const envelope = toUnifiedEnvelope(JSON.parse(signed.stdout.toString()) as Parameters<typeof toUnifiedEnvelope>[0], wire)
 
   const releasedAt = new Date().toISOString()
-  const feedDir = path.join(outDir, "update", "desktop", plan.feed)
-  // The CLI channel vocabulary is dev|beta|latest, with latest ≡ stable (design §3 决定 6).
-  const apiDir = path.join(outDir, "update", "api", plan.channel === "stable" ? "latest" : plan.channel, "cli")
-  await Promise.all([mkdir(feedDir, { recursive: true }), mkdir(apiDir, { recursive: true })])
-
-  const groups = new Map<string, ReleaseFile[]>()
-  for (const file of files) {
-    const name = desktopFeedFile(file.name)!
-    groups.set(name, [...(groups.get(name) ?? []), file])
-  }
-  for (const [name, group] of groups) {
-    const target = path.join(feedDir, name)
-    await writeFile(target, stringifyDesktopYml(buildDesktopYml(plan, cfg, releasedAt, group)))
-    console.log(`feed: ${path.relative(outDir, target)} (${group.length} installer${group.length > 1 ? "s" : ""})`)
-  }
+  const feedFile = path.join(outDir, desktopFeedPath(plan))
+  const apiFile = path.join(outDir, cliApiPath(plan))
+  await Promise.all([mkdir(path.dirname(feedFile), { recursive: true }), mkdir(path.dirname(apiFile), { recursive: true })])
+  await writeFile(feedFile, JSON.stringify(envelope, null, 2) + "\n")
+  console.log(`feed: ${path.relative(outDir, feedFile)} (${files.length} targets, sequence=${sequence}, channel=${wire})`)
 
   const changelogFile = path.join(repoRoot, "docs/fork/CHANGELOG-my.md")
   const changelog = buildChangelog(parseForkChangelog(await readFile(changelogFile, "utf8").catch(() => die(`missing ${changelogFile}`))))
@@ -162,23 +186,19 @@ async function feed(args: Args) {
     die(`${changelogFile} has no section for ${plan.tag}`)
   await writeFile(path.join(outDir, "changelog.json"), JSON.stringify(changelog, null, 2) + "\n")
 
-  const built = buildManifestChannel(plan, cfg, releasedAt, releasedAt, files, (file) => classifyDesktopAsset(file.name))
-  if (built.matched === 0) die("no installer matched the manifest classifier")
+  const built = buildManifestChannel(plan, cfg, releasedAt, releasedAt, files)
+  if (built.matched === 0) die("no artifact matched the manifest classifier")
   const baseFile = args.flags.get("manifest-base") as string | undefined
   const base = baseFile ? JSON.parse(await readFile(path.resolve(baseFile), "utf8")) : undefined
-  const merged = base
-    ? { ...built.manifest, channels: { ...base.channels, ...built.manifest.channels } }
-    : built.manifest
-  if (merged.channels.stable && merged.channels.beta?.version === merged.channels.stable.version)
-    console.log("feed: note, beta channel carries the same version as stable; consider bumping")
+  const merged = base ? { ...built.manifest, channels: { ...base.channels, ...built.manifest.channels } } : built.manifest
   await writeFile(path.join(outDir, "manifest.json"), JSON.stringify(merged, null, 2) + "\n")
-  await writeFile(path.join(apiDir, "npm"), JSON.stringify(buildCliApi(plan, cfg), null, 2) + "\n")
+  await writeFile(apiFile, JSON.stringify(buildCliApi(plan, cfg), null, 2) + "\n")
 
   await writeFile(
     path.join(outDir, "release.json"),
-    JSON.stringify({ plan, binaryOrigin: cfg.binaryOrigin, releases: files.map(({ name, source }) => ({ name, dir: path.dirname(source) })) }, null, 2) + "\n",
+    JSON.stringify({ plan, sequence, binaryOrigin: cfg.binaryOrigin, releases: files.map(({ name, source }) => ({ name, dir: path.dirname(source) })) }, null, 2) + "\n",
   )
-  console.log(`feed: ${files.length} installers, ${built.matched} manifest assets, channel=${plan.channel} version=${plan.version}`)
+  console.log(`feed: ${files.length} artifacts, ${built.matched} manifest assets, channel=${plan.channel} version=${plan.version}`)
 }
 
 // -------------------------------------------------------------------- npm
@@ -325,7 +345,19 @@ async function upload(args: Args) {
   for (const file of release.releases) {
     const source = path.join(file.dir, file.name)
     await run(base.concat("cp", "-f", ...immutable, source, key(`${dir}/${file.name}`)))
-    if (await exists(`${source}.blockmap`)) await run(base.concat("cp", "-f", ...immutable, `${source}.blockmap`, key(`${dir}/${file.name}.blockmap`)))
+  }
+  // Engine mirrors are shared across app versions (design §5): idempotent -f re-copy of identical
+  // bytes is safe; the .published guard above still protects the app release directory.
+  const enginesDir = path.join(outDir, "engines")
+  if (await exists(enginesDir)) {
+    for (const artifact of await readdir(enginesDir)) {
+      for (const version of await readdir(path.join(enginesDir, artifact))) {
+        for (const name of await readdir(path.join(enginesDir, artifact, version))) {
+          const source = path.join(enginesDir, artifact, version, name)
+          await run(base.concat("cp", "-f", ...immutable, source, key(`engines/${artifact}/${version}/${name}`)))
+        }
+      }
+    }
   }
   // Completion marker last: its presence is what makes this version "published" to the guard above.
   const marker = path.join(outDir, ".published")
@@ -345,14 +377,14 @@ async function verify(args: Args) {
     binaryOrigin?: string
   }
   const binaryOrigin = (((args.flags.get("binary-origin") as string) || release.binaryOrigin || BINARY_ORIGIN) as string).replace(/\/+$/, "")
-  const api = plan.channel === "stable" ? "latest" : plan.channel
   // Feed files are static artifacts that ship inside the site deploy (两源设计 §5): their hard gate
   // is local existence; the remote GET is opt-in once the self-hosted server actually carries them.
-  const feedFiles = ["manifest.json", "changelog.json", `update/api/${api}/cli/npm`].concat(
-    ["latest.yml", "latest-mac.yml", "latest-linux.yml", "latest-linux-arm64.yml"]
-      .filter((name) => existsSync(path.join(outDir, "update/desktop", plan.feed, name)))
-      .map((name) => `update/desktop/${plan.feed}/${name}`),
-  )
+  const wire = wireChannel(plan.channel)
+  const feedFiles = ["manifest.json", "changelog.json", cliApiPath(plan), desktopFeedPath(plan)]
+  for (const artifact of ["browser-engine", "office-engine"]) {
+    const engineFeed = `update/api/${wire}/${artifact}/opencode`
+    if (existsSync(path.join(outDir, engineFeed))) feedFiles.push(engineFeed)
+  }
   for (const file of feedFiles) if (!existsSync(path.join(outDir, file))) die(`verify: feed file missing: ${file}`)
   const urls = [`${binaryOrigin}${releaseDir(plan)}/${release.releases[0]?.name ?? die("release.json lists no installers")}`]
   const site = args.flags.get("site-origin")
@@ -375,4 +407,20 @@ else if (command === "npm") await npm(args)
 else if (command === "npm-visible") await npmVisible(args)
 else if (command === "upload") await upload(args)
 else if (command === "verify") await verify(args)
-else die(`unknown command ${command ?? "(none)"}: expected plan|feed|npm|npm-visible|upload|verify`)
+else if (command === "engine-mirror") {
+  const outDir = path.resolve(required(args.flags, "out"))
+  const channel = ((args.flags.get("channel") as string) ?? "latest") as "latest" | "dev"
+  if (channel !== "latest" && channel !== "dev") die(`engine-mirror channel must be latest or dev, got ${channel}`)
+  const artifactFlag = (args.flags.get("artifact") as string) ?? "both"
+  const artifacts = artifactFlag === "both" ? ["browser-engine", "office-engine"] : [artifactFlag]
+  for (const artifact of artifacts) if (artifact !== "browser-engine" && artifact !== "office-engine") die(`unknown engine artifact ${artifact}`)
+  const platforms = ((args.flags.get("platforms") as string) ?? "").split(",").map((s) => s.trim()).filter(Boolean)
+  await engineMirror({
+    channel,
+    artifacts,
+    platforms: platforms.length ? platforms : ["windows-x64", "windows-arm64", "macos-arm64", "macos-x64", "linux-x64", "linux-arm64"],
+    outDir,
+    binaryOrigin: ((args.flags.get("binary-origin") as string) || BINARY_ORIGIN).replace(/\/+$/, ""),
+  }).catch((error: Error) => die(error.message))
+}
+else die(`unknown command ${command ?? "(none)"}: expected plan|feed|npm|npm-visible|upload|verify|engine-mirror`)
