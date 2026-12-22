@@ -450,7 +450,9 @@ Phase 2 residuals added (T13):
   myopenbuild-uninstall-<pid> helper naming and multi-channel data-retention guard are
   unreachable (exit 2 on those flags). Registered QuietUninstallString (--uninstall --quiet)
   works end-to-end (verified exit 0 + clean removal) — Windows uninstall contract intact,
-  not a break. Phase 3 decides: align fork dead code/docs or reorder dispatch.
+  not a break. **Phase 3 ruling (T7): Option A** — accept the pinned upstream semantics with
+  zero code change; fork install.rs's rich uninstall CLI stays unreachable dead code
+  (upstream-owned residual, registered in the Phase 3 residuals list). No dispatch reorder.
 - Delayed-sweep uninstall helpers (rune-uninstall-<pid>.*, upstream uninstall.rs:343
   next-uninstall sweep design) — upstream semantics, registered; test runs clean them manually.
 - Out-of-band commit `d51a19e66a` (user parallel session, during T13 review window):
@@ -821,6 +823,20 @@ reserved); engine mirrors keep upstream Authenticode bytes (url not in any signi
   real dev/windows-x64 mirror dry-run 337 MiB 4/4 sha256 ok, independently re-verified; T5 feed
   dry-run sequence 1→2→rollback-die + upload dry + verify GET die). Build via
   `--features browser-pane/engine` equivalence (see residual below); 28 tests green.
+- ~~Docs alignment: feed contract §4/§5/§6/§8 facts + trying/releasing docs↔brand deltas~~
+  **done T7 `9ec3bf0ad1`** (3 files +27/-14; §5 signing tool builds inside the pinned rune
+  checkout only, release.ts dispatches via MB_RUNE_UPDATE_SIGN; §6 sequence policy landed
+  (explicit --sequence > published manifest+1 > 1, published feed file is the counter);
+  §4/§8 dual trust layers clarified (fork Ed25519 Required for desktop; engine mirror has no
+  Ed25519 signature, trust = upstream OS publisher pins in DEV_TRUST); trying L16 two URLs +
+  releasing L9 host/display names aligned; spec review 1–6 verbatim).
+  **Zero-change verification (T7)**: `features/updater/src/config.rs` active_service_url
+  (L164, debug_feed override → DEFAULT_SERVICE_URL = Brand UPDATE_BASE_URL) +
+  is_unified_service (L168, path ends `/update` → true for myopenbuild.com/update) +
+  build_feed (L314) unified branch — unified feed path ready with zero code change;
+  `packages/cli/src/services/updater.ts` L325 unified endpoint via Brand.updateAPIBaseURL
+  (`{channel}/{artifact}/{distribution}?current=`) + L543-544 `Brand.siteURL/install` curl
+  method — endpoint contract intact, zero change.
 
 Phase 3 residuals (deliberate deferrals):
 - `features/office/Cargo.toml` windows features lack `Win32_Security` (windows 0.62 gates
@@ -833,6 +849,9 @@ Phase 3 residuals (deliberate deferrals):
 - Site asset deployment (/update/api/*, changelog.json, manifest.json) = Phase 4/5.
 - Browser pane GUI render assertion, if T9 falls back to install evidence = Phase 5 §6.5 must-verify.
 - ocpatch deltas / staged rollout = later optimization.
+- Uninstall shadowing = **upstream-owned, Option A ruled (T7)**: accept pinned upstream
+  rune-update win-install `--uninstall` semantics, zero code change; see the Phase 2 T13
+  residual entry for the dispatch-order facts and the ruling.
 
 ## CI & verification gates
 

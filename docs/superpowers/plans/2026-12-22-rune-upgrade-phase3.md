@@ -1422,7 +1422,7 @@ git commit -m "feat(mb): mirror upstream engine feeds to fork origin"
 
 **背景**：把 Phase 3 实施中确证的事实落盘契约真源；对齐 Phase 2 遗留的 docs↔brand 事实差（交接简报第 8 项）；登记 residual。
 
-- [ ] **Step 1: 契约 §5 构建命令修正**
+- [x] **Step 1: 契约 §5 构建命令修正**
 
 `docs/fork/rune-feed-contract.md` §5 工具段（L130-134）替换为：
 
@@ -1441,7 +1441,7 @@ cargo build -p rune-update --bin rune-update-sign --features manifest-sign --off
 `MB_RUNE_UPDATE_SIGN` env 指向它（默认 PATH 查找）。
 ```
 
-- [ ] **Step 2: 契约 §6 sequence 政策落盘**
+- [x] **Step 2: 契约 §6 sequence 政策落盘**
 
 §6 末尾"sequence 生命周期（fork 政策缺口，显式后置）"段替换为：
 
@@ -1453,7 +1453,7 @@ public/ 内的上一版 manifest，或上次 feed 输出），无独立状态文
 `enforce_monotonic_sequence: true` 在客户端持久化比较（SequenceState）。
 ```
 
-- [ ] **Step 3: 契约 §4 公钥集合措辞澄清 + §8 表更新**
+- [x] **Step 3: 契约 §4 公钥集合措辞澄清 + §8 表更新**
 
 §4 "公钥集合"条替换为：
 
@@ -1470,7 +1470,7 @@ public/ 内的上一版 manifest，或上次 feed 输出），无独立状态文
 
 §8 表 Ed25519 公钥集合行改为：`| Ed25519 公钥集合 | 上游钥 | fork 自生成钥（desktop feed，Required）；引擎镜像 feed 无 Ed25519 签名（信任 = 上游 OS 发布者钉） |`
 
-- [ ] **Step 4: trying/releasing docs 事实差对齐**
+- [x] **Step 4: trying/releasing docs 事实差对齐**
 
 `packages/desktop/docs/trying-opencode-rune.md` L16：
 - `https://opencode.ai/update/api/dev/desktop/opencode` → `https://myopenbuild.com/update/api/dev/desktop/myopenbuild`
@@ -1481,14 +1481,14 @@ public/ 内的上一版 manifest，或上次 feed 输出），无独立状态文
 - `https://opencode.ai/update` → `https://myopenbuild.com/update`
 - `OpenCode Dev` → `myopenbuild Dev`、`OpenCode` → `myopenbuild`（仅该句显示名；releasing.md 全文重写归 Phase 4 runbook）。
 
-- [ ] **Step 5: registry 登记（控制器执行）**
+- [x] **Step 5: registry 登记（控制器执行）**
 
 - Phase 3 处置表：T1–T6 逐条 commit 对应。
 - residual 追加：①release.yml L1118 EXPECTED_PUBLISHER 正则 + verify-windows job 适配未签名模式（Phase 4）；②全平台引擎镜像（win-arm64/linux/mac 后补）= Phase 4 发版前置；③浏览器面板 GUI 渲染断言若 T9 回退则 Phase 5 §6.5 必验；④站点资产部署（/update/api/*、changelog.json、manifest.json）Phase 4/5；⑤ocpatch 差分/staged rollout 后续优化；⑥卸载遮蔽 upstream-owned（确认 Phase 2 措辞）。
 - 核验登记：is_unified_service（config.rs L165+ active_service_url / build_feed L349-360）与 CLI updater.ts 端点契约零改动确证。
 - merge-surface pin：Phase 3 闭合时重算（T10）。
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```pwsh
 git add docs/fork/rune-feed-contract.md packages/desktop/docs/trying-opencode-rune.md packages/desktop/docs/releasing.md
@@ -1497,7 +1497,7 @@ git commit -m "docs: align feed contract and update docs with phase 3"
 
 （registry 改动随控制器记账 commit。）
 
-**控制器记账**：勾选 + 执行记录 + registry 同步 commit。
+**控制器记账**：✅ commit `9ec3bf0ad1`（3 files, +27/-14）；spec review 1–6 逐字 SPEC COMPLIANT（唯一标记项 = commit 后 31 秒出现的无关 CI 改动，外部会话已自行提交为 `79173bce25`，树洁净，非 T7 缺口）。registry 同步：T7 处置条 + 零改动核验登记（is_unified_service/build_feed + CLI updater.ts 端点）+ residual ⑥卸载遮蔽 Option A 裁定（Phase 2 T13 措辞更新 + Phase 3 residuals 登记）。residual ①–⑤已随 T6 记账在位。执行记录见文末。
 
 ---
 
@@ -2007,3 +2007,13 @@ git commit -m "docs: close phase 3 plan and registry"
 - T5 Step 6 干跑证据（D:\tmp\p3-t5-feed）：plan dev/dev/false；feed seq=1（3 targets 各带 base64 signature + OSS URL）→ --prev-manifest seq=2 → --sequence 1 --prev-manifest die does not advance（exit 1，不写文件）；upload dry 3 产物 + .published → oss://myopenbuild/releases/2.6.5-mb1/；verify 真 GET http://127.0.0.1:1 → ECONNREFUSED die（本地存在门先过）。种子从未打印。
 - 非阻塞观察：revisionOf 对空第四段（"158.0.7-"）Number("")=0 返回 0；pin 69/11 无实际影响。
 - T7 锚点预核验：契约 §4 L107-108 / §5 L130-138 / §6 L158-160 / §8 表 L178（公钥行）L181（sequence 行）；trying L16 两处 URL、releasing L9 host+显示名确证。
+
+### T7 — docs 对齐 + residual 登记（闭合）
+
+- implementer DONE（零偏离，锚点逐字吻合）；spec review 1–6 SPEC COMPLIANT。
+- commit `9ec3bf0ad1`（契约 + trying + releasing，+27/-14）；契约 §5 钉版 checkout 构建 + MB_RUNE_UPDATE_SIGN env、§6 sequence 政策落盘、§4/§8 双信任层澄清、trying L16 两 URL、releasing L9 host+显示名；usage 代码块与周边段落完好；releasing 其余 opencode.ai 引用（L15 等）按规格保留归 Phase 4 runbook。
+- **审查标记项消解**：commit 后 31 秒出现 `.github/workflows/build-installers.yml` 未提交改动（Git usr/bin PATH 提供 unzip 的 Windows CI 修复）——外部并行会话已提交为 `79173bce25`（22:08:18），树复归洁净；Phase 4 CI territory，与 Phase 3 无冲突，非 T7 缺口。
+- registry 控制器执行：T7 处置条（含零改动核验登记）+ residual ⑥卸载遮蔽（Phase 2 T13 条目追加 Option A 裁定 + Phase 3 residuals 列表登记）；①–⑤已随 T6 在位。
+- **零改动核验（控制器行级确证）**：config.rs active_service_url L164（debug_feed 覆盖 → DEFAULT_SERVICE_URL = opencode_brand::UPDATE_BASE_URL）、is_unified_service L168-187（path 以 /update 结尾 → myopenbuild.com/update 判 unified）、build_feed L314 unified 分支、wire_channel_for L208-214（stable→latest 仅 unified）——unified feed 路径零代码改动就绪；CLI updater.ts L325 unified 端点（Brand.updateAPIBaseURL + ?current=）、L543-544 siteURL/install curl 法——端点契约零改动。
+- 观察项（非缺口）：契约 §7 "保留上游签名"措辞按新 §4 口径 = OS 代码签名层，语义相容；§9 构建注记与新 §5 一致；CRLF→LF warning 属既有行尾常规 autocrlf。
+- T8 前置：payload 三产物确证在位（setup.exe 215,139,328 / tar.zst 214,172,752 / zip 223,580,330 B）；runner 无条件重建已入计划（现有 exe 9:23 构建早于 T3）；硬链接要求 scratch 与 payload 同卷（D:），实跑前 TEMP/TMP=D:\tmp。
