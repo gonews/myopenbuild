@@ -1,0 +1,220 @@
+# myopenbuild CI: the 云效 Flow (Pipeline as Code) pipeline for the Codeup fork. The fork's
+# origin is Codeup, so the upstream .github/workflows never run; this file is the CI carrier.
+# Structure ported from the legacy myopenbuild-client pipeline; the gates are spelled out here
+# (the legacy repo funneled them through script/ci-gates.ts, which this repo does not have).
+#
+# What runs (stage "gates", on every push to main):
+#   1. bun install --frozen-lockfile   — bun.lock is committed, so the install is deterministic
+#   2. bun run check                   — root lint (oxlint + ast-grep + sdk-docs + check-greys)
+#                                        and workspace typecheck via turbo. Rust crates
+#                                        (packages/cli-rs) are NOT covered: cargo checks run
+#                                        separately (optional stage or local `cargo test`).
+#   3. targeted tests for every touched surface:
+#        core    test/plugin/provider-myopenbuild.test.ts
+#        cli     test/auth-login-choices.test.ts test/updater-install.test.ts test/auth.test.ts
+#        tui     test/cli/cmd/tui/integration-options.test.ts test/cli/cmd/tui/model-options.test.ts
+#        mb      script/mb/ (release tooling; desktop is Rune Rust with zero automated tests)
+#   4. bun script/brand/check.ts       — the brand text check over built dist/out trees. A
+#        target with no built files matches nothing, so on a push-only run (no build step) the
+#        text targets that exist are scanned and the check never fails on missing targets.
+#
+# Stage "release_audit" is manual (or wired to tag pushes in the console): it builds the CLI
+# first, so packages/cli/dist/*/bin/* is non-empty and the BINARY brand audit
+# (BINARY_ALLOWANCES in script/brand/shared.ts) is actually exercised. Building is slow, which
+# is why it is not part of every push.
+#
+# Registry assumptions: the DEFAULT npm registry (registry.npmjs.org). bunfig.toml sets no
+# mirror and the repo carries no .npmrc, so CI never depends on the developer's ~/.npmrc
+# (which points at npmmirror on dev machines). Do not add mirror config here or in bunfig.
+# bunfig.toml's minimumReleaseAge (3 days) applies on the runner too; the lockfile makes it a
+# no-op for CI installs. The bun installer (bun.sh) needs curl/unzip, which the alinux3 image
+# may not ship — the first step installs them if missing.
+#
+# Caching: node_modules is not committed. Cache node_modules keyed by bun.lock via the Flow
+# console's cache settings (control plane, not this file) once the pipeline exists. (The
+# packages/cli/.bun-cache dir is a CLI-build download cache, not bun's install cache, and
+# stays out of CI.)
+#
+# Control-plane wiring (the Flow console holds the credentials; this file only references
+# them): service connections, the codeup source, triggers (push / tagPush), and any stage
+# conditions are configured by the user in the Aliyun Flow console after pasting this YAML.
+# Wiring checklist:
+#   1. 云效 → 流水线 Flow → 服务连接 → 新建 → Codeup: authorize access to the repo, note the id.
+#   2. 云效 → 流水线 Flow → 新建流水线 → YAML 编辑: paste this file (or bind it to follow main).
+#   3. Replace <YOUR_SERVICE_CONNECTION_ID> below; verify the endpoint against the Codeup
+#      repo page's clone URL if the console rejects it.
+#   4. Save, then 手动运行 once on each stage. Expected: green jobs; the gates job log ends
+#      with "brand check passed (N files scanned)" where N may be 0 on a fresh runner
+#      (build outputs are not committed).
+#   5. Push to main confirms the push trigger.
+#   6. Configure the release_audit stage condition in the console (manual card 手动确认 or
+#      tagPush trigger) — otherwise Flow runs it on every push, adding a ~90-minute build.
+#
+# Docs: docs/fork/registry.md (the fork's merge-conflict and decision registry).
+name: myopenbuild-ci
+
+sources:
+  repo:
+    type: codeup
+    name: myopenbuild-client
+    # Verify against the Codeup repo page's clone URL if the console rejects this endpoint.
+    endpoint: https://codeup.aliyun.com/linuxsir/codes/myopenbuild-client.git
+    branch: main
+    # push: every merge to main. tagPush can be added as the release gate once tags exist.
+    triggerEvents:
+      - push
+    certificate:
+      type: serviceConnection
+      # Placeholder: replace with the id of the Codeup service connection created in the Flow
+      # console. Keep the quotes: a purely numeric id would otherwise parse as an integer.
+      serviceConnection: "<YOUR_SERVICE_CONNECTION_ID>"
+
+stages:
+  gates:
+    name: ci gates
+    jobs:
+      run_gates:
+        name: bun install + check + tests + brand text check
+        runsOn:
+          group: public/cn-beijing
+          container: build-steps-public-registry.cn-beijing.cr.aliyuncs.com/build-steps/alinux3:latest
+          instanceType: LARGE_4C8G
+        # check + the four test steps take 5-10 minutes; a cold bun install is the rest.
+        timeoutMinutes: 60
+        steps:
+          install_bun:
+            step: Command
+            name: install the bun version pinned in package.json
+            with:
+              # Each Command step is its own shell, so every later step exports PATH again.
+              run: |
+                # bun's installer needs curl and unzip, which the alinux3 image may not ship.
+                if ! command -v curl >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1; then
+                  yum install -y curl unzip
+                fi
+                # packageManager pins the version ("bun@1.4.4"); read it so the pipeline never
+                # drifts from the repo.
+                BUN_VERSION="$(sed -n 's/.*"packageManager"[[:space:]]*:[[:space:]]*"bun@\([^"]*\)".*/\1/p' package.json)"
+                if [ -z "$BUN_VERSION" ]; then
+                  echo "no packageManager bun@x.y.z in package.json" >&2
+                  exit 1
+                fi
+                curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
+                export PATH="$HOME/.bun/bin:$PATH"
+                bun --version
+          install_deps:
+            step: Command
+            name: bun install --frozen-lockfile
+            with:
+              run: |
+                export PATH="$HOME/.bun/bin:$PATH"
+                # bun.lock is committed; a stale lock must fail here, not be re-resolved on the
+                # runner. Default registry (registry.npmjs.org) — no mirror assumptions.
+                bun install --frozen-lockfile
+          check:
+            step: Command
+            name: bun run check (lint + typecheck)
+            with:
+              run: |
+                export PATH="$HOME/.bun/bin:$PATH"
+                # Root lint + workspace typecheck via turbo. Rust crates are excluded; run
+                # cargo checks separately if needed (packages/cli-rs).
+                bun run check
+          test_core:
+            step: Command
+            name: core provider test
+            with:
+              run: |
+                export PATH="$HOME/.bun/bin:$PATH"
+                cd packages/core
+                bun run test test/plugin/provider-myopenbuild.test.ts
+          test_cli:
+            step: Command
+            name: cli identity + updater tests
+            with:
+              run: |
+                export PATH="$HOME/.bun/bin:$PATH"
+                cd packages/cli
+                bun run test test/auth-login-choices.test.ts test/updater-install.test.ts test/auth.test.ts
+          test_tui:
+            step: Command
+            name: tui ordering tests
+            with:
+              run: |
+                export PATH="$HOME/.bun/bin:$PATH"
+                cd packages/tui
+                bun run test test/cli/cmd/tui/integration-options.test.ts test/cli/cmd/tui/model-options.test.ts
+          test_mb:
+            step: Command
+            name: script/mb release-tooling tests (dependency-free)
+            with:
+              run: |
+                export PATH="$HOME/.bun/bin:$PATH"
+                # script/mb is dependency-free; the release tooling tests its own logic.
+                bun test ./script/mb/
+          brand_check:
+            step: Command
+            name: bun script/brand/check.ts (checker smoke)
+            with:
+              run: |
+                export PATH="$HOME/.bun/bin:$PATH"
+                # Smoke of the checker itself: dist/ and out/ are gitignored build outputs,
+                # so a fresh push-run runner scans ~0 files. The real audit (with
+                # --require-targets) runs in release_audit after a build.
+                bun script/brand/check.ts
+
+  release_audit:
+    name: release brand audit
+    # Run manually (手动运行) or wire to tagPush in the Flow console. Builds the CLI first so
+    # the binary targets exist, then re-runs the brand check with the binary audit live.
+    jobs:
+      build_and_audit:
+        name: build cli + full brand check
+        runsOn:
+          group: public/cn-beijing
+          container: build-steps-public-registry.cn-beijing.cr.aliyuncs.com/build-steps/alinux3:latest
+          instanceType: LARGE_4C8G
+        timeoutMinutes: 90
+        steps:
+          install_bun:
+            step: Command
+            name: install the bun version pinned in package.json
+            with:
+              run: |
+                if ! command -v curl >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1; then
+                  yum install -y curl unzip
+                fi
+                BUN_VERSION="$(sed -n 's/.*"packageManager"[[:space:]]*:[[:space:]]*"bun@\([^"]*\)".*/\1/p' package.json)"
+                if [ -z "$BUN_VERSION" ]; then
+                  echo "no packageManager bun@x.y.z in package.json" >&2
+                  exit 1
+                fi
+                curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
+                export PATH="$HOME/.bun/bin:$PATH"
+                bun --version
+          install_deps:
+            step: Command
+            name: bun install --frozen-lockfile
+            with:
+              run: |
+                export PATH="$HOME/.bun/bin:$PATH"
+                bun install --frozen-lockfile
+          build_cli:
+            step: Command
+            name: build the cli binary (current platform)
+            with:
+              run: |
+                export PATH="$HOME/.bun/bin:$PATH"
+                cd packages/cli
+                # --single builds only the host platform; --skip-install keeps it off the
+                # platform subpackage installs. Slow (several minutes) — release-stage only.
+                bun run script/build.ts --single --skip-install
+          brand_check_full:
+            step: Command
+            name: bun script/brand/check.ts (text + binary audit, require targets)
+            with:
+              run: |
+                export PATH="$HOME/.bun/bin:$PATH"
+                # --require-targets: fails if nothing was scanned, so a silently failed
+                # build can't pass this stage vacuously.
+                bun script/brand/check.ts --require-targets
