@@ -64,8 +64,8 @@ while ((Get-Date) -lt $deadline -and -not $window) {
   Start-Sleep -Seconds 2
   $rootEl = [System.Windows.Automation.AutomationElement]::RootElement
   $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $browser.Id)
-  # FindAll + largest area: the process also owns tiny IME status windows (e.g. SoPY_Status)
-  # that FindFirst returns first; the real app window is by far the largest.
+  # FindAll + largest area: the process also owns tiny IME status windows that FindFirst
+  # returns first; the real app window is by far the largest.
   $candidates = $rootEl.FindAll([System.Windows.Automation.TreeScope]::Children, $cond)
   $best = $null; $bestArea = 0
   foreach ($c in $candidates) {
