@@ -773,6 +773,16 @@ Phase 3 (design §4 boundary).
   `updateBaseURL` stale Electron comment updated~~ **done T1 `598933cf21`**; desktop
   comment/description residuals swept (T8/T9).
 
+## Phase 3 dispositions (in progress — update chain + engine mirror, design §4)
+
+Plan: `docs/superpowers/plans/2026-12-22-rune-upgrade-phase3.md` (T1–T10). Trust anchor =
+fork Ed25519 (Required + monotonic sequence); OS publisher pins Disabled (certificate slot
+reserved); engine mirrors keep upstream Authenticode bytes (url not in any signing payload).
+
+- ~~`script/mb` release machinery + `docs/fork/CHANGELOG-my.md` retrieval from main~~ **done T1
+  `b8b0ed348d`** (8 files byte-identical to origin/main; 17 tests green as-retrieved: plan 5 +
+  feed 9 + changelog 3; rewrite base for T2/T4/T5).
+
 ## CI & verification gates
 
 - Upstream `.github/workflows` are inert on Codeup; `.github/workflows/build-installers.yml`

@@ -80,33 +80,33 @@
 
 **背景**：这些文件在 rune-upgrade 分支重建时被移除（旧 fork 机械面），现从 `origin/main` 选择性取回作为重写基础。取回的是**旧 electron-updater 形态**，T2/T4/T5 随即重写；本任务只取回 + 验证原样可跑。
 
-- [ ] **Step 1: 取回 8 文件**
+- [x] **Step 1: 取回 8 文件**
 
 ```pwsh
 git checkout origin/main -- script/mb/plan.ts script/mb/plan.test.ts script/mb/feed.ts script/mb/feed.test.ts script/mb/release.ts script/mb/changelog.ts script/mb/changelog.test.ts docs/fork/CHANGELOG-my.md
 ```
 
-- [ ] **Step 2: 验证取回测试原样全绿**
+- [x] **Step 2: 验证取回测试原样全绿**
 
 ```pwsh
 cd script/mb
 bun test
 ```
 
-预期：plan.test 5 pass、feed.test 10 pass、changelog.test 3 pass（共 18 pass / 0 fail；以实际输出为准，全绿即可）。这些是纯函数测试，零依赖。
+预期：全绿即可。实际：17 pass / 0 fail（plan.test 5 + feed.test 9 + changelog.test 3；撰写时估算 18，以实际为准）。这些是纯函数测试，零依赖。
 
-- [ ] **Step 3: 核验 CHANGELOG-my.md 内容**
+- [x] **Step 3: 核验 CHANGELOG-my.md 内容**
 
-读 `docs/fork/CHANGELOG-my.md`：应含 `## v2.5.1-my.3 — 2026-12-19`、`## v2.5.1-my.2`、`## v2.5.1-my.1` 三小节（newest first），格式 `### Highlights` + `- **标题**: 描述`。
+读 `docs/fork/CHANGELOG-my.md`：应含 `## v2.5.1-my.3 — 2026-12-19`、`## v2.5.1-my.2`、`## v2.5.1-my.1` 三小节（newest first），格式 `### Highlights` + `- **标题**: 描述`。实际确证：my.3/my.2 = 2026-12-19、my.1 = 2026-12-18。
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```pwsh
 git add script/mb docs/fork/CHANGELOG-my.md
 git commit -m "chore(mb): retrieve fork release scripts from main"
 ```
 
-**控制器记账**：计划勾选 + 执行记录（取回 commit hash、测试数）+ registry Phase 3 pending 段开 T1 条目。
+**控制器记账**：✅ commit `b8b0ed348d`（8 files, 948 insertions，与 origin/main 逐字节一致）；spec review 合规；执行记录见文末。
 
 ---
 
@@ -152,10 +152,15 @@ bun test plan.test.ts
 
 `script/mb/plan.ts` 三处修改：
 
-① Channel 类型与 feed 注释：
+① Channel 类型、npmTag 类型与 feed 注释：
 
 ```ts
 export type Channel = "stable" | "dev"
+```
+
+```ts
+  /** npm dist-tag the CLI wrapper is published under. */
+  npmTag: "latest" | "dev"
 ```
 
 `ReleasePlan.feed` 字段注释改为：
@@ -1004,9 +1009,15 @@ async function feed(args: Args) {
 
 注意：`Collected` interface 保持（extends ReleaseFile + source）；ReleaseFile 已无 sha512/blockmap，Collected 定义不变。
 
-- [ ] **Step 4: upload() 加引擎对象 + verify() 新 feed 路径**
+- [ ] **Step 4: upload() 加引擎对象 + 退役 blockmap + verify() 新 feed 路径**
 
-① upload()：在 `.published` marker 写入**之前**（installer 循环之后）插入引擎树上传：
+① upload()：installer 循环内的 blockmap 上传行删除（electron-builder 产物，随 yml 退役）：
+
+```ts
+    if (await exists(`${source}.blockmap`)) await run(base.concat("cp", "-f", ...immutable, `${source}.blockmap`, key(`${dir}/${file.name}.blockmap`)))
+```
+
+并在 `.published` marker 写入**之前**（installer 循环之后）插入引擎树上传：
 
 ```ts
   // Engine mirrors are shared across app versions (design §5): idempotent -f re-copy of identical
@@ -1925,3 +1936,16 @@ git commit -m "docs: close phase 3 plan and registry"
 1. **Spec 覆盖**：设计 §4 七项（feed 重写/Ed25519 双模式/引擎镜像/beta 退役/ocpatch 不做/CLI 不变/两源保留）→ T2–T6；交接简报 9 项 → T1(取回)/T4(feed)/T3(信任)/T7(is_unified 核验)/T6(镜像)/T7(ocpatch residual)/T2(beta)/T7(卸载遮蔽措辞)/T7(trying 对齐)/T7(CLI 核验)；§6 验收第 5 项桌面+引擎部分 → T8/T9（npm/站点/真 tag 归 Phase 4/5）。
 2. **占位符扫描**：无 TBD/TODO；唯一运行时生成值 = T3 公钥 base64（keygen 实际输出填入，指令精确）。
 3. **类型一致性**：feed.ts 导出（wireChannel/desktopFeedPath/cliApiPath/toUnifiedEnvelope/nextSequence/classifyDesktopAsset/buildManifestChannel/buildCliApi/ReleaseFile/SignedReleaseV1/UnifiedManifest/TargetArtifact）与 T5 imports、T4 测试、T6 engine.ts 独立接口逐一对应；engine.ts `engineMirror` 签名与 T5 分发调用一致；e2e 脚本参数与 T8/T9 实跑命令一致。
+
+---
+
+## 执行记录
+
+### T1 — 取回 script/mb + CHANGELOG-my.md（闭合）
+
+- implementer DONE；spec review 合规（唯一标记 = 控制器计划修订未提交，非任务越界，随本记账入库）。
+- commit `b8b0ed348d`（8 files, 948 insertions）；`git diff origin/main HEAD -- script/mb docs/fork/CHANGELOG-my.md` 为空（逐字节一致）。
+- 测试：17 pass / 0 fail（plan 5 + feed 9 + changelog 3；撰写时估算 18，以实际为准）。
+- CHANGELOG-my.md 三小节确证：v2.5.1-my.3/my.2（2026-12-19）、my.1（2026-12-18）。
+- 计划落盘后自审修正 6 处：assert-state.ts 值 JSON 解析（storage set_json 写 value.to_string()，ready 列带引号）；T8 fixture 硬链接重命名 staging（feed 版本守卫拒绝 my.0 产物名 under mb1 tag）；T5 upload blockmap 行退役；T2 npmTag 类型去 beta；T9 Add-Type 顺序（SendKeys 前置 assembly）；T5 干跑 staging 命令。
+- T2/T3/T5 锚点预核验（行级）：plan.ts L5/L15/L18/L24-29/L47-49；config.rs L265/L301-315/L317-335/L337-345（MAC_SIGNING_TEAM 仅 L307/313 消费，debug_skip_gatekeeper 定义留用 config_os.rs L338）；rust.ts generate() L44-51 与 --check 消息 L80/L84；rust.test.ts &str 正则不受字节数组影响；release.ts upload L303-335（.published marker L330-332）/verify L339-364（api 行 + latest*.yml 枚举）；changelog.ts parseForkChangelog/buildChangelog 契约。
