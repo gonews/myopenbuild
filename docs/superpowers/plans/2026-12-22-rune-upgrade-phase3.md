@@ -1386,9 +1386,10 @@ bun test
 # cwd = packages/desktop
 cargo build -p browser-pane -p opencode-feature-office 2>&1 | Tee-Object D:\tmp\p3-t6-build.log
 bun scripts/guardrails/engine-revision.mjs --list
+bun scripts/guardrails/office-engine-revision.mjs --list
 ```
 
-预期：构建 exit 0 零新警告；`--list` 输出**不含** browser-pane/src/source.rs 与 office engine/source.rs（app 侧不在引擎输入集）→ 无需 revision bump。若 --list 参数不存在，读脚本头部用法后以正确参数列输入集。
+预期：构建 exit 0 零新警告；两个 `--list` 输出均**不含** browser-pane/src/source.rs 与 office engine/source.rs（app 侧不在引擎输入集）→ 无需 revision bump。若 --list 参数不存在，读脚本头部用法后以正确参数列输入集。
 
 - [ ] **Step 6: 真实镜像干跑（windows-x64 子集，dev channel）**
 
