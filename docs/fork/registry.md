@@ -666,16 +666,19 @@ Authoritative source: the plan's 执行记录 (`docs/superpowers/plans/2026-12-2
   `system_commands::toggles` — the registered `\\?\` Windows-environmental failure above
   (117 pass otherwise); Linux CI is the authority for that assertion.
 
-## Merge-surface accounting (pinned at Phase 2 close, T13 closure commit)
+## Merge-surface accounting (pinned at Phase 3 close, T10 closure commit)
 
-`git diff v2.6.5...HEAD --stat`: **1315 files changed** (1256 M + 28 A + 30 D + 1 R),
-19844 insertions / 20185 deletions (net-negative: egg removal −7455 lines dominates).
-**93 fork commits, linear — zero upstream merges**: 53 at the Phase 1 pin `8253f3f861`
-(7 Phase-0/plan docs/infra + 41 Phase-1 task + 5 Task-10 close) + 38 Phase-2 T1–T13
-(code + docs records) + 1 out-of-band CI fix `d51a19e66a` (user parallel session:
-build-installers.yml compiles bundled CLI from source) + 1 Phase-2 closure docs commit.
-Docs-only commits leave the path count unchanged.
-By area (each path counted once):
+`git diff v2.6.5...HEAD --stat`: **1332 files changed** (1258 M + 43 A + 30 D + 1 R),
+24028 insertions / 20243 deletions. **129 fork commits, linear — zero upstream merges**:
+93 at the Phase 2 close + 35 Phase-3 (T1–T9 code + docs records + controller E2E fixes)
++ 1 Phase-3 closure docs commit. The 35 include 2 out-of-band CI fixes from the user's
+parallel session (`79173bce25` Git unzip on Windows runners, `1619d4997a` Bun built-in
+cross-compile download). Docs-only commits leave the path count unchanged.
+Phase 3 delta vs the Phase 2 pin: **+17 paths / +35 commits** (`git diff 8bd6fb6509..HEAD`
+= 29 files, +3965/−81): `script/mb` release/feed/engine/e2e harness (fork-added), the
+Ed25519 trust anchor + engine-source rewrites in `packages/desktop`, feed-contract/plan/
+registry docs, and CHANGELOG-my.md. No upstream merges; the surface stays a clean replay.
+By area at the Phase 2 close snapshot (each path counted once):
 
 | Area | Paths | Notes |
 | --- | --- | --- |
@@ -694,7 +697,9 @@ each ~4.7–4.8% — the 64-locale × multi-layer display sweep), then `features
 removal + updater identity), cli-rs parity/gen ~1.1% each, `script/brand` infra. The overage
 vs intent-level edits is the display sweep (value-only replacements, keys/order/format
 byte-identical) + egg removal + icon regeneration + fixture regen — not added logic.
-Phase 1 pin history: 238 files / 53 commits at `8253f3f861` (Task 10 close).
+Pin history: Phase 1 = 238 files / 53 commits at `8253f3f861` (Task 10 close);
+Phase 2 = 1315 files / 93 commits at `8bd6fb6509` (T13 close); Phase 3 = 1332 files /
+129 commits at the T10 closure commit (gate HEAD `bacb9a5a69` = 128, +1 docs closure).
 
 ## Upstream tracking policy
 
@@ -775,11 +780,19 @@ Phase 3 (design §4 boundary).
   `updateBaseURL` stale Electron comment updated~~ **done T1 `598933cf21`**; desktop
   comment/description residuals swept (T8/T9).
 
-## Phase 3 dispositions (in progress — update chain + engine mirror, design §4)
+## Phase 3 dispositions (CLOSED at T10 — update chain + engine mirror, design §4)
 
 Plan: `docs/superpowers/plans/2026-12-22-rune-upgrade-phase3.md` (T1–T10). Trust anchor =
 fork Ed25519 (Required + monotonic sequence); OS publisher pins Disabled (certificate slot
 reserved); engine mirrors keep upstream Authenticode bytes (url not in any signing payload).
+
+**Exit gate (T10) — all green**: script/mb 28 + script/brand 118 tests; `rust.ts --check`
+= `30 strings + 1 byte arrays`; brand check exit 0 (3123 files, zero leaks); desktop
+guardrails 14/14; root `bun run check` 35/35 (warnings 100% upstream `packages/ui`, fork
+never touches it); build gate covered by the T8 live E2E (zero `.rs` changes since). Exit
+criteria met: local feed contract verified, engine mirror signature-verified, update-chain
+E2E passed on the loopback test site. Browser-pane GUI render deferred to Phase 5 §6.5
+(install + Authenticode evidence closes Phase 3). Phase 4 handoff brief in the plan.
 
 - ~~`script/mb` release machinery + `docs/fork/CHANGELOG-my.md` retrieval from main~~ **done T1
   `b8b0ed348d`** (8 files byte-identical to origin/main; 17 tests green as-retrieved: plan 5 +

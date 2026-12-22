@@ -1949,7 +1949,7 @@ git commit -m "test(mb): add engine mirror e2e harness"
 
 **出口判据（设计 §Phase 骨架 Phase 3 行）**：本地 feed 契约校验过；引擎镜像验签过；更新 E2E 在测试站点跑通。
 
-- [ ] **Step 1: 测试门**
+- [x] **Step 1: 测试门**
 
 ```pwsh
 cd script/mb
@@ -1960,7 +1960,7 @@ bun test
 
 预期：script/mb 全绿（plan/feed/engine/changelog）；script/brand 全绿（117+1 基线）。
 
-- [ ] **Step 2: 同步门 + brand check**
+- [x] **Step 2: 同步门 + brand check**
 
 ```pwsh
 # repo root
@@ -1970,7 +1970,7 @@ bun script/brand/check.ts
 
 预期：`30 strings + 1 byte arrays`；brand check exit 0（文件数与 Phase 2 基线相当，零泄漏）。
 
-- [ ] **Step 3: guardrails 全量（仅出口跑）**
+- [x] **Step 3: guardrails 全量（仅出口跑）**
 
 ```pwsh
 # cwd = packages/desktop
@@ -1979,7 +1979,7 @@ pwsh scripts/guardrails.ps1
 
 预期：14/14 绿。关注：engine-revision/office-engine-revision（source.rs 不在输入集，T6 已证）、private-strings（e2e 脚本 env 派生路径）、Rule 8 ≤800 行（config.rs 删减后更短）。
 
-- [ ] **Step 4: 根门**
+- [x] **Step 4: 根门**
 
 ```pwsh
 # repo root
@@ -1988,17 +1988,17 @@ bun run check
 
 预期：35/35 任务绿（警告全存量）。
 
-- [ ] **Step 5: 最终构建确证**
+- [x] **Step 5: 最终构建确证**
 
 T8 runner 构建已含 T3/T6 全部 Rust 改动且 E2E 实跑通过 → 构建门已由实跑覆盖；若 T8 后无 Rust 改动则无需重复构建（登记即可）。
 
-- [ ] **Step 6: registry 闭合 + merge-surface pin 重算**
+- [x] **Step 6: registry 闭合 + merge-surface pin 重算**
 
 - Phase 3 pending 段 → 处置表（T1–T9 逐条 commit）。
 - merge-surface pin：`git diff v2.6.5..HEAD --stat` 路径数/commit 数重算（Phase 2 基线 1315 文件/93 commits；注意闭合 commit 前数值会略增，以最终 HEAD 为准）。
 - Phase 4 交接简报：出口结果表 + Phase 4 范围（设计 §5：CI/Flow/runbook/发版管线；script/mb 已就绪；.aliyun/runbook 取回；release.yml verify-windows 适配；全平台引擎镜像；win-arm64 MSVC ARM64 组件 + WSL sudo 前置）+ 公开动作清单（OSS 上传/npm/真 tag 须确认）。
 
-- [ ] **Step 7: 计划闭合 commit**
+- [x] **Step 7: 计划闭合 commit**
 
 ```pwsh
 git add docs/superpowers/plans/2026-12-22-rune-upgrade-phase3.md docs/fork/registry.md
@@ -2138,3 +2138,49 @@ git commit -m "docs: close phase 3 plan and registry"
 - 证据：R1 `D:\tmp\p3-t9-evidence\`（browser-window-after-attempt1/2.png 真实窗口无面板、uia-attempts.txt、engine-install-evidence.txt 含 warmed、根 browser-pane.png 为 IME 条如实留证）；R2 `D:\tmp\p3-t9-evidence\hardened-run\`（office.stdout/browser.stderr/browser-pane.png 真实窗口/site.log/engine-install-evidence.txt/hardening.diff/scratch-path.txt）。scratch R1 `775b6682…`、R2 `143521134a…`（均 -Keep）。
 - 红线核验：dev2 pid 10136 与真实客户端 pid 12116 两轮跑后存活确证、全程未触；杀进程仅限 scratch 路径确证归属；无注册表写入；GUI 仅本隔离 E2E；未绕端口/未建会话/未重建 runner。
 - 非阻塞观察：①R2 stderr 无 warmed 行（脚本 installed 断言+截图后即 kill，warm 日志未及落盘；R1 warmed 证据保留）；②隔离噪声 3084 端口冲突/后台服务重试（dev2 占用，良性）；③`.bun-cache/` 未跟踪瞬态产物不入库；④外部 CI 改动由并行会话提交 `1619d4997a`，与本任务隔离。
+
+### T10 — 出口门 + 闭合（Phase 3 闭合）
+
+- **出口门全绿**（fresh implementer 实跑，控制器记账）：
+  | 门 | 结果 |
+  | --- | --- |
+  | Step 1 测试门 | script/mb **28 pass**/0 fail（80 expect，4 files）；script/brand **118 pass**/0 fail（412 expect，5 files） |
+  | Step 2 同步门 | `rust.ts --check` = `brand rust constants in sync (30 strings + 1 byte arrays)`；`check.ts` = `brand check passed (3123 files scanned)` exit 0 零泄漏 |
+  | Step 3 guardrails | **14/14**（123.1s）；App fields 93/94、Rule 8 0 files>800、engine-revision 69 / office-engine-revision 11 输入集全匹配、private-strings 0 errors |
+  | Step 4 根门 | `bun run check` **35/35**（oxlint 警告 100% 上游 packages/ui——`git diff v2.6.5..HEAD -- packages/ui` 为空，fork 从未触） |
+  | Step 5 构建确证 | `git diff 9c73152b83..HEAD -- *.rs` 空 → 构建门由 T8 实跑覆盖，**无需重建**（未重建） |
+- **merge-surface pin 重算**：`git diff v2.6.5..HEAD` = **1332 files（1258 M + 43 A + 30 D + 1 R）/ 24028 insertions / 20243 deletions / 128 commits**（gate HEAD `bacb9a5a69`）+ 1 docs 闭合 = **129**。vs Phase 2 基线 1315/93：**+17 文件 / +35 commits**（Phase 3 diff `8bd6fb6509..HEAD` = 29 files +3965/−81）。registry merge-surface 段已重算 + pin history 三代。
+- **出口判据达成**：本地 feed 契约校验过（T4/T7）+ 引擎镜像验签过（T6/T9）+ 更新 E2E 测试站点跑通（T8）。浏览器面板渲染降级登记 Phase 5 §6.5（T9）。
+- **非阻塞观察与控制器裁定**：①guardrails 首跑 12/14 = 纯环境缺 cargo（arch-check/tables-check 报 cargo not found），补工具链 PATH（rust-toolchain pin 1.99.1 一致）后 14/14——非产品红项，接受；②**private-strings 仅扫 packages/desktop 子树**（git ls-files cwd=desktop），script/mb/e2e 不在扫描集——implementer 补充核查 script/mb 零个人路径/tailnet/CGNAT/hostname，harness 全 env 派生；**裁定不扩 guardrail 范围**（桌面 guardrail，扩范围属 Phase 4 CI 加固范围蔓延）→ 登记 Phase 4 可选加固；③file-size 8 warn 均 <1500（上游存量 + 生成物），非失败；④arch-check cargo metadata 下载 registry crates 为解析副作用，Cargo.lock 零变化。
+- 红线核验：implementer 未 commit/未改入库文件/未切分支/未 push/无 GUI/未触 pid 10136 与 12116/生成物未手改/种子未打印；结束时树与起始一致（仅存量 `.bun-cache/`）。
+
+---
+
+## Phase 4 交接简报（Phase 3 出口）
+
+**Phase 3 已闭合**：更新链 + 引擎镜像全链在 loopback 测试站验签跑通；出口门全绿（见 T10）。Phase 4 = CI/Flow/runbook/发版管线（设计 §5），把 Phase 3 的本地能力落到真实发布基础设施。
+
+**已就绪（Phase 3 交付，Phase 4 直接复用）**：
+- `script/mb`：`release.ts`（sign/engine-mirror/upload/verify 编排）+ `feed.ts`（rune_update 统一 API）+ `engine.ts`（镜像）+ `plan.ts`（beta 退役）+ `changelog.ts`；28 测试基线。
+- `script/mb/e2e/`：`run-update-e2e.ps1`（更新链）+ `run-engine-e2e.ps1`（引擎镜像，IME 安全）+ `serve.ts` + `assert-state.ts`。
+- 信任链：种子 `%USERPROFILE%\.myopenbuild\update-signing-seed.b64`（**绝不入库/打印**）→ 公钥 `8VkkqPE7aUlCuaLbaGTiQVZzTZIeI7/uVo+Z6nJ1IlI=` → rust.ts → crates/brand/lib.rs。TrustPolicy = Required + enforce_monotonic_sequence；OS pin Disabled。
+- feed 契约真源 `docs/fork/rune-feed-contract.md`（§4/§5/§6/§8 已对齐）；sequence 政策：显式 --sequence > --prev-manifest+1 > 首发 1；回滚守卫只对比 --prev-manifest。
+- 引擎镜像：兼容版 top（browser 158.0.7-69 / office 0.5.1-11）、URL 重写、history=[]、字节不动；引擎信任 = 上游 OS 发布者钉（双信任层）。
+
+**Phase 4 范围（设计 §5）**：
+1. **CI/Flow 重建**：`.github/workflows/release.yml` 发版管线适配 unsigned Ed25519 模式；`verify-windows` job 适配（EXPECTED_PUBLISHER regex 消费点，Phase 3 保留至 Phase 4）；`.aliyun/runbook` 取回 + 适配。
+2. **全平台引擎镜像**（win-arm64/linux/mac）= 发版前置（Phase 3 仅 windows-x64）。
+3. **站点资产部署**：`/update/api/*`、changelog.json、manifest.json、install/trying 下载 feed（Phase 4/5）。
+4. **构建前置**：win-arm64 需 VS Installer MSVC ARM64 组件；Linux 构建需 WSL sudo 密码（用户 paul）或 Docker daemon。
+5. **可选 CI 加固**：private-strings guardrail 扩范围覆盖 script/mb（Phase 3 裁定不扩，harness 已独立核查洁净）。
+
+**Phase 3 residuals 携带至 Phase 4/5**（registry 已登记）：office Win32_Security 上游缺陷（构建须 --features browser-pane/engine 等价特性集）；release.yml EXPECTED_PUBLISHER + verify-windows 适配；全平台引擎镜像；站点部署；**浏览器面板渲染 Phase 5 §6.5 必验**；ocpatch 后续优化；卸载遮蔽 upstream-owned（Option A）。
+
+**公开/不可逆动作清单（每项执行前必须用户确认，Phase 4/5 控制器在此停）**：
+- 推真实 tag（`v2.6.5-my.1` 等）到远端。
+- OSS 上传 / npm 发布（真实发版）。
+- `git merge -s ours main`（D6 history join）。
+- 公开发版（GitHub Release / 站点上线）。
+- force-push 分支（github/rune-upgrade 现 behind，`d84b6b41d2`）。
+
+**Phase 5 预告**：真 my.1→my.2 更新链（真实产物，非 fixture 复用）+ 浏览器面板渲染必验（§6.5）+ history join + 公开发版。
