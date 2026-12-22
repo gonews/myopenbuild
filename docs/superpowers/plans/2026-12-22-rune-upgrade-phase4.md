@@ -344,7 +344,7 @@ bun install --frozen-lockfile   # brand workspace 条目已在，应绿
 git status --short bun.lock      # 应无变化
 ```
 
-- [ ] **Step 3: 全平台引擎镜像干跑**（确证 engine.ts 非 x64 平台支持，真实下载 + sha256）
+- [x] **Step 3: 全平台引擎镜像干跑**（确证 engine.ts 非 x64 平台支持，真实下载 + sha256）
 
 ```pwsh
 $env:TEMP="D:\tmp"; $env:TMP="D:\tmp"
@@ -354,7 +354,7 @@ bun script/mb/release.ts engine-mirror --out D:\tmp\p4-engine-multi --channel de
 预期：windows-arm64（cef/wrapper/engine）+ linux-x64（cef/wrapper/engine）+ office 各 target sha256 ok；
 若上游某平台无对应 target，如实记录（selectTargets 零匹配才报错）。**网络下载数百 MB，timeout 给足/background。**
 
-- [ ] **Step 4: 记录结果**（无 commit；证据 D:\tmp\p4-engine-multi + 干跑输出，控制器 T7 记账）
+- [x] **Step 4: 记录结果**（证据 D:\tmp\p4-engine-multi：8 归档 589.5MB sha256 ok，feed history=[] URL 重写；发现并修复 engine.ts arrayBuffer 停滞 bug，commit 56debd2e9f）
 
 ---
 
@@ -462,3 +462,31 @@ git commit -m "docs: close phase 4 plan and registry"
 1. **Spec 覆盖**：设计 §5（script/mb 改造 Phase 3 已交付；runbook 重写→T3；CI Flow ci/release→T1/T2；bun.lock brand→T5 Step 2 已在确证）；§阶段骨架 Phase 4 出口（mb 单测→T7；Flow gates 干跑→T5；runbook 全命令实测→T6 win-x64，跨平台 BLOCKED 升级）。release.yml verify-windows residual→T4 裁定登记 Phase 5。
 2. **占位符扫描**：无 TBD/TODO；runbook 全文落盘；yml 适配给精确 old→new；构建/feed 命令精确。
 3. **类型一致性**：release.ts 子命令/参数与侦察一致；tag 形态 stable/dev（beta 退役）贯穿 T1/T5/T6；channel dev（mb2 练习）/latest（stable）口径与 build-installers.yml 一致；产物命名 myopenbuild-<ver>-windows-<arch> 贯穿。
+
+---
+
+## Phase 4 执行记录（控制器）
+
+### T1+T2 Flow 管线（spec review PASS）
+- T1 `6302b27e42`：release.yml 从 main 取回 + beta 退役 2 处编辑。
+- T2 `8b7d4703a7`：ci.yml 取回 + test_desktop（已删 Electron 测试）→ test_mb。
+- diff vs main 恰 10 ins/10 del；YAML 独立解析通过（yaml@2.9.1）；core/cli/tui/brand_check/release_audit/gates-only 逐字保留。
+- **真实两层 tag 门 ground truth**：resolve_tag glob `v*-my.[0-9]*`（宽松，v* 贪婪放过 beta-my.1，拦 mb1）+ plan_gate（plan.ts 严格 `^v<X.Y.Z>-my\.N$`/`^v<X.Y.Z>-mbN$`，拒 beta-my.1）。端到端：my.1 通过、mb1 止于 resolve_tag（练习不发版）、beta-my.1 过 glob 但 plan_gate 拒（beta 退役生效）。T5 Step 1 干跑口径已据此修正。
+
+### T3 runbook（spec review PASS）
+- `0efb863d81`：122 行/8816 字节/CR=0 逐字落盘，全锚点命中。
+
+### T5 干跑确证
+- Step 1：mb 28 pass + changelog mb1 门 True + 真实两层门 ground truth。
+- Step 2：frozen-lockfile EXIT=0，"no changes"，bun.lock 零变化（brand workspace 条目已在）。
+- Step 3：**发现并修复 engine.ts 真实 bug**（systematic-debugging 四阶段）：
+  - 症状：首跑 engine-mirror windows-arm64/linux-x64 600s 零输出 SIGTERM。
+  - 取证：diag1 上游可达 + 目标全在 + ranged GET ~3MB/s；diag2 office 14.4MB `arrayBuffer()` 60s 未完 vs cef 128.6MB **流式 getReader() 76s 完成**；diag3 office `arrayBuffer()` 28s（间歇）vs 流式 14s。
+  - 根因：`fetchVerified` 用 `await response.arrayBuffer()`，Bun/Windows 对大引擎归档间歇停滞（cef >600s 未解析）；流式读取稳定。增 timeout 治标不治本。
+  - 修复：`fetchVerified` 改流式 `response.body.getReader()` + 增量 sha256 + `Buffer.concat` 写盘（兼降峰值内存）。28 单测绿（fetchVerified 私有无单测，纯函数测试不受影响）。
+  - 端到端确证：重跑 EXIT=0，8 目标 sha256 ok（browser 6 + office 2），feed version 158.0.7-69/0.5.1-11、history=[]、URL 重写至 binaryOrigin/engines/...，8 归档 589.5MB。
+  - 修复 commit `56debd2e9f`（外部并行会话提交工作树编辑，内容逐字是控制器修复）。此修复亦解真发版非 x64 平台镜像阻塞。
+
+### 外部并行会话事实（共享分支）
+- 本分支有外部并行 actor 活跃提交/推送：`48d2919aa4 feat(mb): point console and gateway at gateway-api.conn12.cn`（无关外部改动）、`56debd2e9f`（提交控制器 engine.ts 修复）、`35e1a66137`（提交控制器计划勾选）。HEAD==github/rune-upgrade（外部已推）。
+- 控制器红线不变：不自行 push/推 tag；外部提交计入 merge-surface（T7 重算）；T7 出口门须覆盖外部改动（brand check/根门）。
