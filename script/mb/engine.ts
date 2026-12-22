@@ -96,11 +96,23 @@ export function mirrorIndex(
 async function fetchVerified(url: string, expectedSha256: string, dest: string): Promise<void> {
   const response = await fetch(url, { cache: "no-store" })
   if (!response.ok) throw new Error(`engine download GET ${url} -> ${response.status}`)
-  const bytes = new Uint8Array(await response.arrayBuffer())
-  const actual = createHash("sha256").update(bytes).digest("hex")
+  if (!response.body) throw new Error(`engine download GET ${url} -> empty body`)
+  // Stream the body rather than response.arrayBuffer(): Bun's arrayBuffer() intermittently
+  // stalls on the large engine archives on Windows (a 128MB CEF archive never resolved in
+  // 600s), while reading the stream completes reliably. Hash incrementally as chunks arrive.
+  const hash = createHash("sha256")
+  const chunks: Uint8Array[] = []
+  const reader = response.body.getReader()
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    hash.update(value)
+    chunks.push(value)
+  }
+  const actual = hash.digest("hex")
   if (actual !== expectedSha256) throw new Error(`engine sha256 mismatch for ${url}: expected ${expectedSha256}, got ${actual}`)
   await mkdir(path.dirname(dest), { recursive: true })
-  await writeFile(dest, bytes)
+  await writeFile(dest, Buffer.concat(chunks))
 }
 
 /** The engine-mirror orchestration (release.ts dispatches here). */
