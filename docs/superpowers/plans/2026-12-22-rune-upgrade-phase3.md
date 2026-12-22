@@ -831,7 +831,7 @@ git commit -m "feat(mb): rewrite feed for rune_update unified api"
 
 **背景**：release.ts 保持单机一条龙编排；feed 子命令改为调 `rune-update-sign` 签名 + 信封变换；新增 engine-mirror 分发（编排在 T6 engine.ts）；upload/verify 覆盖引擎对象；npm/npm-visible 不变。签名工具路径经 `MB_RUNE_UPDATE_SIGN` env（默认 PATH 查找 `rune-update-sign`），密钥经 `--key-file`/`--key-env`（或 `MB_UPDATE_KEY_FILE`/`MB_UPDATE_KEY` env）——**代码绝不写个人路径**。
 
-- [ ] **Step 1: CHANGELOG-my.md 加 mb1 小节（feed  changelog 门需要）**
+- [x] **Step 1: CHANGELOG-my.md 加 mb1 小节（feed  changelog 门需要）**
 
 在 `## v2.5.1-my.3 — 2026-12-19` 小节**之前**（newest first）插入：
 
@@ -843,7 +843,7 @@ git commit -m "feat(mb): rewrite feed for rune_update unified api"
 - **Rune 更新链落地**: 桌面自动更新换代到 rune_update 统一协议，Ed25519 签名验证 + 单调 sequence 防回滚；浏览器/Office 引擎改从自建镜像源拉取。（开发实践版，更新链 E2E 测试用）
 ```
 
-- [ ] **Step 2: release.ts 头部与 imports 改造**
+- [x] **Step 2: release.ts 头部与 imports 改造**
 
 ① 头部注释子命令列表更新为：
 
@@ -915,7 +915,7 @@ async function hashFile(file: string): Promise<{ sha256: string }> {
 }
 ```
 
-- [ ] **Step 3: feed() 完整替换**
+- [x] **Step 3: feed() 完整替换**
 
 ```ts
 /** Resolves the signing key arguments: explicit flags win, then env defaults. The seed never
@@ -1009,7 +1009,7 @@ async function feed(args: Args) {
 
 注意：`Collected` interface 保持（extends ReleaseFile + source）；ReleaseFile 已无 sha512/blockmap，Collected 定义不变。
 
-- [ ] **Step 4: upload() 加引擎对象 + 退役 blockmap + verify() 新 feed 路径**
+- [x] **Step 4: upload() 加引擎对象 + 退役 blockmap + verify() 新 feed 路径**
 
 ① upload()：installer 循环内的 blockmap 上传行删除（electron-builder 产物，随 yml 退役）：
 
@@ -1048,7 +1048,7 @@ async function feed(args: Args) {
 
 （删除旧 `update/desktop/<feed>/latest*.yml` 枚举与 `const api = …` 行。）verify 其余逻辑（本地存在门 + binaryOrigin 首个 installer GET + --site-origin 全量 GET）不变。
 
-- [ ] **Step 5: main 分发加 engine-mirror + beta 注释清理**
+- [x] **Step 5: main 分发加 engine-mirror + beta 注释清理**
 
 ① main 分发链在 verify 后加：
 
@@ -1101,14 +1101,14 @@ bun script/mb/release.ts feed --tag v2.6.5-mb1 --out D:\tmp\p3-t5-feed --desktop
 - `bun script/mb/release.ts upload --out D:\tmp\p3-t5-feed`（dry）→ 打印 [dry] ossutil 计划，含 releases/2.6.5-mb1/ 各产物。
 - `bun script/mb/release.ts verify --tag v2.6.5-mb1 --out D:\tmp\p3-t5-feed --binary-origin http://127.0.0.1:1`（预期 GET 失败 die——证明 verify 真发 GET；本地存在门先过）。
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```pwsh
 git add script/mb/release.ts docs/fork/CHANGELOG-my.md
 git commit -m "feat(mb): sign releases and wire engine-mirror pipeline"
 ```
 
-**控制器记账**：勾选 + 执行记录（干跑输出、sequence 推进证据）+ registry T5 条目。
+**控制器记账**：✅ commit `1de72824b3`（2 files, +121/-67）；spec review 12/12 SPEC COMPLIANT（签名编排/信封/sequence/upload 引擎树/verify 新路径/engine-mirror 分发逐项确证，beta/yml/blockmap/sha512 零残留，21 pass）；执行记录见文末。**Step 6 干跑待 T6 落地后回跑**（控制器执行，证据记 T6）。
 
 ---
 
@@ -1677,13 +1677,9 @@ $site | Stop-Process -Force -ErrorAction SilentlyContinue
 if (-not $Keep) { Remove-Item -Recurse -Force $scratch -ErrorAction SilentlyContinue }
 ```
 
-- [ ] **Step 4: runner 版本确证（headless 安全）**
+- [ ] **Step 4: runner 重建 + 版本确证（headless 安全）**
 
-```pwsh
-& packages\desktop\target\debug\opencode-desktop.exe --version
-```
-
-预期：`myopenbuild 0.0.1 (local)`（无版本 env）。若横幅显示其他版本（此前构建残留 env），重跑构建清 env：
+> **必须重建**：现有 target/debug/opencode-desktop.exe 构建于 T3 之前（9:23 < T3 commit 21:40），不含 fork Ed25519 信任锚与 T6 SOURCE 改指——直接跑 E2E 会用旧信任策略验签失败。无论横幅如何都先重建：
 
 ```pwsh
 # cwd = packages/desktop；PATH prepend cargo；TMP/TEMP=D:\tmp
@@ -1692,7 +1688,13 @@ Remove-Item Env:OPENCODE_RUNE_BUILD_CHANNEL -ErrorAction SilentlyContinue
 cargo build -p opencode-desktop 2>&1 | Tee-Object D:\tmp\p3-t8-runner-build.log
 ```
 
-（background；build.rs rerun-if-env-changed 触发重编。T3/T6 的 Rust 改动也在此构建中一并验证。）
+（background；T3/T6 的 Rust 改动在此构建中一并验证。构建后确证横幅：）
+
+```pwsh
+& packages\desktop\target\debug\opencode-desktop.exe --version
+```
+
+预期：`myopenbuild 0.0.1 (local)`（无版本 env → dev feed）。若横幅显示其他版本（构建残留 env），清 env 重跑构建。
 
 - [ ] **Step 5: 实跑 E2E**
 
@@ -1980,3 +1982,13 @@ git commit -m "docs: close phase 3 plan and registry"
 - 非阻塞观察（审查登记）：arm64 zip/-setup 分类由共享正则支持但测试仅断言 arm64 zst；required 真值判断（false 省略）符合契约语义；两新文件末尾无换行（纯风格）。
 - 预期残留：release.ts L35/38/40 import + L125/150/155 旧导出引用 → T5 整体重写修复。
 - T5/T6 前置核验：release.ts 全锚点行级吻合（parseArgs L69/hashFile L87/Collected L107/blockmap L328/marker L330/verify L348-355/main L372-378）；CHANGELOG-my.md mb1 插入点 L10 确证；dev 频道上游索引实时确证含兼容版（browser -69 history[4]、office -11 history[3]）；三份上游信封素材在位。
+
+### T5 — release.ts 签名编排重写（代码闭合，干跑待 T6）
+
+- implementer DONE（零偏离，逐字照抄；从未运行 release.ts）；spec review 12/12 SPEC COMPLIANT。
+- commit `1de72824b3`（release.ts + CHANGELOG-my.md，+121/-67）；beta/yml/blockmap/sha512/electron-builder grep 零匹配；npm/npm-visible/makeOss 整段未动。
+- 测试门：21 pass / 0 fail（release.ts 不被 bun test 导入；./engine import 悬空属预期，T6 落地）。
+- CHANGELOG-my.md 新增 `## v2.6.5-mb1 — 2026-12-22`（newest first，my.3 之前）。
+- **Step 6 干跑未跑**（依赖 T6 engine.ts）：staging D:\tmp\p3-t5-stage（my.0 硬链接重标 mb1）、feed 3 targets sequence=1、--prev-manifest→2、--sequence 1→die、upload dry、verify GET die 证据——T6 记账时补齐。
+- T8 前置核验与修正：runner exe（target/debug/opencode-desktop.exe，9:23 构建）**早于 T3 信任替换（21:40）**——计划 T8 Step 4 改为无条件重建（否则 E2E 用旧信任策略必验签失败）；存储断言依据确证：state 表 schema name/key/value（opencode-storage schema.rs L74）、NAMESPACE plugin.updater（store.rs L21）、keys ready/rune.lastSequence/rune.sequencesByChannel/rune.stagedBundle/rune.installedRelease（store.rs L23-29）。
+- T6 补充核验：office-engine-revision.mjs 同样支持 --list（L10/L62），计划 T6 Step 5 已含两个 guardrail 输入集核验。

@@ -805,6 +805,13 @@ reserved); engine mirrors keep upstream Authenticode bytes (url not in any signi
   new artifact names → target keys, buildManifestChannel/buildCliApi; buildDesktopYml/
   stringifyDesktopYml/desktopFeedFile/sha512/blockmap all retired; 21 tests green).
   release.ts old-import residue retires in the T5 rewrite.
+- ~~`script/mb/release.ts` electron-updater orchestration → rune-update-sign signing pipeline~~
+  **done T5 `1de72824b3`** (feed subcommand signs via SIGN_BIN env-resolved pinned tool +
+  toUnifiedEnvelope; signingKeyArgs --key-file/--key-env mutually exclusive with MB_UPDATE_KEY_FILE/
+  MB_UPDATE_KEY env fallbacks, seed never in repo; sequence policy wired; upload gains engines/
+  tree + blockmap retired; verify covers unified feed paths + engine feeds; engine-mirror dispatch
+  added (engine.ts lands T6); CHANGELOG-my.md gains v2.6.5-mb1 practice section; beta/yml/sha512
+  zero residue; npm/npm-visible untouched; 21 tests green). Dry-run rehearsal deferred to T6 close.
 
 ## CI & verification gates
 
