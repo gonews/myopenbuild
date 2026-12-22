@@ -104,8 +104,12 @@ pub struct TrustPolicy {
   未签名模式 = fork 自有 Ed25519 密钥对 + `Required` + OS 策略 Disabled；
   签名模式 = 追加 `windows_publisher: AnyOf([fork发布者])` / `mac_team: TeamId(fork团队)`。
   sha256 校验和两种模式都始终验证。
-- **公钥集合**：`ed25519_public_keys` 是 Vec——desktop feed 用 fork 自生成钥，
-  **引擎镜像 feed 保留上游钥**（镜像产物带上游签名），app 信任配置须同时内嵌两把钥。
+- **公钥集合**：desktop feed 的 Ed25519 信任锚 = fork 自生成钥
+  （`TrustPolicy.ed25519_public_keys`，Required）。引擎镜像 feed **不带 Ed25519
+  签名**（上游引擎 index 无 signature 字段）——其信任锚是产物内文件的 OS 代码签名，
+  上游发布者/team 钉保留在引擎 source crate 的 DEV_TRUST（镜像字节不动照样验）。
+  "两把钥"指 fork Ed25519 公钥（updater config.rs）+ 上游 OS 发布者钉（引擎 source.rs），
+  分属两个信任层，不在同一 TrustPolicy 内。
 - 上游 OS 钉（仅引擎镜像复用上游签名产物时保留）：Windows
   `Anomaly Innovations, Inc https://anoma.ly/`、macOS team `5NZ4Q7NXJ4`。
 
@@ -128,10 +132,17 @@ rune-update-v1\0patch\0{app}\0{artifact}\0{channel}\0{sequence_dec}\0{version}\0
 `--channel` 必须与 manifest 的 `channel` 字段逐字一致（签名 payload 含 channel）。
 
 工具（`crates/rune-update/src/bin/rune_update_sign.rs`，二进制名
-`rune-update-sign`，从 desktop workspace
-`cargo build -p rune-update --bin rune-update-sign --features manifest-sign` 构建——
-该 bin 在 Cargo.toml 中 `required-features = ["manifest-sign"]`，缺 feature 会报
-target 不存在）：
+`rune-update-sign`，Cargo.toml `required-features = ["manifest-sign"]`）。
+**构建必须在钉版 rune checkout 目录内**（desktop workspace 内构建报
+`cannot specify features for packages outside of workspace`）：
+
+```
+cd <钉版 rune checkout>
+cargo build -p rune-update --bin rune-update-sign --features manifest-sign --offline
+```
+
+产物 `<checkout>/target/debug/rune-update-sign.exe`；release.ts 经
+`MB_RUNE_UPDATE_SIGN` env 指向它（默认 PATH 查找）。
 
 ```
 rune-update-sign keygen [--out <seed-file>] [--force]
@@ -143,7 +154,7 @@ rune-update-sign manifest --app <slug> --artifact <name> --channel <ch>
 ```
 
 manifest 子命令自动哈希产物、填 size/sha256、签名、输出 schema:1 manifest——
-**fork feed.ts 直接调用它，不在 TS 里重实现签名**（script/mb 零依赖原则）。
+**fork release.ts 直接调用它，不在 TS 里重实现签名**（script/mb 零依赖原则）。
 fork 私钥种子存发版机（env/文件，绝不入库）；公钥内嵌 app 信任配置——
 `keygen` 子命令打印公钥（base64），即内嵌值来源。
 
@@ -155,9 +166,11 @@ fork feed 只含 fork 版本，排序自洽；跨上游版本升级（2.6.6-my.1
 `is_up_to_date_for`：installed_sha256 命中 primary/alternate 即最新；
 否则 `SemverNewer` 策略下 offered ≤ current 即最新。
 
-**sequence 生命周期（fork 政策缺口，显式后置）**：契约只要求 per-channel 单调递增
-且值入签名 payload；feed.ts 如何分配下一个值、计数器持久化在哪（站点仓文件 /
-OSS 对象 / 发版机本地）属 fork 政策，**由 Phase 3 实施计划决定**，本文件不预设。
+**sequence 生命周期（fork 政策，Phase 3 落地）**：显式 `--sequence` 覆盖
+（必须为正整数且 > 已发布 sequence，防回滚）> `--prev-manifest` 指向的已发布
+manifest.sequence + 1 > 首发 1。**已发布 feed 文件本身即计数器**（站点仓
+public/ 内的上一版 manifest，或上次 feed 输出），无独立状态文件。
+`enforce_monotonic_sequence: true` 在客户端持久化比较（SequenceState）。
 
 ## 7. 引擎 feed（sidecar）
 
@@ -175,10 +188,10 @@ OSS 对象 / 发版机本地）属 fork 政策，**由 Phase 3 实施计划决�
 | service base | opencode.ai/update | myopenbuild.com/update |
 | app slug | opencode | myopenbuild |
 | wire channel | latest/dev | latest/dev（beta 退役） |
-| Ed25519 公钥集合 | 上游钥 | fork 自生成钥（desktop feed）+ 保留上游钥（引擎镜像 feed） |
+| Ed25519 公钥集合 | 上游钥 | fork 自生成钥（desktop feed，Required）；引擎镜像 feed 无 Ed25519 签名（信任 = 上游 OS 发布者钉） |
 | OS 签名策略 | Anomaly 发布者/team | 未签名模式 Disabled；证书位预留 |
 | 资产 URL | opencode.ai/R2 | OSS 桶域名绝对直链 |
-| sequence | 上游单调 | fork 每 channel 独立单调递增（分配/持久化机制见第 6 节后置声明） |
+| sequence | 上游单调 | fork 每 channel 独立单调递增（显式 --sequence > 已发布 manifest+1 > 首发 1，第 6 节） |
 
 ## 9. 本地核验记录（2026-12-20）
 

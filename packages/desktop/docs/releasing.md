@@ -6,7 +6,7 @@ In `anomalyco/opencode`:
 - `.github/workflows/check-desktop.yml` runs the Rune guardrails on pull requests and pushes touching `packages/desktop`.
 - `.github/workflows/release.yml` (dispatch inputs: `bump`, `version`, `release_notes`, `staging_percentage`, `dry_run`, `revoke_engine`, `revoke_desktop`) orchestrates the full unified release: `build-web` (embedded WebGPU bundle), `build-cli` (also packing npm tarballs, archives, and on `latest` the OCI image), automated sidecar engines (`plan-engines` -> `_build-engines.yml` -> `sign-engines-*` -> `verify-engines` -> `publish-engines`, plus `revoke-engine`), and the Rune desktop pipeline (build-only `_build-desktop.yml` -> `sign-desktop-macos` / `sign-desktop-windows-app` -> top-level `pack-windows`, `verify-desktop`, and `desktop-deltas` -> `sign-desktop-windows`, plus `revoke-desktop`). Publish jobs run with least-privilege isolation: `publish-docker` (on `latest`/`release`) -> `publish-cli` -> `publish-engines` -> `publish-desktop` -> `publish-github-release` (-> `publish-discord` and `publish-version-pr`), with non-blocking leaf jobs `publish-homebrew` / `publish-aur` fanning out after `publish-cli` and `publish-winget` after `publish-cli` + `publish-desktop`. All-or-nothing publish gates ensure no artifact publishes until CLI, Docker (on `latest`), required sidecar engines, and all 6 desktop targets pass build, signing, and post-sign verification.
 
-Desktop and sidecar engine feeds are served per channel from `https://opencode.ai/update` (`channel=dev` for `OpenCode Dev` and `channel=latest` for `OpenCode`).
+Desktop and sidecar engine feeds are served per channel from `https://myopenbuild.com/update` (`channel=dev` for `myopenbuild Dev` and `channel=latest` for `myopenbuild`).
 
 ## Channels
 
