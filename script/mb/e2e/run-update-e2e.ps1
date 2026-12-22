@@ -46,8 +46,11 @@ $siteLog = Join-Path $scratch "site.log"
 $site = Start-Process bun -ArgumentList (Join-Path $repo "script/mb/e2e/serve.ts"), $feed, $Port -RedirectStandardOutput $siteLog -RedirectStandardError (Join-Path $scratch "site.err.log") -PassThru -WindowStyle Hidden
 Start-Sleep -Seconds 2
 
-# 5. Runner: copy the debug exe into the scratch install root (apply swaps THIS root, never cargo's).
-Copy-Item $Runner (Join-Path $app "opencode-desktop.exe")
+# 5. Runner: copy the debug exe into the scratch install root UNDER THE PAYLOAD EXE NAME (pinned
+#    windows staging requires the archive to contain the running exe's file name; apply swaps
+#    THIS root, never cargo's). The debug single-file build still reads the debug feed env; the
+#    post-apply release thin exe+dll ignores it, so there is no update loop.
+Copy-Item $Runner (Join-Path $app "myopenbuild-desktop.exe")
 $i18n = Join-Path (Split-Path $Runner) "i18n"
 if (Test-Path $i18n) { Copy-Item $i18n (Join-Path $app "i18n") -Recurse }
 $env:RUNE_DIRS_ROOT = $root
@@ -92,10 +95,13 @@ Write-Host "ready=$version sequence state captured"
 # If the old process lingers (no auto-quit), close it so the helper can publish.
 Start-Sleep -Seconds 20
 if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force; Write-Host "closed lingering runner to let the helper publish" }
+# The runner already carries the payload exe name, so apply completion is the thin payload's
+# dll landing beside it (the debug single-file runner has no dll).
 $newExe = Join-Path $app "myopenbuild-desktop.exe"
+$dll = Join-Path $app "myopenbuild-desktop.dll"
 $deadline = (Get-Date).AddSeconds(120)
-while ((Get-Date) -lt $deadline -and -not (Test-Path $newExe)) { Start-Sleep -Seconds 2 }
-if (-not (Test-Path $newExe)) { Get-Content $errLog -Tail 40; throw "apply never published the new exe" }
+while ((Get-Date) -lt $deadline -and -not (Test-Path $dll)) { Start-Sleep -Seconds 2 }
+if (-not (Test-Path $dll)) { Get-Content $errLog -Tail 40; throw "apply never published the payload dll" }
 Start-Sleep -Seconds 5
 Get-Process -Name "myopenbuild-desktop","opencode-desktop" -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$app*" } | ForEach-Object { Write-Host "post-apply process: $($_.Name) pid=$($_.Id)"; Stop-Process -Id $_.Id -Force }
 

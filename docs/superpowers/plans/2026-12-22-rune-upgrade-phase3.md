@@ -1510,7 +1510,7 @@ git commit -m "docs: align feed contract and update docs with phase 3"
 
 **背景**：完整更新链在 loopback 测试站 + scratch root 跑通：check→Ed25519 验签（Required，fork 公钥）→sequence 单调→target 选择（windows-x64-zst 优先）→下载→sha256→staging→ready→auto-apply→重启到新版。安全依据见"权威源与关键事实"（未注册 root refresh no-op → 零注册表写入；RUNE_DIRS_ROOT 全隔离；release 新 exe 忽略 debug feed → 无循环）。**fixture 复用声明**：feed 标签 v2.6.5-mb1，payload = T12 my.0 真实字节（内部横幅 `myopenbuild 2.6.5-my.0 (dev)`）——intentional，执行记录登记；外层产物名经硬链接重标为 mb1（字节不动，满足 feed 版本守卫）；Phase 5 真 my.1→my.2。
 
-**前置修复（第一轮 NEEDS_CONTEXT 裁定，控制器已落地）**：①根因 A（T3 接线遗漏，fork-owned）：features/updater/Cargo.toml 的 rune-update features 缺 `ed25519`（workspace default-features=false，全 workspace 无 crate 启用）→ 钉版 trust.rs 编译为 unavailable 分支，Required fail-closed 报 "Ed25519 signature verification is unavailable on this build/target"；一行补齐。②根因 B（上游设计语义，不改产品代码）：opencode-storage WAL + `locking_mode=EXCLUSIVE` 明示外部读者须等进程退出 → assert-state.ts 改快照副本读（db + -wal 复制到临时目录，活库绝不打开），轮询容忍 torn copy，post-exit 回退读数（auto-apply 可能抢在轮询前退出；ready 持久化至新 exe reconcile，helper 换文件需数秒）。
+**前置修复（第一轮 NEEDS_CONTEXT 裁定，控制器已落地）**：①根因 A（T3 接线遗漏，fork-owned）：features/updater/Cargo.toml 的 rune-update features 缺 `ed25519`（workspace default-features=false，全 workspace 无 crate 启用）→ 钉版 trust.rs 编译为 unavailable 分支，Required fail-closed 报 "Ed25519 signature verification is unavailable on this build/target"；一行补齐。②根因 B（上游设计语义，不改产品代码）：opencode-storage WAL + `locking_mode=EXCLUSIVE` 明示外部读者须等进程退出 → assert-state.ts 改快照副本读（db + -wal 复制到临时目录，活库绝不打开），轮询容忍 torn copy，post-exit 回退读数（auto-apply 可能抢在轮询前退出；ready 持久化至新 exe reconcile，helper 换文件需数秒）。③根因 C（第二轮，harness/fixture 设计）：钉版 windows stage.rs L77 以**当前运行 exe 文件名**为 exe_name，bundle.rs locate() 要求归档含同名文件；payload 只含 myopenbuild-desktop.exe → runner 复制名改 `myopenbuild-desktop.exe`（单实例键=数据文件夹 scratch 隔离、Windows helper 只等父进程 pid、gui_exe_names 兄弟检测仅 macOS——与真实客户端无冲突，控制器已核）；apply 完成信号改 **payload dll 落盘**（debug 单体无 dll；改名后 newExe 路径恒在，原判据失效）。
 
 - [ ] **Step 1: serve.ts（静态测试站 + 请求日志）**
 
@@ -1637,8 +1637,11 @@ $siteLog = Join-Path $scratch "site.log"
 $site = Start-Process bun -ArgumentList (Join-Path $repo "script/mb/e2e/serve.ts"), $feed, $Port -RedirectStandardOutput $siteLog -RedirectStandardError (Join-Path $scratch "site.err.log") -PassThru -WindowStyle Hidden
 Start-Sleep -Seconds 2
 
-# 5. Runner: copy the debug exe into the scratch install root (apply swaps THIS root, never cargo's).
-Copy-Item $Runner (Join-Path $app "opencode-desktop.exe")
+# 5. Runner: copy the debug exe into the scratch install root UNDER THE PAYLOAD EXE NAME (pinned
+#    windows staging requires the archive to contain the running exe's file name; apply swaps
+#    THIS root, never cargo's). The debug single-file build still reads the debug feed env; the
+#    post-apply release thin exe+dll ignores it, so there is no update loop.
+Copy-Item $Runner (Join-Path $app "myopenbuild-desktop.exe")
 $i18n = Join-Path (Split-Path $Runner) "i18n"
 if (Test-Path $i18n) { Copy-Item $i18n (Join-Path $app "i18n") -Recurse }
 $env:RUNE_DIRS_ROOT = $root
@@ -1683,10 +1686,13 @@ Write-Host "ready=$version sequence state captured"
 # If the old process lingers (no auto-quit), close it so the helper can publish.
 Start-Sleep -Seconds 20
 if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force; Write-Host "closed lingering runner to let the helper publish" }
+# The runner already carries the payload exe name, so apply completion is the thin payload's
+# dll landing beside it (the debug single-file runner has no dll).
 $newExe = Join-Path $app "myopenbuild-desktop.exe"
+$dll = Join-Path $app "myopenbuild-desktop.dll"
 $deadline = (Get-Date).AddSeconds(120)
-while ((Get-Date) -lt $deadline -and -not (Test-Path $newExe)) { Start-Sleep -Seconds 2 }
-if (-not (Test-Path $newExe)) { Get-Content $errLog -Tail 40; throw "apply never published the new exe" }
+while ((Get-Date) -lt $deadline -and -not (Test-Path $dll)) { Start-Sleep -Seconds 2 }
+if (-not (Test-Path $dll)) { Get-Content $errLog -Tail 40; throw "apply never published the payload dll" }
 Start-Sleep -Seconds 5
 Get-Process -Name "myopenbuild-desktop","opencode-desktop" -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$app*" } | ForEach-Object { Write-Host "post-apply process: $($_.Name) pid=$($_.Id)"; Stop-Process -Id $_.Id -Force }
 
@@ -2074,3 +2080,13 @@ git commit -m "docs: close phase 3 plan and registry"
 - 证据：D:\tmp\p3-t8-evidence\（site.log/runner.stderr.log 全文/feed-envelope.json/state-postkill.json/keychain-check.txt/reg 四快照+reg-diff.txt/build-log-tail.txt/runner-banner.txt/scratch-path.txt）；scratch D:\tmp\mb-update-e2e-3d8c4691e8614645be82cf87e79d2a08（-Keep，残留进程已手动杀停复查）。
 - 附带观察（非阻塞）：隔离 runner 有 managed-service 端口 3084 冲突与 browser-engine 47981 拒连——ISOLATED_SERVER 未阻止 managed service 尝试，但 updater 进程内 manifest GET 正常，不影响本链；debug --version 首启 >60s 属预期。
 - 时序核验（控制器）：auto_install_on_ready 在 Ready 即 dispatch InstallRequested（钉版 service/mod.rs L476-487）；ready 键持久化（store.rs save_unlocked）至新 exe reconcile → post-exit 回退读数可行。
+
+### T8 第二轮 — 验签/sequence 跑通，根因 C 定位（重跑待第三轮）
+
+- implementer NEEDS_CONTEXT（根因 C，代码级定位）；无新 commit，树洁净。
+- **根因 A/B 修复确证生效**：构建日志 `Compiling rune-update` + `Adding/Compiling rune-base64`（ed25519 的 dep 拉入）Finished 1m37s；横幅 0.0.1 (local)；**Ed25519 验签通过**（零 trust 错误）；manifest GET + **zst payload GET 200**（preferred target 生效）；`rune.lastSequence`/`sequencesByChannel.dev` 持久化 {last_sequence:1, last_digest:sha256:e1690cac…}——钉版语义 sequence 仅验签成功后持久化 = 验签+单调检查通过硬证据；**快照副本读运行中成功**（SQLITE_BUSY 消失）。
+- **根因 C**：stderr `primary .tar.zst staging failed (the update archive has no opencode-desktop.exe); retrying verified fallback target windows-x64` → zip fallback 同样失败（归档只含 myopenbuild-desktop.exe/dll/cli，tar -tf 核实）。钉版 stage.rs L77 exe_name=运行 exe 文件名、bundle.rs L708-730 locate() 要求同名；staging-<pid>-<seq> 失败即 DirCleanupGuard 清除。zip fallback 错误不上 stderr（LocalizedPlatform::stage 只转发——可诊断性缺口，upstream-owned 观察）。
+- **控制器裁定**：runner 复制名改 myopenbuild-desktop.exe；安全核验：单实例键=数据文件夹（boot.rs L138，scratch 隔离）、Windows helper 只等父进程 pid（warm.rs WaitOldExit / timing.rs wait_pid）、gui_exe_names 兄弟检测仅 macOS——与真实客户端 pid 12116 无冲突。apply 完成信号改 payload dll 落盘（debug 单体无 dll）。
+- **Cargo.lock 构建副作用**：fix commit 未含 lockfile；构建自动追加 6 行（rune-base64）；implementer 归档 diff 后 git checkout 恢复——控制器补交入库。
+- 注册表零写入第二轮再次确证（after2 vs before 双键 0 差异）；dev2/真实客户端未触。
+- 证据：D:\tmp\p3-t8-evidence\round2\（含 diagnosis.txt 完整根因分析）+ round2-cargo-lock-build-sideeffect.diff；scratch D:\tmp\mb-update-e2e-7dd9b74e8be843ff9625aeb2628d6f3d（-Keep，残留已杀停复查）。
