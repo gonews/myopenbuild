@@ -335,10 +335,13 @@ sweeps plugin locales; keys/placeholders intact both sides.
 
 Phase 2 residuals added: `.github/workflows/release.yml` L1143 `--version` gate still expects
 `opencode-rune` (upstream inert tree, never touched; would fail if ever activated — fork uses
-build-installers.yml); wasm pre-existing E0599 `web_sys::Window::location` @
-connect_screen/mod.rs:501 (predates T8, web.ps1 -Check exit 101 — Phase 4 web build item);
-stale doc comments (wire_error.rs "OpenCode's", links/parse/motion_log/deep_links/dialog
-`opencode-rune://` scheme refs, perf/README L127 example) → T9 comment sync.
+build-installers.yml); ~~wasm pre-existing E0599 `web_sys::Window::location` @
+connect_screen/mod.rs:501 (predates T8, web.ps1 -Check exit 101 — Phase 4 web build item)~~
+**corrected T10 review**: feature-unification artifact of standalone desktop-lib wasm check
+(Location feature only enabled by apps/web); official `web.ps1 -Check` gate green — not a
+code defect, no Phase 4 fix needed; ~~stale doc comments (wire_error.rs "OpenCode's",
+links/parse/motion_log/deep_links/dialog `opencode-rune://` scheme refs, perf/README L127
+example) → T9 comment sync~~ **done T9 `b4a6f75515`**.
 
 #### T9 plugin surfaces/locales + psbc + web entry + metadata — `b4a6f75515` + `f68ea3ddd0`
 
@@ -358,6 +361,22 @@ Phase 2 residuals added: trying update-check URL docs↔brand UPDATE_BASE_URL fa
 (Phase 3 alignment); wsl locale lowercase "opencode is not installed" vs runtime.js probing
 myopenbuild binary (functional KEEP scope, future display-layer candidate). Site asset
 dependencies (Phase 4/5): myopenbuild.com/changelog.json + README/trying download feed URLs.
+
+#### T10 wordmark/splash fork grid + egg removal (my.2) — `5420cee4e5` + `4b333be224`
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `apps/desktop/src/surfaces/wordmark.rs` (new) + `surfaces/egg.rs` deleted | Static all-platform wordmark: controller-designed 330×42 grid, 48 RECTS (11 glyphs × pitch 30, stroke 6, x-height y6–36, ascender y0, descender y42, weak counters), 0.16 alpha; signature/bh/pitch/k/letter_colors generalize the former wasm web::view; no cfg forks | Grid data is fork-owned design — upstream wordmark churn never adopted; historical parity refs (view.tsx/#3720) kept as comments |
+| `shell/view/splash.rs` | WORDMARK_VIEW_W 330, 11 WORDMARK_PATHS (even-odd fill == stem union, pixel-verified), pitch 110, capacity 19; state machine/timing untouched | Upstream splash churn: keep fork grid + timing parity |
+| `shell/view/{draft,composer}.rs` | egg_live/composer_stamp/cfg forks collapsed to the former wasm branch shape (baseline egg no-op semantics proven equivalent); #3720 25.375% positioning + Frame-1 zero-jump fallback kept | Upstream draft/composer churn: re-verify no-op equivalence before adopting |
+| features/egg crate (26 files) + kernel/exports/switcher/compositor/adapter/cert/skip_flags/order/focus/prefs/lib.rs/web.rs wiring | Egg feature removed per my.2; office compositor integration kept; Sounds.interface pref kept (live consumers) | **Egg never re-added**; upstream egg churn not adopted |
+| `adapter/cert.rs` bit 10 + `tick-cadence/skip_flags.rs` bit 12 | Retired-bit holes with comments, NO renumbering; both FAST_EXIT_REQUIRED_SKIP_MASKs exclude (1<<12) — required or fast-exit certification permanently Uncertified (fast_exit.rs L290 mask equality) | **Bit positions are a protocol**: upstream new caps/skips must not reuse holes without deliberate decision; mask exclusion stays |
+| 64 rune locale JSONs (3 keys each) + PGO order files + arch-check allowlist + cursor-allow + showcase-egg.png | rune.egg.* 192 keys deleted (values byte-identical otherwise); PGO 43 symbol lines mechanically dropped (regenerated at release training); arch-check disk-validated allowlist must track crate removal | Upstream locale merges: never re-add rune.egg.*; PGO/order/allowlist follow crate set |
+
+wasm note (T8 residual corrected): standalone `cargo check -p opencode-desktop --lib
+--target wasm32` shows pre-existing E0599 (web_sys Location feature only enabled by
+apps/web — feature-unification artifact, NOT a code defect). Official gate
+`web.ps1 -Check` builds opencode-web with unified features → green. Use the official gate.
 
 ## Functional whitelist (KEEP — never sweep)
 
@@ -629,7 +648,9 @@ fileURLToPath infra adaptation — not added logic.
   (locales group zero; upstream-identity values restored under LOCALE_KEY_ALLOWANCES; sync.ts
   re-sync forbidden). ~~features crates display strings (T8)~~ **done T8 `a56a8ced56`+`51799dc8d4`**
   (.rs group zero unexempted; crash/log prefixes lockstep; P2.6 manifests/frame key/dictation).
-  Remaining: wordmark/splash assets + egg removal per my.2 (T10); icons (T11).
+  Remaining: ~~wordmark/splash assets + egg removal per my.2 (T10)~~ **done T10
+  `5420cee4e5`+`4b333be224`** (fork 330×42 grid pixel-verified; egg crate + wiring + 192 keys
+  removed, cert bit 10/skip bit 12 holes kept); icons (T11).
   ~~web UI (`apps/web` WASM) + plugins JS/locales + metadata (T9)~~ **done T9**.
 - ~~Desktop plugin display boundary: `plugins/{ssh,wsl}` UI strings/locales display values/
   whatsnew changelog URL~~ **done T9 `b4a6f75515`+`f68ea3ddd0`** (8 plugins swept, updater

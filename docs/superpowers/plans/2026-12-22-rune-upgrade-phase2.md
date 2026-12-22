@@ -795,10 +795,10 @@ opencode.ai 服务）的显示串 KEEP 上游名，走 RUST_FILE_ALLOWANCES 精�
 x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
 
 **Steps:**
-- [ ] 10a wordmark.rs 静态字标（48 RECTS + 0.16 alpha）+ draft.rs 收敛（egg_live/composer_stamp/cfg 分叉）+ composer.rs 短路 + splash 11 paths/330 宽
-- [ ] 10b egg crate 移除 + 全接线清理（kernel/surfaces/exports/switcher/compositor/adapter/cert/cadence/skip_flags/order/focus/prefs + 注释残留）
-- [ ] i18n rune.egg.* key 删除 + cursor-allow + pgo order + showcase-egg.png + grep 兜底
-- [ ] 验证（构建 + wasm web.ps1 -Check + tables-check + fixture 字标/splash 目视截图）与提交（2 commits）+ 控制器记账
+- [x] 10a wordmark.rs 静态字标（48 RECTS + 0.16 alpha）+ draft.rs 收敛（egg_live/composer_stamp/cfg 分叉）+ composer.rs 短路 + splash 11 paths/330 宽
+- [x] 10b egg crate 移除 + 全接线清理（kernel/surfaces/exports/switcher/compositor/adapter/cert/cadence/skip_flags/order/focus/prefs + 注释残留）
+- [x] i18n rune.egg.* key 删除 + cursor-allow + pgo order + showcase-egg.png + grep 兜底
+- [x] 验证（构建 + wasm web.ps1 -Check + tables-check + fixture 字标/splash 目视截图）与提交（2 commits）+ 控制器记账
 
 ### 10a. 静态字标模块（egg 移除的承接面）
 
@@ -1377,3 +1377,55 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
 - **站点资产依赖（Phase 4/5 登记）**：myopenbuild.com/changelog.json（whatsnew）；README/trying
   下载 URL 域名已扫、feed 路径/制品名待 Phase 3 协议 + Phase 4/5 发布管线。
 - **registry**：T9 surgical 子节已登记；plugin 显示边界 pending 闭合。
+
+### Task 10 — APPROVE（spec review A1–F24 全 PASS，无修复项；my.2 闭合）
+
+- **Commits**：`5420cee4e5` feat(desktop): render the myopenbuild wordmark and splash grid
+  （6 文件 +137/−141）；`4b333be224` refactor(desktop): remove the egg feature per my.2
+  （121 文件 +44/−7455，28 删除）。
+- **几何权威数据落地（双份独立验证）**：wordmark.rs RECTS **48/48 逐字一致**（含 11 字形注释）；
+  splash.rs WORDMARK_PATHS **11/11 逐字一致**；独立光栅脚本 330×42 even-odd 填充 == stem-rect
+  并集 **4968 像素 0 差异**（10 counters/38 stems，counter∩stem=0）；VIEW_W 234→330、
+  pitch 78→110、with_capacity 15→19、0.16 alpha 保留、签名/bh/sx/sy/k/letter_colors 与基线
+  wasm 实现逐项一致、无 cfg 分叉；splash 状态机/时序零改动。
+- **可构建性归属裁定（偏离接受）**：10a 保留 egg.rs（仅迁出 wasm web::view −63 行消除死代码）
+  + surfaces/mod.rs 声明，10b 才删文件/改声明——crate::egg 经 exports 再导出，
+  switcher/adapter/cert/compositor 10b 前仍引用；两 commit 独立构建均 exit 0（reviewer 代码级
+  核实 10a 全引用可解析）。
+- **收敛等价性**：基线 egg view.rs no-op 语义证实（under→[None,None]、front→None、
+  composer_wrap/part 原样返回、over→Vec::new()）；compositor native-no-office 新
+  `#[cfg(not(feature="office"))] f.draw_ui()` 与旧 `!office && !egg`（egg≡false）严格等价；
+  office 集成保留；draft.rs #3720/view.tsx:105 25.375% 定位与 Frame-1 零跳动回退保留。
+- **位洞纪律（不重编号）**：cert bit 10（egg_cap）/skip bit 12（SKIP_EGG_IDLE）留洞注释，
+  相邻 bit 9/11 及其余位号不变；**两处 FAST_EXIT_REQUIRED_SKIP_MASK 排除 (1<<12) 必要性
+  证实**（fast_exit.rs L290 `(skip_mask & required_skip) != required_skip → Uncertified`，
+  退役位无 advance_gate 设置，不排除则认证永久失败）；全仓 grep 无按位解码消费者；
+  switcher slots [u64;10]→[u64;9] 无下标/size_of 锁；EGG_PLAY(520) 删后 order 515→525 空档保留。
+- **egg 移除全集**：features/egg 26 文件（含 egg.wgsl/pins.wgsl）+ surfaces/egg.rs +
+  showcase-egg.png 删；workspace member/依赖/Cargo.lock（−16 行仅 egg 无版本漂移）；
+  kernel with_feature + appearance_poll 排序约束、exports、switcher、compositor EggGpu/had_egg/
+  EggHost/is_mark、adapter 两分支、cadence IdleGates/IdleActivity/mask/advance_gate、
+  skip_flags 常量+分类臂、order、focus/prefs/lib.rs/splash 注释、web.rs "egg-seed" 臂、
+  arch-check 允许名单（对磁盘校验必须删）、cursor-allow 1 行、PGO 19+24=43 行。
+  **Sounds.interface 设置项保留**（消费者证实：export_logs/adapter.rs:531、
+  settings/pages/notifications.rs L154–161、prefs.rs L271/L286）。
+- **i18n**：rune.egg.* 192 key 删（64 locale × 3：help/over/play），numstat 全 0/3；
+  reviewer 独立字节级比对 **64/64 locale 基线剔 egg 行后 == HEAD**（键集差恰 3、新增 0、
+  保留键值 JSON 相等）；official/fill 层基线 egg key=0；全仓 rune\.egg\. grep=0。
+- **grep 兜底残留分类**：intentional 仅 4 处注释（wordmark 历史引注、cert/skip 位洞、
+  prefs 保留说明）+ desktop.ts 工具自测 fixture 注释（script/brand 边界禁改）；
+  其余全误报（RegGetValueW Win32 API ×9、locale 译文子串 legge/vedlegg/afeggag 等、词典词）。
+- **wasm E0599 归因闭合（T8 登记修正）**：reviewer 独立 `cargo check -p opencode-desktop
+  --lib --target wasm32` 复现 E0599，但**官方门 web.ps1 -Check EXIT 0 零错误**——
+  归因为预存 feature-unification 假象：web-sys "Location" feature 仅 apps/web 启用，
+  独立 check desktop lib 时未统一；官方门构建 opencode-web 统一 features 即绿。
+  connect_screen/mod.rs:501 基线祖先 9461791c07 引入，T10 零改动，Cargo.toml features
+  基线↔HEAD 逐字相同。**非代码缺陷，无需 Phase 4 修复**；T8 residual 降级为工具使用注记
+  （独立 desktop wasm check 须带 apps/web feature 统一或以官方门为准）。
+- **验证（双份）**：两 commit 构建 exit 0（8 警告全在未触碰文件，125 文件 diff 交叉验证）；
+  guardrails **14/14**（arch-check 38 features/33 crates/0 cycles、tables-check stories 144/
+  commands 82/rune 63 locale 866 keys/plugin spec 70 文件 1.22、cursor-allow 90 条目 0 错）；
+  brand check exit 0（**3123 文件**，egg 删除后 3146→3123）；102 pass/0 fail；
+  --version 横幅不变；隔离 fixture 35s 存活首帧渲染 0 panic（端口 3084 在任 live server
+  占用 + browser-engine 47981 拒绝均环境性优雅处理）。
+- **registry**：T10 surgical 子节已登记；my.2 闭合；wasm residual 归因修正。
