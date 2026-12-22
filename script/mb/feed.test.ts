@@ -1,108 +1,163 @@
 import { describe, expect, test } from "bun:test"
 import {
   buildCliApi,
-  buildDesktopYml,
   buildManifestChannel,
   classifyDesktopAsset,
-  desktopFeedFile,
-  stringifyDesktopYml,
+  cliApiPath,
+  desktopFeedPath,
+  nextSequence,
+  toUnifiedEnvelope,
+  wireChannel,
   type ReleaseFile,
+  type SignedReleaseV1,
 } from "./feed"
 import { planRelease } from "./plan"
 
-const plan = planRelease("v2.5.1-my.1")
+const plan = planRelease("v2.6.5-my.1")
+const devPlan = planRelease("v2.6.5-mb1")
 const config = { binaryOrigin: "https://myopenbuild.oss-cn-beijing.aliyuncs.com", cliPackage: "myopenbuild" }
 const file = (name: string, extra: Partial<ReleaseFile> = {}): ReleaseFile => ({
   name,
   size: 100,
   sha256: "a".repeat(64),
-  sha512: "zz".repeat(43) + "==",
   ...extra,
 })
 
-describe("buildDesktopYml", () => {
-  test("absolute installer URLs and the version field are present", () => {
-    const yml = buildDesktopYml(plan, config, "2026-12-18T10:00:00.000Z", [
-      file("myopenbuild-desktop-win-x64.exe", { blockmap: { name: "myopenbuild-desktop-win-x64.exe.blockmap", size: 9 } }),
-    ])
-    expect(yml.version).toBe("2.5.1-my.1")
-    expect(yml.files[0]!.url).toBe("https://myopenbuild.oss-cn-beijing.aliyuncs.com/releases/2.5.1-my.1/myopenbuild-desktop-win-x64.exe")
-    expect(yml.files[0]!.blockMapSize).toBe(9)
-    expect(yml.path).toBe(yml.files[0]!.url)
-    expect(yml.releaseDate).toBe("2026-12-18T10:00:00.000Z")
+const signed = (overrides: Partial<SignedReleaseV1> = {}): SignedReleaseV1 => ({
+  schema: 1,
+  app: "myopenbuild",
+  artifact: "desktop",
+  channel: "latest",
+  sequence: 7,
+  release: {
+    version: "2.6.5-my.1",
+    rollout_percent: 100,
+    targets: {
+      "windows-x64-zst": {
+        url: "https://myopenbuild.oss-cn-beijing.aliyuncs.com/releases/2.6.5-my.1/myopenbuild-2.6.5-my.1-windows-x64.tar.zst",
+        size: 100,
+        sha256: "a".repeat(64),
+        signature: "c2lnbmF0dXJl",
+      },
+    },
+  },
+  ...overrides,
+})
+
+describe("wireChannel / feed paths", () => {
+  test("stable publishes on the latest wire channel, dev stays dev", () => {
+    expect(wireChannel("stable")).toBe("latest")
+    expect(wireChannel("dev")).toBe("dev")
+    expect(desktopFeedPath(plan)).toBe("update/api/latest/desktop/myopenbuild")
+    expect(desktopFeedPath(devPlan)).toBe("update/api/dev/desktop/myopenbuild")
+    expect(cliApiPath(plan)).toBe("update/api/latest/cli/npm")
+  })
+})
+
+describe("classifyDesktopAsset", () => {
+  test("windows artifacts map to rune_update target keys", () => {
+    expect(classifyDesktopAsset("myopenbuild-2.6.5-my.1-windows-x64.tar.zst")).toEqual({ targetKey: "windows-x64-zst", platform: "win-x64", kind: "zst" })
+    expect(classifyDesktopAsset("myopenbuild-2.6.5-my.1-windows-x64.zip")).toEqual({ targetKey: "windows-x64", platform: "win-x64", kind: "zip" })
+    expect(classifyDesktopAsset("myopenbuild-2.6.5-my.1-windows-x64-setup.exe")).toEqual({ targetKey: "windows-x64-setup", platform: "win-x64", kind: "exe" })
+    expect(classifyDesktopAsset("myopenbuild-2.6.5-my.1-windows-arm64.tar.zst")).toEqual({ targetKey: "windows-arm64-zst", platform: "win-arm64", kind: "zst" })
   })
 
-  test("the serialized yml round-trips through the YAML subset electron-updater parses", () => {
-    const yml = buildDesktopYml(plan, config, "2026-12-18T10:00:00.000Z", [
-      file("myopenbuild-desktop-win-x64.exe"),
-      file("myopenbuild-desktop-win-arm64.exe"),
-    ])
-    const text = stringifyDesktopYml(yml)
-    expect(text).toContain("version: 2.5.1-my.1")
-    expect(text.match(/^  - url:/gm)).toHaveLength(2)
-    expect(text.endsWith("\n")).toBe(true)
+  test("linux artifacts map all four formats", () => {
+    expect(classifyDesktopAsset("myopenbuild-2.6.5-my.1-linux-x64.tar.zst")).toEqual({ targetKey: "linux-x64-zst", platform: "linux-x64", kind: "zst" })
+    expect(classifyDesktopAsset("myopenbuild-2.6.5-my.1-linux-x64.AppImage")).toEqual({ targetKey: "linux-x64-appimage", platform: "linux-x64", kind: "appimage" })
+    expect(classifyDesktopAsset("myopenbuild-2.6.5-my.1-linux-arm64.deb")).toEqual({ targetKey: "linux-arm64-deb", platform: "linux-arm64", kind: "deb" })
+    expect(classifyDesktopAsset("myopenbuild-2.6.5-my.1-linux-arm64.rpm")).toEqual({ targetKey: "linux-arm64-rpm", platform: "linux-arm64", kind: "rpm" })
   })
 
-  test("the top-level path prefers the updater artifact: zip over dmg, x64 over arm64", () => {
-    const mac = buildDesktopYml(plan, config, "now", [
-      file("myopenbuild-desktop-mac-arm64.dmg"),
-      file("myopenbuild-desktop-mac-arm64.zip"),
-      file("myopenbuild-desktop-mac-x64.dmg"),
-      file("myopenbuild-desktop-mac-x64.zip"),
-    ])
-    expect(mac.path).toBe("https://myopenbuild.oss-cn-beijing.aliyuncs.com/releases/2.5.1-my.1/myopenbuild-desktop-mac-x64.zip")
-    expect(mac.sha512).toBe(mac.files[3]!.sha512)
-    const win = buildDesktopYml(plan, config, "now", [
-      file("myopenbuild-desktop-win-arm64.exe"),
-      file("myopenbuild-desktop-win-x64.exe"),
-    ])
-    expect(win.path).toEndWith("myopenbuild-desktop-win-x64.exe")
+  test("macos patterns are ready for the deferred mac builds", () => {
+    expect(classifyDesktopAsset("myopenbuild-2.6.5-my.1-macos-arm64.tar.zst")).toEqual({ targetKey: "macos-arm64-zst", platform: "mac-arm64", kind: "zst" })
+    expect(classifyDesktopAsset("myopenbuild-2.6.5-my.1-macos-arm64.zip")).toEqual({ targetKey: "macos-arm64", platform: "mac-arm64", kind: "zip" })
+    expect(classifyDesktopAsset("myopenbuild-2.6.5-my.1-macos-x64.dmg")).toEqual({ targetKey: "macos-x64-dmg", platform: "mac-x64", kind: "dmg" })
   })
 
-  test("an empty installer list fails loudly", () => {
-    expect(() => buildDesktopYml(plan, config, "now", [])).toThrow(/at least one installer/)
+  test("non-artifacts and bare exe are skipped", () => {
+    expect(classifyDesktopAsset("myopenbuild-2.6.5-my.1-windows-x64.exe")).toBeUndefined()
+    expect(classifyDesktopAsset("myopenbuild-2.6.5-my.1-windows-x64.tar.zst.blockmap")).toBeUndefined()
+    expect(classifyDesktopAsset("opencode-desktop-win-x64.tar.zst")).toBeUndefined()
+    expect(classifyDesktopAsset("stage")).toBeUndefined()
+  })
+})
+
+describe("toUnifiedEnvelope", () => {
+  test("carries signing-payload fields verbatim into the unified shape", () => {
+    const envelope = toUnifiedEnvelope(signed(), "latest")
+    expect(envelope).toEqual({
+      schema: 1,
+      channel: "latest",
+      name: "desktop",
+      distribution: "myopenbuild",
+      version: "2.6.5-my.1",
+      sequence: 7,
+      metadata: {
+        rollout_percent: 100,
+        targets: signed().release.targets,
+      },
+    })
+  })
+
+  test("required and notes pass through only when present", () => {
+    const doc = signed()
+    doc.release.required = true
+    doc.release.notes = "myopenbuild 2.6.5-my.1"
+    const envelope = toUnifiedEnvelope(doc, "latest")
+    expect(envelope.metadata.required).toBe(true)
+    expect(envelope.metadata.notes).toBe("myopenbuild 2.6.5-my.1")
+  })
+
+  test("a channel mismatch between signature and feed fails loudly", () => {
+    expect(() => toUnifiedEnvelope(signed(), "dev")).toThrow(/does not match/)
+  })
+})
+
+describe("nextSequence", () => {
+  test("first release is 1, published manifest advances by 1", () => {
+    expect(nextSequence(undefined)).toBe(1)
+    expect(nextSequence(toUnifiedEnvelope(signed(), "latest"))).toBe(8)
+  })
+
+  test("explicit sequence wins but never rolls back", () => {
+    const prev = toUnifiedEnvelope(signed(), "latest")
+    expect(nextSequence(prev, 42)).toBe(42)
+    expect(nextSequence(undefined, 5)).toBe(5)
+    expect(() => nextSequence(prev, 7)).toThrow(/does not advance/)
+    expect(() => nextSequence(prev, 6)).toThrow(/does not advance/)
+    expect(() => nextSequence(undefined, 0)).toThrow(/positive integer/)
+    expect(() => nextSequence(undefined, 1.5)).toThrow(/positive integer/)
   })
 })
 
 describe("buildManifestChannel", () => {
-  test("classifies installers and emits absolute binary-origin unique asset urls", () => {
-    const { manifest, matched } = buildManifestChannel(plan, config, "2026-12-18", "2026-12-18", [
-      file("myopenbuild-desktop-win-x64.exe"),
-      file("myopenbuild-desktop-mac-arm64.dmg"),
-      file("myopenbuild-desktop-mac-arm64.app.tar"),
-      file("myopenbuild-desktop-linux-x86_64.AppImage"),
-    ], (entry) => classifyDesktopAsset(entry.name))
+  test("classifies the new artifact names into unique absolute asset urls", () => {
+    const { manifest, matched } = buildManifestChannel(plan, config, "2026-12-22", "2026-12-22", [
+      file("myopenbuild-2.6.5-my.1-windows-x64.tar.zst"),
+      file("myopenbuild-2.6.5-my.1-windows-x64-setup.exe"),
+      file("myopenbuild-2.6.5-my.1-linux-x64.AppImage"),
+      file("stage"),
+    ])
     expect(matched).toBe(3)
     expect(manifest.schemaVersion).toBe(1)
     const stable = manifest.channels.stable!
-    expect(stable.upstreamVersion).toBe("2.5.1")
-    expect(stable.cli).toEqual({ npm: "myopenbuild", version: "2.5.1-my.1" })
-    expect(stable.assets.map((asset) => asset.platform).sort()).toEqual(["linux-x64", "mac-arm64", "win-x64"])
-    expect(stable.assets[0]!.url).toStartWith("https://myopenbuild.oss-cn-beijing.aliyuncs.com/releases/2.5.1-my.1/")
+    expect(stable.upstreamVersion).toBe("2.6.5")
+    expect(stable.cli).toEqual({ npm: "myopenbuild", version: "2.6.5-my.1" })
+    expect(stable.assets.map((asset) => asset.platform).sort()).toEqual(["linux-x64", "win-x64", "win-x64"])
+    expect(stable.assets[0]!.url).toStartWith("https://myopenbuild.oss-cn-beijing.aliyuncs.com/releases/2.6.5-my.1/")
+    expect(Object.keys(manifest.channels)).toEqual(["stable"])
   })
 
-  test("the app.tar intermediate is never a listed asset", () => {
-    expect(classifyDesktopAsset("myopenbuild-desktop-mac-arm64.app.tar")).toBeUndefined()
-    expect(desktopFeedFile("myopenbuild-desktop-mac-arm64.app.tar")).toBeUndefined()
-  })
-
-  test("linux deb and rpm map through the arch aliases", () => {
-    expect(classifyDesktopAsset("myopenbuild-desktop-linux-amd64.deb")).toEqual({ platform: "linux-x64", kind: "deb" })
-    expect(classifyDesktopAsset("myopenbuild-desktop-linux-aarch64.rpm")).toEqual({ platform: "linux-arm64", kind: "rpm" })
-  })
-
-  test("linux feeds split by arch the way electron-updater requests them", () => {
-    expect(desktopFeedFile("myopenbuild-desktop-linux-x64.AppImage")).toBe("latest-linux.yml")
-    expect(desktopFeedFile("myopenbuild-desktop-linux-x64.deb")).toBe("latest-linux.yml")
-    expect(desktopFeedFile("myopenbuild-desktop-linux-arm64.deb")).toBe("latest-linux-arm64.yml")
-    expect(desktopFeedFile("myopenbuild-desktop-linux-aarch64.rpm")).toBe("latest-linux-arm64.yml")
-    expect(desktopFeedFile("myopenbuild-desktop-win-x64.exe")).toBe("latest.yml")
-    expect(desktopFeedFile("myopenbuild-desktop-mac-x64.dmg")).toBe("latest-mac.yml")
+  test("the dev channel lands under channels.dev", () => {
+    const { manifest } = buildManifestChannel(devPlan, config, "now", "now", [file("myopenbuild-2.6.5-mb1-windows-x64.tar.zst")])
+    expect(manifest.channels.dev!.version).toBe("2.6.5-mb1")
+    expect(manifest.channels.stable).toBeUndefined()
   })
 })
 
 describe("buildCliApi", () => {
   test("carries exactly the fields both CLI consumers read", () => {
-    expect(buildCliApi(plan, config)).toEqual({ version: "2.5.1-my.1", metadata: { package: "myopenbuild" } })
+    expect(buildCliApi(plan, config)).toEqual({ version: "2.6.5-my.1", metadata: { package: "myopenbuild" } })
   })
 })

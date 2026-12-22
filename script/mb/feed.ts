@@ -1,100 +1,155 @@
 #!/usr/bin/env bun
-// Feed artifacts for a fork release (分发设计 §3 契约 3/6、§4 管线 1 第 3-4 步). Pure functions over
-// already-hashed files; release.ts collects the inputs from the build output.
+// Feed artifacts for a fork release (rune_update unified API contract, docs/fork/rune-feed-contract.md).
+// Pure functions over already-hashed files; release.ts collects the inputs from the build output
+// and calls rune-update-sign for the Ed25519 signatures (script/mb stays zero-dependency).
+// The electron-updater latest*.yml compatibility feed is retired (clean break, design §4).
 
 import type { ReleasePlan } from "./plan"
 
-/** One installer as found in the desktop build output, hashed by the collect step. */
+/** One release artifact as found in the desktop build output, hashed by the collect step. */
 export interface ReleaseFile {
-  /** File name, e.g. myopenbuild-desktop-win-x64.exe. */
+  /** File name, e.g. myopenbuild-2.6.5-my.1-windows-x64.tar.zst (package.ps1 stem). */
   name: string
   /** Bytes of the file. */
   size: number
-  /** Hex sha256, for the site manifest. */
+  /** Lowercase hex sha256 — the rune_update target checksum. */
   sha256: string
-  /** Base64 sha512, for the electron-updater yml. */
-  sha512: string
-  /** Co-located .blockmap, when electron-builder emitted one (differential downloads). */
-  blockmap?: { name: string; size: number }
 }
 
 export interface FeedConfig {
-  /** Origin the installer blobs are served from (两源设计 §3): the OSS bucket domain. */
+  /** Origin the release blobs are served from: the OSS bucket domain (or a loopback test site). */
   binaryOrigin: string
   /** The site CLI package name, e.g. myopenbuild. */
   cliPackage: string
 }
 
-/** The immutable per-version directory every installer is served from. */
+/** The immutable per-version directory every release artifact is served from. */
 export function releaseDir(plan: ReleasePlan) {
   return `/releases/${plan.version}`
 }
 
-export interface DesktopYml {
+/** stable publishes on the wire channel "latest"; dev stays "dev" (contract §1). */
+export function wireChannel(channel: ReleasePlan["channel"]): "latest" | "dev" {
+  return channel === "stable" ? "latest" : "dev"
+}
+
+/** The desktop manifest's path inside the feed tree (unified API layout, contract §1). */
+export function desktopFeedPath(plan: ReleasePlan) {
+  return `update/api/${wireChannel(plan.channel)}/desktop/myopenbuild`
+}
+
+/** The CLI version-check document's path inside the feed tree (contract unchanged). */
+export function cliApiPath(plan: ReleasePlan) {
+  return `update/api/${wireChannel(plan.channel)}/cli/npm`
+}
+
+/** One target artifact inside a signed manifest. `url` is not part of the signing payload. */
+export interface TargetArtifact {
+  url: string
+  size: number
+  sha256?: string
+  sha512?: string
+  signature?: string
+  patches?: unknown[]
+}
+
+/** The signed schema:1 document rune-update-sign emits (ReleaseV1 shape, contract §5). */
+export interface SignedReleaseV1 {
+  schema: 1
+  app: string
+  artifact: string
+  channel: string
+  sequence: number
+  release: {
+    version: string
+    rollout_percent: number
+    required?: boolean
+    notes?: string
+    targets: Record<string, TargetArtifact>
+  }
+}
+
+/** The unified API envelope the desktop's AnomalyFeed parses (contract §2). */
+export interface UnifiedManifest {
+  schema: 1
+  channel: string
+  name: string
+  distribution: string
   version: string
-  files: Array<{ url: string; sha512: string; size: number; blockMapSize?: number }>
-  path: string
-  sha512: string
-  releaseDate: string
+  sequence: number
+  metadata: {
+    required?: boolean
+    rollout_percent: number
+    notes?: string
+    targets: Record<string, TargetArtifact>
+  }
 }
 
 /**
- * The legacy top-level artifact of a feed, mirroring electron-builder: the extension the updater
- * actually installs (exe on Windows, zip on macOS where the dmg is install-only, AppImage on Linux)
- * preferring the x64 build, since a mixed-arch group may list arm64 first by directory order.
+ * Reshapes a signed ReleaseV1 document into the unified envelope. Every field that enters the
+ * signing payload (app/artifact/channel/sequence/version/target keys/size/checksum) is carried
+ * over verbatim; url is not signed, so the OSS URL baked in at signing time stays valid.
  */
-function primaryFile(files: ReleaseFile[]): ReleaseFile {
-  const preferred = files.some((f) => f.name.startsWith("myopenbuild-desktop-mac-"))
-    ? ".zip"
-    : files.some((f) => f.name.startsWith("myopenbuild-desktop-linux-"))
-      ? ".AppImage"
-      : ".exe"
-  const candidates = files.filter((f) => f.name.endsWith(preferred))
-  const chosen = candidates.find((f) => !ARM.test(f.name)) ?? candidates[0]
-  if (!chosen) throw new Error(`A desktop feed needs a ${preferred} primary artifact`)
-  return chosen
-}
-
-/**
- * One electron-updater channel manifest. The URL fields are absolute because the yml (served by the
- * self-hosted site) and the installer blobs (served by the bucket origin) live on two different
- * hosts, and electron-updater resolves relative URLs against the feed directory. The version field
- * is required here: unlike the
- * upstream update server, static yml files get no injected version.
- */
-export function buildDesktopYml(plan: ReleasePlan, config: FeedConfig, releasedAt: string, files: ReleaseFile[]): DesktopYml {
-  const listed = files.map((file) => ({
-    url: `${config.binaryOrigin}${releaseDir(plan)}/${file.name}`,
-    sha512: file.sha512,
-    size: file.size,
-    ...(file.blockmap ? { blockMapSize: file.blockmap.size } : {}),
-  }))
-  if (!listed.length) throw new Error("A desktop feed needs at least one installer")
-  const primary = primaryFile(files)
-  const primaryEntry = listed[files.indexOf(primary)]!
+export function toUnifiedEnvelope(doc: SignedReleaseV1, channel: string): UnifiedManifest {
+  if (doc.channel !== channel)
+    throw new Error(`signed channel ${JSON.stringify(doc.channel)} does not match feed channel ${JSON.stringify(channel)}`)
   return {
-    version: plan.version,
-    files: listed,
-    path: primaryEntry.url,
-    sha512: primaryEntry.sha512,
-    releaseDate: releasedAt,
+    schema: 1,
+    channel: doc.channel,
+    name: doc.artifact,
+    distribution: doc.app,
+    version: doc.release.version,
+    sequence: doc.sequence,
+    metadata: {
+      ...(doc.release.required ? { required: true } : {}),
+      rollout_percent: doc.release.rollout_percent,
+      ...(doc.release.notes !== undefined ? { notes: doc.release.notes } : {}),
+      targets: doc.release.targets,
+    },
   }
 }
 
-/** YAML for a DesktopYml object; only nested maps and short scalars, so a flat serializer suffices. */
-export function stringifyDesktopYml(yml: DesktopYml): string {
-  const lines: string[] = [`version: ${yml.version}`]
-  lines.push("files:")
-  for (const file of yml.files) {
-    lines.push(`  - url: ${file.url}`)
-    lines.push(`    sha512: ${file.sha512}`)
-    lines.push(`    size: ${file.size}`)
-    if (file.blockMapSize !== undefined) lines.push(`    blockMapSize: ${file.blockMapSize}`)
+/**
+ * Sequence allocation (contract §6 fork policy): an explicit value wins but never rolls back
+ * below the published manifest; otherwise the published manifest's sequence + 1; first release
+ * is 1. The published feed file itself is the counter — no separate state file.
+ */
+export function nextSequence(previous: UnifiedManifest | undefined, explicit?: number): number {
+  if (explicit !== undefined) {
+    if (!Number.isInteger(explicit) || explicit < 1) throw new Error(`--sequence must be a positive integer, got ${explicit}`)
+    if (previous && explicit <= previous.sequence)
+      throw new Error(`--sequence ${explicit} does not advance the published sequence ${previous.sequence}`)
+    return explicit
   }
-  lines.push(`path: ${yml.path}`)
-  lines.push(`sha512: ${yml.sha512}`)
-  lines.push(`releaseDate: ${JSON.stringify(yml.releaseDate)}`)
-  return lines.join("\n") + "\n"
+  return previous ? previous.sequence + 1 : 1
+}
+
+/**
+ * Maps a release artifact name to its rune_update target key (preferred_targets order, contract
+ * §3) plus the site manifest's platform/kind identity. Undefined = not a listed release artifact.
+ */
+export function classifyDesktopAsset(name: string): { targetKey: string; platform: string; kind: string } | undefined {
+  const win = name.match(/^myopenbuild-.+-windows-(x64|arm64)(-setup)?\.(tar\.zst|zip|exe)$/)
+  if (win) {
+    const [, arch, setup, ext] = win
+    if (ext === "exe" && !setup) return undefined
+    if (ext !== "exe" && setup) return undefined
+    const suffix = ext === "tar.zst" ? "-zst" : setup ? "-setup" : ""
+    return { targetKey: `windows-${arch}${suffix}`, platform: `win-${arch}`, kind: ext === "tar.zst" ? "zst" : setup ? "exe" : "zip" }
+  }
+  const linux = name.match(/^myopenbuild-.+-linux-(x64|arm64)\.(tar\.zst|AppImage|deb|rpm)$/)
+  if (linux) {
+    const [, arch, ext] = linux
+    const suffix = { "tar.zst": "-zst", AppImage: "-appimage", deb: "-deb", rpm: "-rpm" }[ext!]!
+    return { targetKey: `linux-${arch}${suffix}`, platform: `linux-${arch}`, kind: ext === "tar.zst" ? "zst" : ext!.toLowerCase() }
+  }
+  const mac = name.match(/^myopenbuild-.+-macos-(x64|arm64)\.(tar\.zst|zip|dmg)$/)
+  if (mac) {
+    const [, arch, ext] = mac
+    const suffix = ext === "tar.zst" ? "-zst" : ext === "dmg" ? "-dmg" : ""
+    return { targetKey: `macos-${arch}${suffix}`, platform: `mac-${arch}`, kind: ext === "tar.zst" ? "zst" : ext! }
+  }
+  return undefined
 }
 
 export interface ManifestAsset {
@@ -110,7 +165,6 @@ export interface SiteManifest {
   generatedAt: string
   channels: {
     stable?: ManifestChannel
-    beta?: ManifestChannel
     dev?: ManifestChannel
   }
 }
@@ -124,9 +178,8 @@ export interface ManifestChannel {
 }
 
 /**
- * The site manifest channel for one release. `classify` maps a file name to the download-island
- * platform and asset kind, or returns undefined for files the site does not list (blockmaps,
- * app.tar intermediates). Asset URLs are absolute on the binary origin and unique (两源设计 §3.2).
+ * The site manifest channel for one release (download island). Asset URLs are absolute on the
+ * binary origin and unique. beta is retired from the site contract (design §4).
  */
 export function buildManifestChannel(
   plan: ReleasePlan,
@@ -134,11 +187,10 @@ export function buildManifestChannel(
   releasedAt: string,
   generatedAt: string,
   files: ReleaseFile[],
-  classify: (file: ReleaseFile) => { platform: string; kind: string } | undefined,
 ): { manifest: SiteManifest; matched: number } {
   const assets: ManifestAsset[] = []
   for (const file of files) {
-    const found = classify(file)
+    const found = classifyDesktopAsset(file.name)
     if (!found) continue
     assets.push({
       platform: found.platform,
@@ -164,45 +216,10 @@ export function buildManifestChannel(
 }
 
 /**
- * The CLI version-check document served at /update/api/<channel>/cli/npm (design §3 决定 6,
- * 方案 A 形态). Both consumers only read these fields: the root install script extracts version,
- * and updater.ts requires version plus metadata.package. If the pending A/B decision lands on 方案 B
- * (a site-side proxy to the registry), only this endpoint's hosting changes, not this shape.
+ * The CLI version-check document served at /update/api/<channel>/cli/npm. Both consumers only
+ * read these fields: the root install script extracts version, and updater.ts requires version
+ * plus metadata.package. Contract unchanged by the Rune migration.
  */
 export function buildCliApi(plan: ReleasePlan, config: FeedConfig): { version: string; metadata: { package: string } } {
   return { version: plan.version, metadata: { package: config.cliPackage } }
-}
-
-/** Map a collected desktop file name to its manifest platform, or undefined when it is not a listed asset. */
-export function classifyDesktopAsset(name: string): { platform: string; kind: string } | undefined {
-  const win = name.match(/^myopenbuild-desktop-win-(x64|arm64)\.exe$/)
-  if (win) return { platform: `win-${win[1]}`, kind: "exe" }
-  const dmg = name.match(/^myopenbuild-desktop-mac-(arm64|x64)\.dmg$/)
-  if (dmg) return { platform: `mac-${dmg[1]}`, kind: "dmg" }
-  const zip = name.match(/^myopenbuild-desktop-mac-(arm64|x64)\.zip$/)
-  if (zip) return { platform: `mac-${zip[1]}`, kind: "zip" }
-  const linux = name.match(/^myopenbuild-desktop-linux-(x86_64|amd64|x64|aarch64|arm64)\.(AppImage|deb|rpm)$/)
-  if (linux) {
-    const arch = { x86_64: "x64", amd64: "x64", x64: "x64", aarch64: "arm64", arm64: "arm64" }[linux[1]!]!
-    return { platform: `linux-${arch}`, kind: linux[2]!.toLowerCase() }
-  }
-  return undefined
-}
-
-/** Installer extensions electron-updater or the site lists; intermediates like app.tar are skipped. */
-const INSTALLER = /\.(exe|dmg|zip|AppImage|deb|rpm)$/
-const ARM = /-(arm64|aarch64)\./
-
-/**
- * Which electron-updater channel file a desktop installer belongs to. Windows takes latest.yml and
- * mac latest-mac.yml, both of which list every arch (the updater filters by an `arm64` token in the
- * URL); linux splits by arch because the updater requests `latest-<getChannelFilePrefix()>`:
- * latest-linux.yml on x64, latest-linux-arm64.yml on arm64.
- */
-export function desktopFeedFile(name: string): "latest.yml" | "latest-mac.yml" | "latest-linux.yml" | "latest-linux-arm64.yml" | undefined {
-  if (!INSTALLER.test(name)) return undefined
-  if (name.startsWith("myopenbuild-desktop-win-")) return "latest.yml"
-  if (name.startsWith("myopenbuild-desktop-mac-")) return "latest-mac.yml"
-  if (name.startsWith("myopenbuild-desktop-linux-")) return ARM.test(name) ? "latest-linux-arm64.yml" : "latest-linux.yml"
-  return undefined
 }
