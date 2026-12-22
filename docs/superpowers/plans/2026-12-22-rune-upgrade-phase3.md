@@ -1512,7 +1512,7 @@ git commit -m "docs: align feed contract and update docs with phase 3"
 
 **前置修复（第一轮 NEEDS_CONTEXT 裁定，控制器已落地）**：①根因 A（T3 接线遗漏，fork-owned）：features/updater/Cargo.toml 的 rune-update features 缺 `ed25519`（workspace default-features=false，全 workspace 无 crate 启用）→ 钉版 trust.rs 编译为 unavailable 分支，Required fail-closed 报 "Ed25519 signature verification is unavailable on this build/target"；一行补齐。②根因 B（上游设计语义，不改产品代码）：opencode-storage WAL + `locking_mode=EXCLUSIVE` 明示外部读者须等进程退出 → assert-state.ts 改快照副本读（db + -wal 复制到临时目录，活库绝不打开），轮询容忍 torn copy，post-exit 回退读数（auto-apply 可能抢在轮询前退出；ready 持久化至新 exe reconcile，helper 换文件需数秒）。③根因 C（第二轮，harness/fixture 设计）：钉版 windows stage.rs L77 以**当前运行 exe 文件名**为 exe_name，bundle.rs locate() 要求归档含同名文件；payload 只含 myopenbuild-desktop.exe → runner 复制名改 `myopenbuild-desktop.exe`（单实例键=数据文件夹 scratch 隔离、Windows helper 只等父进程 pid、gui_exe_names 兄弟检测仅 macOS——与真实客户端无冲突，控制器已核）；apply 完成信号改 **payload dll 落盘**（debug 单体无 dll；改名后 newExe 路径恒在，原判据失效）。
 
-- [ ] **Step 1: serve.ts（静态测试站 + 请求日志）**
+- [x] **Step 1: serve.ts（静态测试站 + 请求日志）**
 
 `script/mb/e2e/serve.ts`：
 
@@ -1543,7 +1543,7 @@ const server = Bun.serve({
 console.log(`test site: http://127.0.0.1:${server.port} root=${root}`)
 ```
 
-- [ ] **Step 2: assert-state.ts（只读存储断言）**
+- [x] **Step 2: assert-state.ts（只读存储断言）**
 
 `script/mb/e2e/assert-state.ts`：
 
@@ -1584,7 +1584,7 @@ try {
 }
 ```
 
-- [ ] **Step 3: run-update-e2e.ps1（编排器）**
+- [x] **Step 3: run-update-e2e.ps1（编排器）**
 
 `script/mb/e2e/run-update-e2e.ps1`：
 
@@ -1716,7 +1716,7 @@ $site | Stop-Process -Force -ErrorAction SilentlyContinue
 if (-not $Keep) { Remove-Item -Recurse -Force $scratch -ErrorAction SilentlyContinue }
 ```
 
-- [ ] **Step 4: runner 重建 + 版本确证（headless 安全）**
+- [x] **Step 4: runner 重建 + 版本确证（headless 安全）**
 
 > **必须重建**：现有 target/debug/opencode-desktop.exe 构建于 T3 之前（9:23 < T3 commit 21:40），不含 fork Ed25519 信任锚与 T6 SOURCE 改指——直接跑 E2E 会用旧信任策略验签失败。无论横幅如何都先重建：
 
@@ -1735,7 +1735,7 @@ cargo build -p opencode-desktop 2>&1 | Tee-Object D:\tmp\p3-t8-runner-build.log
 
 预期：`myopenbuild 0.0.1 (local)`（无版本 env → dev feed）。若横幅显示其他版本（构建残留 env），清 env 重跑构建。
 
-- [ ] **Step 5: 实跑 E2E**
+- [x] **Step 5: 实跑 E2E**
 
 跑前后注册表只读快照（零写入核验，证据归档）：
 
@@ -1757,7 +1757,7 @@ pwsh script/mb/e2e/run-update-e2e.ps1 -Artifacts D:\tmp\p2-t12-pkg -SignBin "<�
 
 **失败处置**：读 scratch 三日志定位。预期 transient：①GUI 启动慢（180s 预算充足）；②auto-quit 不发生 → 脚本 20s 后强杀旧进程（helper 继续 publish，设计内）；③storage 尚未建表 → 轮询容忍。若 Ed25519 验签失败 → 检查公钥链（T3）与 --channel wire 值；若 apply 失败 → 读 failed-apply.json（updates 目录）与 stderr，**绝不**改为触真实注册表。限时杀所有 scratch 进程；scratch 数据绝不与 dev2 共享。
 
-- [ ] **Step 6: 证据归档 + Commit**
+- [x] **Step 6: 证据归档 + Commit**
 
 证据（site.log/state-ready.json/state-final.json/runner.stderr.log 摘要）复制到 `D:\tmp\p3-t8-evidence\`（执行记录引用路径）。
 
@@ -1766,7 +1766,7 @@ git add script/mb/e2e/serve.ts script/mb/e2e/assert-state.ts script/mb/e2e/run-u
 git commit -m "test(mb): add local update-chain e2e harness"
 ```
 
-**控制器记账**：勾选 + 执行记录（E2E PASS 证据路径、fixture 复用声明、注册表零写入核验：跑前后 `HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall` 与 `HKCU:\Software\Classes\myopenbuild` 快照对比——只读 reg query，差异必须为零）+ registry T8 条目。
+**控制器记账**：✅ 四轮实跑最终 PASS（R4 证据 D:\tmp\p3-t8-evidence\round4\）；spec review 6/6 SPEC COMPLIANT（site GET 恰两条/apply transacted+refresh no-op/注册表 Compare-Object 独立复跑 0 差异/fixture hash 复算一致/28 pass/Cargo.toml+lock 一致）。harness commits `eef5d3f79a`+`03f8f8f7e0`+`05e7738869`+`1668edb260`；产品修复 `4daf6e6dab`（ed25519 feature，T3 接线遗漏）+`9c73152b83`（Cargo.lock）。fixture 复用声明 + 注册表四轮零写入核验登记见执行记录。registry T8 条目已同步。
 
 ---
 
@@ -2090,3 +2090,19 @@ git commit -m "docs: close phase 3 plan and registry"
 - **Cargo.lock 构建副作用**：fix commit 未含 lockfile；构建自动追加 6 行（rune-base64）；implementer 归档 diff 后 git checkout 恢复——控制器补交入库。
 - 注册表零写入第二轮再次确证（after2 vs before 双键 0 差异）；dev2/真实客户端未触。
 - 证据：D:\tmp\p3-t8-evidence\round2\（含 diagnosis.txt 完整根因分析）+ round2-cargo-lock-build-sideeffect.diff；scratch D:\tmp\mb-update-e2e-7dd9b74e8be843ff9625aeb2628d6f3d（-Keep，残留已杀停复查）。
+
+### T8 第三轮 — 控制器改名遗漏（一行补正）
+
+- implementer NEEDS_CONTEXT：根因 C 修复只改 Copy-Item 目标名，漏改 Start-Process 路径（L63 仍 opencode-desktop.exe）→ runner 启动即"找不到文件"。审计其余旧名引用均良性（L8 源文件注释、L106 双名扫描带路径过滤）。
+- 控制器补正 commit `1668edb260`（恰 2 行：ps1 + 计划镜像）。注册表第三轮零差异（runner 未运行）；round3 证据归档（diagnosis.txt + app-dir-listing.txt）。
+
+### T8 第四轮 — 全链 PASS（闭合）
+
+- implementer DONE，零偏离；spec review 6/6 SPEC COMPLIANT（含独立复核：Compare-Object 复跑、fixture SHA256 复算、bun test 复跑）。
+- **完整链证据**：feed 3 targets sequence=1 → manifest GET current=0.0.1 + **zst payload GET 恰两条（无 zip fallback = zst staging 一次成功）** → Ed25519 验签零错误 → ready=2.6.5-mb1（**post-exit 回退路径实际行使**：旧进程 auto-apply 自动退出 exit_wait≈470ms，state-ready 写于最后 stderr 之后）→ stagedBundle thin 身份 exe_len=363520/dll_len=205587456+sha256 → apply.log `in place (transacted)` + **`host refresh hook reported no-op`**（未注册根零注册表写入的进程内直接证据）+ apply-timing.json ok=true/error=null/swapped_via=transacted → dll 落盘信号 → post-apply pid 10316 → **E2E PASS banner='myopenbuild 2.6.5-my.0 (dev)'** → state-final seen.version=2.6.5-my.0（新 exe reconcile；release 忽略 debug feed，site.log 无后续 GET = 无循环）。
+- lastSequence {"last_sequence":1,"last_digest":"sha256:e1690cac…f1da3ff"}（digest = zst sha256，与源文件 Get-FileHash 一致）。
+- **注册表四轮连续零写入**（after4 vs before 双键 0 差异，审查独立复跑确证）；dev2 pid 10136 与真实客户端 pid 12116 跑后存活确证。
+- **fixture 字节不动确证**：源 tar.zst SHA256 E1690CAC… == envelope target sha256 == scratch 重标文件复算；三 artifact 尺寸与 envelope size 逐一吻合。
+- 证据：D:\tmp\p3-t8-evidence\round4\（site.log/state-ready.json/state-final.json/runner.stderr.log 全文/apply.log/apply-timing.json/feed-envelope.json/app-dir-post-apply.txt/reg after4+diff4/scratch-path4.txt）；scratch D:\tmp\mb-update-e2e-0d79260b99bf4d5391b77a657f6aa1d3（-Keep，进程终态无残留）。
+- **fixture 复用声明（intentional）**：feed 标签 v2.6.5-mb1，payload = T12 my.0 真实字节（内部横幅 my.0 dev）；外层硬链接重标 mb1 字节不动；Phase 5 真 my.1→my.2。
+- 非阻塞观察：①zip fallback 错误不上 stderr（LocalizedPlatform::stage 只转发不打日志——upstream-owned 可诊断性缺口）；②隔离噪声 47981 拒连/后台服务重试（R4 未见 3084，属早轮次）；③dev2 pid 10136 现观测为 myopenbuild-cli（AppData\Roaming\myopenbuild\cli\2.6.5-my.0-x64 路径），与 dev2 服务路径表述略有出入，pid 全程未触如实记录；④runner.stdout.log 空（banner 断言由 harness --version 完成）。

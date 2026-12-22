@@ -837,6 +837,23 @@ reserved); engine mirrors keep upstream Authenticode bytes (url not in any signi
   `packages/cli/src/services/updater.ts` L325 unified endpoint via Brand.updateAPIBaseURL
   (`{channel}/{artifact}/{distribution}?current=`) + L543-544 `Brand.siteURL/install` curl
   method — endpoint contract intact, zero change.
+- ~~Update-chain E2E: loopback test site + scratch root, full chain to auto-apply restart~~
+  **done T8** (harness `eef5d3f79a` + `03f8f8f7e0` + `05e7738869` + `1668edb260`; four rounds,
+  R4 PASS; spec review 6/6 with independent re-verification). Chain proven: manifest GET
+  current= → Ed25519 Required verify (fork key) → monotonic sequence persisted (last_sequence=1)
+  → windows-x64-zst preferred, one-shot staging → ready → auto-apply transacted → relaunch,
+  new exe reconciles seen.version; `host refresh hook reported no-op` + four-round registry
+  snapshot diffs zero (unregistered scratch root). Fixture reuse intentional: feed tag
+  v2.6.5-mb1, payload = T12 my.0 bytes hard-link-renamed (bytes untouched, sha256 re-verified);
+  real my.1→my.2 in Phase 5. **Product fix `4daf6e6dab`**: rune-update `ed25519` feature was
+  missing from features/updater/Cargo.toml (workspace default-features=false; T3 wiring gap)
+  → Required fail-closed "verification unavailable"; one-line enable + Cargo.lock `9c73152b83`
+  (rune-base64). Harness design facts learned: opencode-storage holds WAL+EXCLUSIVE until exit
+  (state reads go through db+-wal snapshot copies, torn copies retried, post-exit fallback);
+  pinned windows staging requires the archive to contain the running exe's file name (runner
+  copied as myopenbuild-desktop.exe; apply signal = payload dll landing); single-instance key
+  = data folder, helper waits only the parent pid (no clash with the real install).
+  Evidence D:\tmp\p3-t8-evidence\round4\ (apply.log/apply-timing.json/state-ready/final/site.log).
 
 Phase 3 residuals (deliberate deferrals):
 - `features/office/Cargo.toml` windows features lack `Win32_Security` (windows 0.62 gates
