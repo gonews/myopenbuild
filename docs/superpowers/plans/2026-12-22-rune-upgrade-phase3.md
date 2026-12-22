@@ -1097,7 +1097,7 @@ bun script/mb/release.ts feed --tag v2.6.5-mb1 --out D:\tmp\p3-t5-feed --desktop
 - feed 输出 `feed: update/api/dev/desktop/myopenbuild (3 targets, sequence=1, channel=dev)`（tar.zst + zip + setup.exe）+ `feed: 3 artifacts, 3 manifest assets…`。
 - 读 `D:\tmp\p3-t5-feed\update\api\dev\desktop\myopenbuild`：JSON 含 `channel:"dev"`、`name:"desktop"`、`distribution:"myopenbuild"`、`version:"2.6.5-mb1"`、`sequence:1`、`metadata.targets` 各 key 带 `signature`（base64）+ OSS URL。
 - **签名自证**：用同一公钥验签一个 target（可选加强：把 manifest 喂给钉版 rune-update 的验证路径——E2E T8 会真实验证，此处略）。
-- 重跑 feed 带 `--prev-manifest D:\tmp\p3-t5-feed\update\api\dev\desktop\myopenbuild` → sequence=2；带 `--sequence 1` → die `does not advance`。
+- 重跑 feed 带 `--prev-manifest D:\tmp\p3-t5-feed\update\api\dev\desktop\myopenbuild` → sequence=2；带 `--sequence 1 --prev-manifest <同一文件>` → die `does not advance`（回滚守卫只对比 --prev-manifest 传入的已发布 manifest；无该 flag 时显式 sequence 按设计被接受）。
 - `bun script/mb/release.ts upload --out D:\tmp\p3-t5-feed`（dry）→ 打印 [dry] ossutil 计划，含 releases/2.6.5-mb1/ 各产物。
 - `bun script/mb/release.ts verify --tag v2.6.5-mb1 --out D:\tmp\p3-t5-feed --binary-origin http://127.0.0.1:1`（预期 GET 失败 die——证明 verify 真发 GET；本地存在门先过）。
 
@@ -1384,7 +1384,9 @@ bun test
 
 ```pwsh
 # cwd = packages/desktop
-cargo build -p browser-pane -p opencode-feature-office 2>&1 | Tee-Object D:\tmp\p3-t6-build.log
+# 注：裸 -p browser-pane 不含 engine 特性（source.rs 被 cfg 排除且 office 缺 Win32_Security
+# 特性统一——上游自带潜在缺陷，residual 登记），用等价特性集才真正编译 source.rs：
+cargo build -p browser-pane --features browser-pane/engine -p opencode-feature-office 2>&1 | Tee-Object D:\tmp\p3-t6-build.log
 bun scripts/guardrails/engine-revision.mjs --list
 bun scripts/guardrails/office-engine-revision.mjs --list
 ```
