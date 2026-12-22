@@ -64,10 +64,29 @@ while ((Get-Date) -lt $deadline -and -not $window) {
   Start-Sleep -Seconds 2
   $rootEl = [System.Windows.Automation.AutomationElement]::RootElement
   $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $browser.Id)
-  $window = $rootEl.FindFirst([System.Windows.Automation.TreeScope]::Children, $cond)
+  # FindAll + largest area: the process also owns tiny IME status windows (e.g. SoPY_Status)
+  # that FindFirst returns first; the real app window is by far the largest.
+  $candidates = $rootEl.FindAll([System.Windows.Automation.TreeScope]::Children, $cond)
+  $best = $null; $bestArea = 0
+  foreach ($c in $candidates) {
+    $r = $c.Current.BoundingRectangle
+    $area = $r.Width * $r.Height
+    if ($area -gt $bestArea) { $bestArea = $area; $best = $c }
+  }
+  if ($best -and $bestArea -gt 100000) { $window = $best }
 }
 if (-not $window) { Stop-Process -Id $browser.Id -Force; throw "browser window never appeared" }
-$window.SetFocus()
+# SetFocus can fail on Rune windows; fall back to Win32 SetForegroundWindow.
+try { $window.SetFocus() } catch {
+  Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public static class Fg {
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+}
+"@
+  [Fg]::SetForegroundWindow([IntPtr]$window.Current.NativeWindowHandle) | Out-Null
+}
 Start-Sleep -Seconds 2
 Add-Type -AssemblyName System.Windows.Forms
 [System.Windows.Forms.SendKeys]::SendWait("^%b")   # Ctrl+Alt+B
