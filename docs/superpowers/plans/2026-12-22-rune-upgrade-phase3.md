@@ -1651,7 +1651,7 @@ $env:OPENCODE_RUNE_UPDATE_INITIAL_DELAY_MS = "2000"
 $env:OPENCODE_DESKTOP_ISOLATED_SERVER = "1"
 $errLog = Join-Path $scratch "runner.stderr.log"
 $outLog = Join-Path $scratch "runner.stdout.log"
-$proc = Start-Process (Join-Path $app "opencode-desktop.exe") -RedirectStandardError $errLog -RedirectStandardOutput $outLog -PassThru
+$proc = Start-Process (Join-Path $app "myopenbuild-desktop.exe") -RedirectStandardError $errLog -RedirectStandardOutput $outLog -PassThru
 Write-Host "runner pid=$($proc.Id) scratch=$scratch payload=$payloadVersion feed=$version"
 
 # 6. Wait for ready state, snapshot, then wait for the apply swap (old exits, new exe runs).
