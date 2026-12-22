@@ -99,19 +99,20 @@ jobs:
         working-directory: packages/desktop
         run: apps/desktop/scripts/set-crate-version.sh "$PWD" "$OPENCODE_RUNE_VERSION"
 
-      # Compile this checkout's branded CLI for the job's target (Bun cross-compiles, like the
-      # official build-cli job) and hand it to the packaging scripts via OPENCODE_RUNE_CLI_BIN,
-      # which fetch-cli.mjs stages instead of downloading the unpublished myopenbuild-cli-* npm
-      # packages. --skip-web-ui keeps it headless: the native desktop app does not use the CLI's
-      # embedded web bundle, so no wasm32 Rune Web build is needed.
+      # Compile this checkout's branded CLI for the job's target and hand it to the packaging
+      # scripts via OPENCODE_RUNE_CLI_BIN, which fetch-cli.mjs stages instead of downloading the
+      # unpublished myopenbuild-cli-* npm packages. --skip-web-ui keeps it headless: the native
+      # desktop app does not use the CLI's embedded web bundle, so no wasm32 Rune Web build is
+      # needed. BUN_COMPILE_RELEASE stays unset on purpose: build.ts's pinned-runtime path shells
+      # out to `unzip`, which failed on the Windows runner; without it Bun cross-compiles through
+      # its built-in target-runtime download (internal extraction, no external unzip), pinned to
+      # the running Bun version (1.4.4 via packageManager).
       - name: Build bundled CLI from source
         env:
           OS: ${{ matrix.os }}
           ARCH: ${{ matrix.arch }}
           OPENCODE_CHANNEL: dev
           OPENCODE_VERSION: ${{ env.OPENCODE_RUNE_VERSION }}
-          BUN_COMPILE_RELEASE: bun-v1.4.4
-          GH_TOKEN: ${{ github.token }} # read-only; raises the rate limit for Bun release downloads
         run: |
           case "$OS-$ARCH" in
             windows-x64)   target=windows-x64-baseline ;;
@@ -121,11 +122,6 @@ jobs:
             linux-x64)     target=linux-x64-baseline ;;
             linux-arm64)   target=linux-arm64 ;;
           esac
-          # build.ts unzips the cross-compile Bun runtime with `unzip`; Git for Windows ships it
-          # in usr/bin, which is not on the runner PATH by default (Linux/macOS have it already).
-          if [ "$OS" = windows ] && ! command -v unzip > /dev/null; then
-            export PATH="$PATH:/c/Program Files/Git/usr/bin"
-          fi
           (cd packages/cli && OPENCODE_TARGET="$target" bun run build --skip-web-ui)
           bin="$PWD/packages/cli/dist/cli-$target/bin/myopenbuild"
           # Git Bash $PWD is /d/a/... which Windows Node cannot resolve; emit D:/a/... instead.
