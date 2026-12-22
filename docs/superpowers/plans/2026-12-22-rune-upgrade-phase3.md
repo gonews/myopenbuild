@@ -1384,7 +1384,7 @@ bun test
 
 ```pwsh
 # cwd = packages/desktop
-cargo build -p opencode-browser-pane -p opencode-feature-office 2>&1 | Tee-Object D:\tmp\p3-t6-build.log
+cargo build -p browser-pane -p opencode-feature-office 2>&1 | Tee-Object D:\tmp\p3-t6-build.log
 bun scripts/guardrails/engine-revision.mjs --list
 ```
 
