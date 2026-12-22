@@ -218,8 +218,59 @@ describe("RUST_SOURCE", () => {
     expect(RUST_SOURCE.test("D:/x/packages/cli/src/main.rs")).toBe(false)
     expect(RUST_SOURCE.test("D:/x/packages/desktop/apps/web/index.html")).toBe(false)
   })
-  test("the desktop binary allowance table starts empty", () => {
-    expect(RUST_BINARY_ALLOWANCES).toEqual([])
+})
+
+describe("RUST_BINARY_ALLOWANCES", () => {
+  test("the table is re-derived from the shipped desktop bytes, in lockstep with the audit", () => {
+    expect(RUST_BINARY_ALLOWANCES.length).toBe(23)
+    expect(RUST_BINARY_ALLOWANCES.every((allowance) => allowance instanceof RegExp && allowance.global)).toBe(true)
+  })
+  test("registered desktop binary contexts carry no leak", () => {
+    // Contexts extracted from the release-thin myopenbuild-desktop.dll bytes (T13 exit audit).
+    const raw = [
+      "null SID for \xc0\x00OpenCode Browser EngineLOCALAPPDATAAppDataLocal",
+      ", peak \xc0\x03 MB\x00OpenCode Browser Enginecrates\\browser-pane\\src\\frame.rs\x00",
+      "\x10\x00\x00\x00\x00\x00\x00\x00OpenCode BetaOpenCode Beta.exe\x00\x00",
+      "n't create the browser socket directory.OpenCode Browser Engineopencode-browser-engine.dllchrome_elf.dll",
+      " [host_pid=\xc0\x02] \xc0\x01.OpenCode Browser Enginelibcef.dlldxcompiler.dll",
+      "\x09\x00\x00\x00OpenCode GoOpenCode Go PlusOpenCode Go Teamsimage/png",
+      "OpenCode GoOpenCode Go PlusOpenCode Go Teamsdateapps\\desktop\\src\\session\\composer\\go_limit.rs",
+      "\xc0\x01:\xc0\x00OpenCode Browser Proxyfeatures\\browser\\src\\rpc\\tunnel.rs\x00info",
+      'headers: { "Content-Type": "application/json", "X-OpenCode-Mcp-App": "1" },',
+      'fetch("./doc", { headers: { "X-OpenCode-Mcp-App": "1" } })',
+      "OpenCode Office Engine\x00\x00\xa0J(",
+      "Signing in from another device?OpenCode FreeOpenCodeYour myopenbuild credentials will be stored on this server.",
+      "Your OpenCode Desktop data was not modified.",
+      "Your OpenCode Desktop data was not modified and is still in {{path}}.",
+      "{{count}} drafts could not be brought over from OpenCode Desktop",
+      "1 draft could not be brought over from OpenCode Desktop",
+      "Could not import settings and tabs from OpenCode Desktop after multiple attempts ({{why}}). Your OpenCode Desktop data was not modified.",
+      "Could not import settings and tabs from OpenCode Desktop ({{why}}). Close OpenCode Desktop and relaunch to try again; your data was not modified.",
+      "Could not import from OpenCode Desktop",
+      "Manage {{name}} in ConsoleReplaces OpenCode ConsoleSwitches temporarily control MCP connections",
+      '{\n "name": "OpenCode",\n "blend": {\n  "mode": "srgb",\n  "over": "v2-background-bg-base"\n },',
+      "(function(require, module, exports) {// OpenCode v2 (`oc-2`) theme palette resolver (`Theme.Resolve` returns sRGB)",
+      "    // Restrained Swiss / OpenCode v2 tinting: true warm charcoal base",
+      "    // Harmonious, quiet OpenCode v2 tokens:",
+      "// Unified Context tab in OpenCode v2 / Anomaly design language:",
+    ].join("\n")
+    expect(binaryBrandLeaks(raw, RUST_BINARY_ALLOWANCES)).toEqual([])
+  })
+  test("kept upstream names with a real boundary need no allowance", () => {
+    expect(binaryBrandLeaks("OpenCode Go\x00OpenCode Console\x00OpenCode Free\x00OpenCode Browser Proxy\x00", RUST_BINARY_ALLOWANCES)).toEqual([])
+  })
+  test("near-miss variants of every registered context still leak", () => {
+    expect(binaryBrandLeaks("\x00OpenCode Browser Engine is great\x00", RUST_BINARY_ALLOWANCES)).toHaveLength(1)
+    expect(binaryBrandLeaks("OpenCode Office Engine.app", RUST_BINARY_ALLOWANCES)).toHaveLength(1)
+    expect(binaryBrandLeaks("\x00OpenCode Beta\x00", RUST_BINARY_ALLOWANCES)).toHaveLength(1)
+    expect(binaryBrandLeaks("\x00OpenCode GoPlus\x00", RUST_BINARY_ALLOWANCES)).toHaveLength(1)
+    expect(binaryBrandLeaks("OpenCode Browser Proxyother", RUST_BINARY_ALLOWANCES)).toHaveLength(1)
+    expect(binaryBrandLeaks("Replaces OpenCode ConsoleOther", RUST_BINARY_ALLOWANCES)).toHaveLength(1)
+    expect(binaryBrandLeaks("OpenCode FreeOpenCodeOther", RUST_BINARY_ALLOWANCES)).toHaveLength(1)
+    expect(binaryBrandLeaks("X-OpenCode-Mcp-App", RUST_BINARY_ALLOWANCES)).toHaveLength(1)
+    expect(binaryBrandLeaks("Welcome to OpenCode Desktop!", RUST_BINARY_ALLOWANCES)).toHaveLength(1)
+    expect(binaryBrandLeaks('"name": "OpenCode", "other": 1', RUST_BINARY_ALLOWANCES)).toHaveLength(1)
+    expect(binaryBrandLeaks("// OpenCode v2 is great", RUST_BINARY_ALLOWANCES)).toHaveLength(1)
   })
 })
 

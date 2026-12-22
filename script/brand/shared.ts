@@ -212,9 +212,52 @@ html,body,iframe{margin:0;padding:0;width:100%;height:100%;border:0;overflow:hid
 ]
 
 // Registered contexts allowed to carry a bare OpenCode inside compiled desktop binaries
-// (exe/dll). Empty until the exit tasks re-derive entries from real build bytes;
-// binaryBrandLeaks applies them with the same whole-span coverage check as BINARY_ALLOWANCES.
-export const RUST_BINARY_ALLOWANCES: ReadonlyArray<RegExp> = []
+// (exe/dll), re-derived from the release-thin myopenbuild-desktop.dll bytes at the Phase 2
+// exit audit (T13). binaryBrandLeaks applies them with the same whole-span coverage check as
+// BINARY_ALLOWANCES. String-pool entries run into the next entry's bytes without a separator,
+// so a kept name's LEAK_PATTERN lookahead loses its word boundary and each entry anchors the
+// observed successor bytes; if a leak re-surfaces with different neighbors, re-derive from the
+// new bytes rather than widening an entry.
+export const RUST_BINARY_ALLOWANCES: ReadonlyArray<RegExp> = [
+  // Official engine bundle names (RUST_FILE_ALLOWANCES registers the same literals for the
+  // browser-pane/office installers); each anchors the pool successor observed in the dll.
+  /OpenCode Browser EngineLOCALAPPDATA/g, // pool: engine name + LOCALAPPDATA env name (installer.rs)
+  /OpenCode Browser Enginecrates\\browser-pane\\src\\frame\.rs/g, // pool: engine name + panic location
+  /OpenCode Browser Engineopencode-browser-engine\.dll/g, // pool: engine name + engine dll name
+  /OpenCode Browser Enginelibcef\.dll/g, // pool: engine name + the CEF dll list
+  /OpenCode Office Engine\x00\x00/g, // office installer pool entry, NUL-terminated
+  // Official Electron install names (cookies/icons.rs), pool-adjacent: only the first name's
+  // OpenCode has a leading word boundary, so the run leaks once.
+  /OpenCode BetaOpenCode Beta\.exe/g,
+  // Kept upstream integration names (Go/Console/Free) and the Browser Proxy realm whose pool
+  // run defeats LEAK_PATTERN's kept-name lookahead (no boundary before the next entry).
+  /OpenCode GoOpenCode Go PlusOpenCode Go Teams/g, // go_limit pool run (two dll sections)
+  /OpenCode Browser Proxyfeatures\\browser\\src\\rpc\\tunnel\.rs/g, // proxy realm + panic location
+  /OpenCode ConsoleSwitches temporarily/g, // "Replaces OpenCode Console" locale + next pool entry
+  /OpenCode FreeOpenCodeYour myopenbuild credentials/g, // connect scenes: kept Free tier + upstream provider name
+  // Functional MCP app host request header (RUST_FILE_ALLOWANCES exempts the whole HOST_HTML
+  // body in source; the binary carries the page verbatim).
+  /"X-OpenCode-Mcp-App": "1"/g,
+  // Official-app storage seed messages (rune.storage.seed*, LOCALE_KEY_ALLOWANCES-registered):
+  // the embedded English catalog names the official OpenCode Desktop data directory.
+  /Your OpenCode Desktop data was not modified\./g, // seedDroppedDrafts.description + descriptionFinal tail
+  /Your OpenCode Desktop data was not modified and is still in \{\{path\}\}/g, // descriptionPath
+  /drafts? could not be brought over from OpenCode Desktop/g, // titleMany/titleOne
+  /Could not import settings and tabs from OpenCode Desktop after multiple attempts/g, // descriptionFinal head
+  /Could not import settings and tabs from OpenCode Desktop \(\{\{why\}\}\)/g, // descriptionRetry head
+  /Close OpenCode Desktop and relaunch to try again/g, // descriptionRetry tail
+  /Could not import from OpenCode Desktop/g, // seedFailed.title
+  // Upstream design-language identity inside the pinned rune-theme-opencode git dependency
+  // (themes/opencode/assets/theme.json); the fork's own theme.json/themes.json ship "myopenbuild".
+  /"name": "OpenCode",\n "blend": \{\n  "mode": "srgb",\n  "over": "v2-background-bg-base"/g,
+  // Upstream design-language citations in builtin plugin comments (plugins/context/*.js):
+  // comments are not display strings (the source audit scans literal bodies only), and raw
+  // binary text cannot separate them, so each entry anchors the exact comment text.
+  /\/\/ OpenCode v2 \(`oc-2`\) theme palette resolver/g,
+  /Restrained Swiss \/ OpenCode v2 tinting/g,
+  /Harmonious, quiet OpenCode v2 tokens/g,
+  /Unified Context tab in OpenCode v2 \/ Anomaly design language/g,
+]
 
 /** Whether a file-level allowance exempts exactly this literal body in this file. */
 export function rustFileAllowed(file: string, body: string): boolean {
