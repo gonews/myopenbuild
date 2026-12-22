@@ -378,6 +378,19 @@ wasm note (T8 residual corrected): standalone `cargo check -p opencode-desktop -
 apps/web — feature-unification artifact, NOT a code defect). Official gate
 `web.ps1 -Check` builds opencode-web with unified features → green. Use the official gate.
 
+#### T11 icon faces from the fork master — `c60d36ce9c`
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `packages/desktop/icons/{app-icon.png,README.md}` | Fork master restored byte-exact from origin/main (blob 1ad1b848…, 1024×1024 RGBA); README marks Tauri flow retired (current flow = script/brand/icons.ts); Tauri channel trees NOT restored | Master is fork-owned — upstream icon churn never adopted; restore via `git checkout origin/main -- <path>` (byte-exact), never pwsh `>` redirection |
+| `script/brand/icons.ts` + `icons.test.ts` (12 new) | --channel truly selects (prod→icon-prod, dev→icon-dev, beta→assets/icon/+root ico/icns); channel-independent faces (base/stray/PWA) always; tauri isolated temp project (ico/icns/32/64/128/128@2x) + sharp (art-512/icon.png/icon-1024/linux/PWA); --logo absolutized (fixes temp-cwd relative-path bug); web faces (Phase 1 favicon/social-share) logic verbatim but **--web opt-in** (protects packages/ui faces from desktop master; zero default callers verified) | Upstream icons.ts churn: keep channel mapping + --web gate; re-run both channels after master changes (idempotent) |
+| `apps/desktop/assets/{icon-prod,icon-dev,icon}/`, root ico/icns, stray-icon.icns, `apps/web/pwa/icons/*` | All Rune faces regenerated from single master (origin/main dev/beta/prod common files blob-identical → one master for all channels; dev extra icon-1024); ico 6 entries 16–256 32bpp; icns ic07–ic14+legacy; linux 8 sizes; maskable opaque master-sampled bg #131315 + 80% safe area (PWA spec; baseline was full-bleed pink); icon.png=512 per baseline layout parity (1024 lives in icon-1024.png) | Consumption paths pinned: 4 build.rs + tray.rs + boot.rs + package.ps1 L245/pgo.ps1 L123 art-512 + package-linux.sh + bundle.sh/build-app.sh + badges.rs stray + manifest/index.html; rerun-if-changed via rune_update resources.rs |
+| Square*Logo/StoreLogo skipped; `assets/icon/build.py` deleted | Tauri MSIX assets zero Rune consumers (grep-verified, negative test pins it); build.py zero refs, all three functions superseded by icons.ts; **Apple-grid inset/shadow rule retired with it** (macOS look = Phase 4) | Never re-add MSIX faces without a consumer; Phase 4 mac decides inset/shadow |
+
+Phase 4 residuals added: icon-prod/icon.icon/ Liquid Glass bundle skipped (icon.json L4/L7
+two "OpenCode" display names kept — check.ts does not scan assets JSON); Apple-grid
+inset/shadow macOS appearance decision; bundle.sh/build-app.sh actool icon.icon path.
+
 ## Functional whitelist (KEEP — never sweep)
 
 Deliberately not rebranded; renaming would break behavior or upstream merges:
@@ -650,7 +663,8 @@ fileURLToPath infra adaptation — not added logic.
   (.rs group zero unexempted; crash/log prefixes lockstep; P2.6 manifests/frame key/dictation).
   Remaining: ~~wordmark/splash assets + egg removal per my.2 (T10)~~ **done T10
   `5420cee4e5`+`4b333be224`** (fork 330×42 grid pixel-verified; egg crate + wiring + 192 keys
-  removed, cert bit 10/skip bit 12 holes kept); icons (T11).
+  removed, cert bit 10/skip bit 12 holes kept); ~~icons (T11)~~ **done T11 `c60d36ce9c`**
+  (fork master byte-exact restore; all Rune faces regenerated; icon.icon Liquid Glass = Phase 4).
   ~~web UI (`apps/web` WASM) + plugins JS/locales + metadata (T9)~~ **done T9**.
 - ~~Desktop plugin display boundary: `plugins/{ssh,wsl}` UI strings/locales display values/
   whatsnew changelog URL~~ **done T9 `b4a6f75515`+`f68ea3ddd0`** (8 plugins swept, updater

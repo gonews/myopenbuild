@@ -938,9 +938,9 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
 **目标**：设计 L92；P2.10。
 
 **Steps:**
-- [ ] 恢复 master（origin/main icons/app-icon.png + README + 通道参考集判定）
-- [ ] icons.ts Rune 面扩展（tauri ico/icns/Square* + sharp png/linux/art-512/web pwa；--channel 真正选择通道；icon.icon 跳过登记）
-- [ ] 验证（icons.ts prod+dev 生成 + 尺寸表抽查 + 构建嵌入 + fixture 窗口图标目视）与提交 + 控制器记账
+- [x] 恢复 master（origin/main icons/app-icon.png + README + 通道参考集判定）
+- [x] icons.ts Rune 面扩展（tauri ico/icns/Square* + sharp png/linux/art-512/web pwa；--channel 真正选择通道；icon.icon 跳过登记）
+- [x] 验证（icons.ts prod+dev 生成 + 尺寸表抽查 + 构建嵌入 + fixture 窗口图标目视）与提交 + 控制器记账
 
 ### 步骤
 
@@ -1429,3 +1429,52 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
   --version 横幅不变；隔离 fixture 35s 存活首帧渲染 0 panic（端口 3084 在任 live server
   占用 + browser-engine 47981 拒绝均环境性优雅处理）。
 - **registry**：T10 surgical 子节已登记；my.2 闭合；wasm residual 归因修正。
+
+### Task 11 — APPROVE（spec review A1–D17 全 PASS，无修复项；三大偏差裁定正当）
+
+- **Commit**：`c60d36ce9c` feat(brand): regenerate rune icon faces from the fork master
+  （58 文件 +318/−94）。
+- **master 恢复字节级一致**：app-icon.png blob `1ad1b848…` origin/main↔HEAD↔工作树三方相同
+  （787686 B，1024×1024 RGBA）；README 恢复 + Tauri 退役标注（现流程 icons.ts）；
+  main 的 android/ios/dock/Square* 通道树未整体恢复（icons/ 仅 master+README）。
+- **dev 配方决策（逐 blob 证据）**：origin/main dev/beta/prod 三套共同文件 blob 逐一相同
+  （dev=beta 树哈希 `5291a9d8…`；prod 唯一差异 = 多出 icon.icon/ Liquid Glass 子树）→
+  **单一 master 供所有通道**，dev 面 = prod 同源（dev 额外 icon-1024）。
+- **icons.ts 扩展**：基线 --channel 仅校验不选目录（L11–15 明言）→ 现真选择
+  （prod→icon-prod、dev→icon-dev、beta→assets/icon/+根 ico/icns）；通道无关面
+  （base 集/stray/PWA）每次必生成；tauri 隔离临时项目（mkdtemp+私有 package.json 不触
+  workspace lockfile）供 ico/icns/32/64/128/128@2x，sharp 供 art-512/icon.png/icon-1024/
+  linux/PWA；--logo resolve 绝对化（修复基线 tauri 子进程 tmp cwd 相对路径必然失败的潜在 bug）；
+  4 纯函数 + 尺寸表常量导出供测试；icons.test.ts 12 例（通道映射/尺寸/面清单/负向 Square 排除）。
+- **三大偏差裁定（reviewer 完整事实链）**：
+  ①**--web opt-in 正当**——基线 web 面（favicon-v3/social-share 等）每次默认生成；现逻辑逐字
+  保留仅门控；全仓 grep（含 .github 显式补扫）零 CI/scripts 调用方依赖默认 web 面；
+  **opt-in 恰好保护 Phase 1 已品牌化 packages/ui 面不被 desktop master 覆盖**（计划步骤 4 意图）；
+  packages/ui favicon/social-share 定向 diff 空；apps/web/pwa/icons 7 文件再生成属计划输出面。
+  ②**Square*Logo/StoreLogo 跳过正当**——全仓 grep 仅计划文本 + 测试负向断言 2 处匹配，
+  Rune 布局零消费（Tauri MSIX 资产），测试固化决策。
+  ③**build.py 删除正当**——全仓零引用；Apple-grid inset/软阴影 + magick ico + linux Lanczos
+  三职能均被 icons.ts 取代；**Apple-grid inset/shadow 规则随之退役**（新 icns tauri 满版风格，
+  macOS 观感 Phase 4 范畴）。
+- **输出面 + 消费路径全核**：icon-prod 16/icon-dev 17/base 10+根 ico/icns/stray/PWA 7；
+  消费点逐一核实（desktop/thin/library/installer 四 build.rs、tray.rs 32x32、boot.rs icns、
+  package.ps1 L245 + pgo.ps1 L123 art-512、package-linux.sh L151–156 linux 8 尺寸、
+  bundle.sh/build-app.sh icns、badges.rs stray、manifest 5 图标 + index.html favicon）；
+  嵌入 rerun-if-changed 由 rune_update resources.rs L71/86 发出。
+- **尺寸表独立字节解析**：3 ico 均 6 entries 16/24/32/48/64/256 全 32bpp PNG 内嵌且
+  prod=dev=root SHA256 相同；icns ic07–ic14+legacy 表内嵌 PNG 尺寸逐一吻合；stray 单 ic08=256
+  （基线 ic13=256，find.rs icns_png "≥256 取最小"等效）；linux 8 尺寸×3 目录全对；art-512=512。
+  **icon.png 实测 512 = 基线布局 parity**（计划"1024"措辞不准，1024 由 icon-1024.png 承载——
+  布局 parity 优先，记录）。
+- **maskable 规则升级（决策记录）**：基线满版无安全区 + 旧上游粉调底 (255,169,168) →
+  新不透明 3 通道 master 采样底（实测 **#131315**，implementer 报告 #121215 措辞小疵）+
+  80% 安全区居中（m512 内容盒 410×410）——符合 PWA maskable 规范；apple-touch 180 不透明。
+- **residual（Phase 4 mac 登记）**：icon-prod/icon.icon/ Liquid Glass bundle 跳过；
+  icon.json L4/L7 两处 "OpenCode" 显示名保留（check.ts targets 不扫 assets JSON，exit 0 一致）；
+  Apple-grid inset/shadow 观感规则退役待 Phase 4 mac 裁定。
+- **验证（双份）**：icons.ts prod+dev exit 0 **重跑幂等（git status 仍洁净）**；
+  bun test **114 pass 0 fail**（102 旧 + 12 新，395 expect）；brand check exit 0（3123 文件）；
+  cargo build -p opencode-desktop -p opencode-rune-setup exit 0（重嵌入触发）；
+  --version 横幅不变；隔离 fixture 首帧 1132ms、cn.myopenbuild.desktop.local、0 panic
+  （端口 3084 在任服务占用环境性）。
+- **registry**：T11 surgical 子节已登记；icons pending 闭合；Phase 4 residual 追加。
