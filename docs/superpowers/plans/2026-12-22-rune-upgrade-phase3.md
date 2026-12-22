@@ -1075,7 +1075,7 @@ else if (command === "engine-mirror") {
 
 ③ 头部注释中 beta 相关描述（如有）删除；`plan.feed` 相关旧 electron-builder 措辞删除。
 
-- [ ] **Step 6: 干跑验证（T6 engine.ts 落地后执行）**
+- [x] **Step 6: 干跑验证（T6 engine.ts 落地后执行）**
 
 > 注：本步骤依赖 T6 的 engine.ts（import 解析）。执行顺序上 T5 代码完成后先 commit，T6 完成后回到本步骤跑干跑；或 T5/T6 由同一 implementer 批次连续完成后再跑。控制器在 T6 记账时确认本步骤证据。
 
@@ -1122,7 +1122,7 @@ git commit -m "feat(mb): sign releases and wire engine-mirror pipeline"
 
 **背景**：引擎镜像（设计 §4/§5）：拉上游 index → 选 fork 兼容 revision 版本 → 下载选中平台产物 → sha256 验证 → URL 重写到 fork origin → 出镜像 index（top=兼容版、history=[]、distribution 保留 `opencode`）。产物字节不动 → 客户端 Authenticode 钉照样验。Rust 侧 RELEASE_SOURCE 8 处 URL 换 host，**路径与 app slug 不动**（契约 §7）。engine-revision guardrail 输入集从 apps/browser-engine 依赖图派生，source.rs 属 app 侧不在其中 → 不触发 revision bump（出口门 --list 验证）。
 
-- [ ] **Step 1: 写 engine.test.ts（先失败）**
+- [x] **Step 1: 写 engine.test.ts（先失败）**
 
 `script/mb/engine.test.ts`：
 
@@ -1221,7 +1221,7 @@ describe("mirrorIndex", () => {
 
 跑：`cd script/mb; bun test engine.test.ts` → 预期 FAIL（engine.ts 不存在）。
 
-- [ ] **Step 2: 写 engine.ts**
+- [x] **Step 2: 写 engine.ts**
 
 `script/mb/engine.ts`：
 
@@ -1363,7 +1363,7 @@ export async function engineMirror(opts: {
 }
 ```
 
-- [ ] **Step 3: 测试全绿**
+- [x] **Step 3: 测试全绿**
 
 ```pwsh
 cd script/mb
@@ -1372,7 +1372,7 @@ bun test
 
 预期：engine.test 全套件 pass + 既有全绿。
 
-- [ ] **Step 4: Rust SOURCE 常量 8 处改指**
+- [x] **Step 4: Rust SOURCE 常量 8 处改指**
 
 `packages/desktop/crates/browser-pane/src/source.rs`：四处 `"https://opencode.ai/update/api/{latest|dev}/browser-engine/opencode"` → `"https://myopenbuild.com/update/api/{latest|dev}/browser-engine/opencode"`（L55 stable/latest、L58 dev、L63 None-debug、L70 local-debug；**路径段与 app slug `opencode` 保留**——契约 §7）。头部注释 L4 `opencode.ai/update` 措辞改为 `myopenbuild.com/update`（描述信封来源；注释不受 brand check 扫描，但保持事实准确）。
 
@@ -1380,20 +1380,20 @@ bun test
 
 **不动**：DEV_TRUST 各平台钉（`publisher:Anomaly Innovations, Inc https://anoma.ly/`、`publisher:5NZ4Q7NXJ4`）、TARGET 常量、CEF_TRUST 机制、debug env 覆盖机制。
 
-- [ ] **Step 5: 构建验证 + guardrail 输入集核验**
+- [x] **Step 5: 构建验证 + guardrail 输入集核验**
 
 ```pwsh
 # cwd = packages/desktop
 # 注：裸 -p browser-pane 不含 engine 特性（source.rs 被 cfg 排除且 office 缺 Win32_Security
 # 特性统一——上游自带潜在缺陷，residual 登记），用等价特性集才真正编译 source.rs：
-cargo build -p browser-pane --features browser-pane/engine -p opencode-feature-office 2>&1 | Tee-Object D:\tmp\p3-t6-build.log
+cargo build -p browser-pane --features browser-pane/engine -p opencode-feature-office 2>&1 | Tee-Object D:\tmp\p3-t6-build-engine.log
 bun scripts/guardrails/engine-revision.mjs --list
 bun scripts/guardrails/office-engine-revision.mjs --list
 ```
 
 预期：构建 exit 0 零新警告；两个 `--list` 输出均**不含** browser-pane/src/source.rs 与 office engine/source.rs（app 侧不在引擎输入集）→ 无需 revision bump。若 --list 参数不存在，读脚本头部用法后以正确参数列输入集。
 
-- [ ] **Step 6: 真实镜像干跑（windows-x64 子集，dev channel）**
+- [x] **Step 6: 真实镜像干跑（windows-x64 子集，dev channel）**
 
 ```pwsh
 bun script/mb/release.ts engine-mirror --out D:\tmp\p3-t6-mirror --channel dev --platforms windows-x64 --binary-origin https://myopenbuild.oss-cn-beijing.aliyuncs.com
@@ -1401,14 +1401,14 @@ bun script/mb/release.ts engine-mirror --out D:\tmp\p3-t6-mirror --channel dev -
 
 预期：下载 browser cef+wrapper+combined（~400MB）与 office（~15MB）产物，逐条 `sha256 ok`；出 `update/api/dev/{browser,office}-engine/opencode` 两 feed；读 feed 确认 version=158.0.7-69 / 0.5.1-11、history=[]、URL 指 OSS engines/ 路径。网络受阻则 --offline 不适用（需真下载）——登记 BLOCKED 升级。
 
-- [ ] **Step 7: 回跑 T5 Step 6 干跑（若尚未跑）+ Commit**
+- [x] **Step 7: 回跑 T5 Step 6 干跑（若尚未跑）+ Commit**
 
 ```pwsh
 git add script/mb/engine.ts script/mb/engine.test.ts packages/desktop/crates/browser-pane/src/source.rs packages/desktop/features/office/src/engine/source.rs
 git commit -m "feat(mb): mirror upstream engine feeds to fork origin"
 ```
 
-**控制器记账**：勾选 + 执行记录（镜像版本/字节数/sha256、--list 证据、T5 干跑证据）+ registry T6 条目 + residual 全平台镜像 Phase 4 前置。
+**控制器记账**：✅ commit `a7dcf090a2`（4 files, +235/-10）；spec review 1–7 SPEC COMPLIANT + 镜像字节独立复核 4/4 一致；项 8 证据追认：成功构建日志 = `D:\tmp\p3-t6-build-engine.log`（等价特性集，Finished 27.49s 零警告），`p3-t6-build.log` = 裸 -p 失败日志（上游缺陷证明链），`p3-t6-baseline.log` = stash 复现。T5 Step 6 干跑证据齐全（sequence 1→2→回滚 die、upload dry、verify GET die）已勾选。执行记录见文末。residual：office Cargo.toml 缺 Win32_Security（上游自带）+ 全平台镜像 Phase 4 前置。
 
 ---
 
@@ -1994,3 +1994,16 @@ git commit -m "docs: close phase 3 plan and registry"
 - **Step 6 干跑未跑**（依赖 T6 engine.ts）：staging D:\tmp\p3-t5-stage（my.0 硬链接重标 mb1）、feed 3 targets sequence=1、--prev-manifest→2、--sequence 1→die、upload dry、verify GET die 证据——T6 记账时补齐。
 - T8 前置核验与修正：runner exe（target/debug/opencode-desktop.exe，9:23 构建）**早于 T3 信任替换（21:40）**——计划 T8 Step 4 改为无条件重建（否则 E2E 用旧信任策略必验签失败）；存储断言依据确证：state 表 schema name/key/value（opencode-storage schema.rs L74）、NAMESPACE plugin.updater（store.rs L21）、keys ready/rune.lastSequence/rune.sequencesByChannel/rune.stagedBundle/rune.installedRelease（store.rs L23-29）。
 - T6 补充核验：office-engine-revision.mjs 同样支持 --list（L10/L62），计划 T6 Step 5 已含两个 guardrail 输入集核验。
+
+### T6 — engine.ts 镜像 + SOURCE 改指（闭合，含 T5 Step 6 干跑）
+
+- implementer DONE_WITH_CONCERNS（两项均裁定为非任务缺口）；spec review 1–7 SPEC COMPLIANT，项 8 证据位置偏差由控制器追认。
+- TDD 红：Cannot find module './engine'（0 pass / 1 fail / 1 error）；绿：28 pass / 0 fail（21 + engine 7，80 expect）。
+- commit `a7dcf090a2`（4 files, +235/-10）；两 source.rs 各恰 5 行（4 URL + 1 注释）；opencode.ai/update/api 零残留；DEV_TRUST/CEF_TRUST/debug env/beta 分支未动。另有 4 处 doc 注释提及信封格式名（browser L240/367、office L153/307）按规格保留。
+- **concern ①裁定（upstream-owned residual）**：裸 `cargo build -p browser-pane -p opencode-feature-office` 失败 E0432 CreateJobObjectW（office process.rs:274）——office Cargo.toml 缺 Win32_Security 特性，文件与 v2.6.5 逐字节一致（git diff 为空），完整 app 构建经 browser-pane/engine 特性统一掩盖。stash 重建复现证明预先存在（p3-t6-baseline.log）。零代码改动，registry residual 登记。等价验证 `--features browser-pane/engine` → p3-t6-build-engine.log Finished 27.49s 零警告（追认为项 8 证据；p3-t6-build.log 保留为失败证明链）。
+- **concern ②裁定（计划命令偏差，非 bug）**：回滚守卫只对比 --prev-manifest 传入的已发布 manifest；`--sequence 1` 无该 flag 按设计被接受。implementer 用 --prev-manifest 重建 seq=2 后带 flag 复现 die，证据有效；计划命令已修正。
+- guardrail 输入集：engine-revision --list 6 项、office-engine-revision --list 39 项，均不含两 source.rs → 无需 revision bump。
+- 镜像干跑（dev/windows-x64）：4 条 sha256 ok，总 353,474,565 B（cef 146,740,824 / wrapper 5,321,725 / combined 185,774,285 / office 15,634,731）；feed version 158.0.7-69 / 0.5.1-11、history=[]、distribution=opencode、URL 指 OSS engines/；**审查独立 Get-FileHash 复核 4/4 一致**。上游 CEF basename 本无 -69（OpenCode-Browser-CEF-158.0.7-windows-x64.tar.zst），镜像按设计保留。
+- T5 Step 6 干跑证据（D:\tmp\p3-t5-feed）：plan dev/dev/false；feed seq=1（3 targets 各带 base64 signature + OSS URL）→ --prev-manifest seq=2 → --sequence 1 --prev-manifest die does not advance（exit 1，不写文件）；upload dry 3 产物 + .published → oss://myopenbuild/releases/2.6.5-mb1/；verify 真 GET http://127.0.0.1:1 → ECONNREFUSED die（本地存在门先过）。种子从未打印。
+- 非阻塞观察：revisionOf 对空第四段（"158.0.7-"）Number("")=0 返回 0；pin 69/11 无实际影响。
+- T7 锚点预核验：契约 §4 L107-108 / §5 L130-138 / §6 L158-160 / §8 表 L178（公钥行）L181（sequence 行）；trying L16 两处 URL、releasing L9 host+显示名确证。

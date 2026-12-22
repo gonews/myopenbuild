@@ -812,6 +812,27 @@ reserved); engine mirrors keep upstream Authenticode bytes (url not in any signi
   tree + blockmap retired; verify covers unified feed paths + engine feeds; engine-mirror dispatch
   added (engine.ts lands T6); CHANGELOG-my.md gains v2.6.5-mb1 practice section; beta/yml/sha512
   zero residue; npm/npm-visible untouched; 21 tests green). Dry-run rehearsal deferred to T6 close.
+- ~~Engine mirrors: `script/mb/engine.ts` + Rust RELEASE_SOURCE re-point (8 URLs, paths/app slug
+  KEEP)~~ **done T6 `a7dcf090a2`** (TDD 7 tests; mirror picks pinned-compatible revisions
+  browser 158.0.7-69 / office 0.5.1-11 from upstream history, downloads + sha256-verifies bytes
+  untouched, rewrites URLs to fork origin, history=[], distribution `opencode` KEEP; browser-pane
+  + office source.rs 4 URLs each → myopenbuild.com/update/api, DEV_TRUST/CEF_TRUST/debug-env/beta
+  branch KEEP; both engine-revision guardrail input sets exclude source.rs → no revision bump;
+  real dev/windows-x64 mirror dry-run 337 MiB 4/4 sha256 ok, independently re-verified; T5 feed
+  dry-run sequence 1→2→rollback-die + upload dry + verify GET die). Build via
+  `--features browser-pane/engine` equivalence (see residual below); 28 tests green.
+
+Phase 3 residuals (deliberate deferrals):
+- `features/office/Cargo.toml` windows features lack `Win32_Security` (windows 0.62 gates
+  `CreateJobObjectW`): **upstream-owned latent defect** (file byte-identical to v2.6.5; full app
+  builds mask it via feature unification through browser-pane/engine). Standalone
+  `-p opencode-feature-office` builds fail E0432 at process.rs:274; zero code change per the
+  upstream-owned precedent; evidence D:\tmp\p3-t6-build.log + p3-t6-baseline.log (stash repro).
+- release.yml EXPECTED_PUBLISHER regex + verify-windows job adaptation to unsigned mode = Phase 4.
+- Full-platform engine mirrors (win-arm64/linux/mac) = Phase 4 release prerequisite.
+- Site asset deployment (/update/api/*, changelog.json, manifest.json) = Phase 4/5.
+- Browser pane GUI render assertion, if T9 falls back to install evidence = Phase 5 §6.5 must-verify.
+- ocpatch deltas / staged rollout = later optimization.
 
 ## CI & verification gates
 
