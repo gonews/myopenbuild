@@ -986,11 +986,11 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
 **目标**：设计 L97–100；P2.11。默认仍用户级；自动更新不受影响；不碰上游安装。
 
 **Steps:**
-- [ ] windows-sys features（Win32_UI_Shell/Win32_System_Com）+ Stage::Directory + BROWSE/INSTALL_DIR 按钮 id
-- [ ] browse_folder COM 文件夹选择器（RAII + SAFETY 注释；FOS_PICKFOLDERS）
-- [ ] Wizard owned location + resolve 重解析 + TDM_SET_ELEMENT_TEXT + 错误保留旧路径 + Welcome/Directory 导航
-- [ ] main.rs doc + 静默路径零改动确认
-- [ ] 验证（构建 + 实跑①默认②自定义③非法路径④取消 + 卸载清理）与提交 + 控制器记账
+- [x] windows-sys features（Win32_UI_Shell/Win32_System_Com）+ Stage::Directory + BROWSE/INSTALL_DIR 按钮 id
+- [x] browse_folder COM 文件夹选择器（RAII + SAFETY 注释；FOS_PICKFOLDERS）
+- [x] Wizard owned location + resolve 重解析 + TDM_SET_ELEMENT_TEXT + 错误保留旧路径 + Welcome/Directory 导航
+- [x] main.rs doc + 静默路径零改动确认
+- [x] 验证（构建 + 实跑①默认②自定义③非法路径④取消 + 卸载清理）与提交 + 控制器记账
 
 ### 落点
 
@@ -1478,3 +1478,58 @@ x-height y6–36，ascender y0，descender y42，counter 下半 weak）。
   --version 横幅不变；隔离 fixture 首帧 1132ms、cn.myopenbuild.desktop.local、0 panic
   （端口 3084 在任服务占用环境性）。
 - **registry**：T11 surgical 子节已登记；icons pending 闭合；Phase 4 residual 追加。
+
+### Task 12 — APPROVE（spec review A1–E17 全 PASS，无修复项；my.3 闭合）
+
+- **Commit**：`384a3f9ff2` feat(desktop): add installer directory selection per my.3
+  （4 文件 +241/−26：pages.rs 490 行/install.rs 单 hunk/Cargo.toml features/main.rs doc）。
+- **状态机**：Welcome INSTALL→Directory→INSTALL_DIR `running()?Running:Installing`（原 Welcome
+  逻辑逐字迁移）；Running CLOSE_AND_INSTALL→Installing 不变；Installing 拦截按钮+禁 Cancel+
+  marquee；Done FINISH→launch(wizard.location.root()) 用 browse 后新路径；退出码 Done/0、
+  Failed/1、其余/2。BROWSE=103/INSTALL_DIR=104；instruction/content/footer（"Installs in {}
+  for your Windows account only."）/TDCBF_CANCEL_BUTTON 全落地；Wizard.location owned
+  InstallLocation（run 收值，install.rs L154 clone），Wizard.p 保持引用。
+- **手写 COM vtable（重点，三方独立核实零错位）**：windows-sys 0.61.2 全源码无
+  IFileOpenDialog/IShellItem/IFileDialog → 手写 vtable 镜像 rune-host win_com/shell.rs；
+  reviewer 对照 mingw shobjidl.h + windows-0.62.2 元数据三方一致：**IFileDialog 27 槽 +
+  IFileOpenDialog GetResults(27)/GetSelectedItems(28) = 29 槽全覆盖**（installer 不调用后二者）；
+  Show=3/SetOptions=9/GetOptions=10/SetTitle=17/GetResult=20/GetDisplayName=5 编译期断言；
+  IID d57c7288…/CLSID dc1c5a9c… 头文件核实。Com RAII Drop Release 先于 CoUninitialize；
+  CoInitializeEx RPC_E_CHANGED_MODE 容错（仅对自己成功的 init uninit）；PWSTR CoTaskMemFree
+  配对；每 unsafe SAFETY；HRESULT 全分支 ≠S_OK→None；FOS_PICKFOLDERS|FORCEFILESYSTEM|
+  PATHMUSTEXIST（0x20/0x40/0x800 源码核实）。
+- **resolve 复用零新 API**：InstallLocation::resolve(p, Some(&chosen), false)——checked_path_for
+  + validate_location（共享 Electron 目录/跨通道守卫）；Ok→替换 location+TDM_SET_ELEMENT_TEXT
+  content+footer；Err→仅 content 显错保留旧路径不导航；win-install crate 零 diff。
+  **常量裁定**：任务文本 TDT_CONTENT 误称，实为 TDE_CONTENT=0/TDE_FOOTER=2/
+  TDM_SET_ELEMENT_TEXT=1132（双 crate 源码核实，代码全符号引用无硬编码）。
+- **静默路径零改动证明**：install.rs 全 diff 单 hunk 位于 !args.silent 分支（clone 调用点）；
+  Args::parse/install/resolve/prestage/unpack/swap/flush/launch/first_start 逐字节不变；
+  pages::run 全仓唯一调用点 = 非静默分支；--stage 早退/--updated 强制 silent 均不经 pages。
+  Cargo.lock 零 diff（features 不入 lock）。
+- **实跑四场景（implementer 跑 + reviewer 现状复核）**：①--dir D:\tmp\p2-t12-custom /S
+  exit 0、HKCU-only（HKLM 无 fork 键）、InstallLocation=自定义根、installed exe 横幅
+  "myopenbuild 2.6.5-my.0 (dev)"、first_start 21ms；②非法共享目录 exit 1 "Cannot install
+  into the shared Electron directory."（location.rs L70 逐字一致）、resolve Err 先于
+  create_dir_all 零目录创建；③Browse/错误/取消代码路径双份审查一致（UI 实跑留 T13）；
+  ④上游 opencode:// + ai.opencode.desktop 键三快照（前/装后/清理后）逐字节一致。
+- **清理 + 环境事实（T13 必读）**：自定义目录卸载删除、cn.myopenbuild.desktop.dev 键移除；
+  **用户预存 fork dev2 安装**（D:\Application\myopenbuild\dev2，快捷方式 2026-12-19 创建）
+  的 myopenbuild:// scheme 被卸载删除后**已按基线恢复** `"D:\Application\myopenbuild\dev2\myopenbuild.exe" "%1"`
+  （reviewer 注册表只读核实 + dev2 exe 存在）——**T13 安装器实跑必须快照 scheme 并在清理后
+  恢复该基线值，绝不触碰 dev2 安装本体**；上游 OpenCode Electron/CLI 在任运行（端口 3084）。
+  误触 GUI 事件（setup --version 落交互向导立即杀）无副作用（Welcome 页 Install 前不写盘）。
+- **打包产物（T13 复用评估）**：D:\tmp\p2-t12-pkg 三产物 setup.exe 215,139,328 B
+  （FileVersion 2.6.5-my.0 "myopenbuild Dev Setup"）+ tar.zst + zip；stage 已归档删除
+  （package.ps1 L273）；payload 布局 zip 中央目录核实：myopenbuild-desktop.exe 363,520 B（thin）
+  + .dll 205,587,456 B + myopenbuild-cli.exe 276,111,872 B + cli.version + i18n 44 语言
+  (.txt+.spans) + notification-icon.png + LICENSE/THIRD_PARTY；package.ps1 L238 --version
+  冒烟门过；**commit 定格后 HEAD 未变 → 产物即最终 HEAD 构建**（T13 若 desktop 代码不再变
+  可直接复用；-StageOnly 可快速重 stage）。
+- **验证（双份）**：cargo build -p opencode-rune-setup exit 0 零警告；desktop build 零新警告；
+  brand check exit 0（3123 文件）；114 pass/0 fail；--version 横幅不变；Rule 8 全文件 ≤800。
+- **reviewer 非阻塞观察**：任务文本"IFileOpenDialog 无新方法"句不准确（实有 GetResults/
+  GetSelectedItems，installer 不调用）；Ok(None) 在 updated=false 不可达（防御 no-op）；
+  Welcome footer 显初始路径无回退导航——均无实际影响。D11 独立静默重跑按允许条款跳过
+  （保护 dev2 scheme，证据链完整）。
+- **registry**：T12 surgical 子节已登记；my.3 pending 闭合；dev2 环境事实入库。

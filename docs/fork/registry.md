@@ -391,6 +391,21 @@ Phase 4 residuals added: icon-prod/icon.icon/ Liquid Glass bundle skipped (icon.
 two "OpenCode" display names kept — check.ts does not scan assets JSON); Apple-grid
 inset/shadow macOS appearance decision; bundle.sh/build-app.sh actool icon.icon path.
 
+#### T12 installer directory selection (my.3) — `384a3f9ff2`
+
+| File | Intent | Merge checkpoint |
+| --- | --- | --- |
+| `apps/installer/src/pages.rs` (490 lines) | Stage::Directory (Welcome→Directory→Running/Installing); BROWSE=103/INSTALL_DIR=104; owned Wizard.location; hand-rolled IFileOpenDialog/IShellItem vtables (windows-sys 0.61.2 lacks them) mirroring rune-host win_com/shell.rs — 29 slots, compile-time size/offset asserts, SDK-layout verified; Com RAII Drop Release before CoUninitialize; RPC_E_CHANGED_MODE tolerated; CoTaskMemFree paired; SAFETY per unsafe; resolve reuse (no new validation API); TDE_CONTENT/TDE_FOOTER + TDM_SET_ELEMENT_TEXT=1132 (symbol refs, no hardcoded values) | Upstream installer churn: keep fork Directory page; **vtable asserts must track SDK layout** (re-verify against shobjidl.h on windows-sys bumps); error keeps old path, cancel stays |
+| `apps/installer/src/install.rs` | Single hunk in !args.silent branch: pages::run(location.clone()) — **silent path (--silent/--dir//D=/--updated/--stage) byte-identical, permanent invariant** | Any upstream install.rs merge: silent flow must stay untouched; pages only reachable non-silent |
+| `apps/installer/Cargo.toml` + `main.rs` | windows-sys features Win32_System_Com/Win32_UI_Shell (compile-time only, Cargo.lock unchanged); doc directory-page step (--dir/--silent semantics unchanged) | Features follow vtable needs |
+
+Environment fact (T13+ installer runs): user has a pre-existing fork dev2 install at
+D:\Application\myopenbuild\dev2 owning the myopenbuild:// scheme baseline
+(`"D:\Application\myopenbuild\dev2\myopenbuild.exe" "%1"`). Fork installer runs overwrite the
+scheme; **always snapshot before and restore this baseline after uninstall cleanup**; never
+touch dev2 itself. Upstream OpenCode Electron/CLI runs live (port 3084) — coexistence keys
+(opencode://, ai.opencode.desktop) must stay byte-identical across any fork installer run.
+
 ## Functional whitelist (KEEP — never sweep)
 
 Deliberately not rebranded; renaming would break behavior or upstream merges:
@@ -650,10 +665,14 @@ fileURLToPath infra adaptation — not added logic.
 - ~~Desktop ordering: `opencode-pickers` crate / `features/connect` `POPULAR` (②'s desktop port).~~
   **done T6 `b59ad4f19e`** (both POPULAR arrays prepend myopenbuild, 11 items lockstep;
   upstream ids/order kept; tagline/Go-hiding/FEATURED untouched).
-- Icons: `icons.ts` Rune exe-resource/web-asset surfaces from the same master
-  (`packages/desktop/icons/app-icon.png`, kept on `main`).
-- **Installer directory selection** (my.3 alignment, net-new Rust development):
-  `apps/installer/src/pages.rs` directory page + win-install support; default stays user-level.
+- ~~Icons: `icons.ts` Rune exe-resource/web-asset surfaces from the same master
+  (`packages/desktop/icons/app-icon.png`, kept on `main`).~~ **done T11 `c60d36ce9c`**
+  (master byte-exact restored; single-master recipe blob-proven; all Rune faces regenerated;
+  icon.icon Liquid Glass = Phase 4 residual).
+- ~~**Installer directory selection** (my.3 alignment, net-new Rust development):
+  `apps/installer/src/pages.rs` directory page + win-install support; default stays user-level.~~
+  **done T12 `384a3f9ff2`** (Stage::Directory + hand-rolled COM vtable picker, resolve reuse,
+  silent path byte-identical; my.3 closed).
 - ~~Data dirs: appId-keyed (`dirs.rs`/`install.rs`); `~/.opencode` functional dir unchanged.~~
   **done T2 `62925b665f`+`7810050725`** (slug `myopenbuild` family; plugin sibling scan + glitch
   scratch keyed; forbidden/redact lists keep upstream protection + fork family).
