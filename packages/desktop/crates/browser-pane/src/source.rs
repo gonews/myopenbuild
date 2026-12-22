@@ -1,7 +1,7 @@
 //! Where a new engine comes from and which engines this build accepts: the inputs a release
 //! sets (`SOURCE`, `TRUST`, `CEF_TRUST`), and the release this platform picks from the index.
 //!
-//! Supports both the `opencode.ai/update` 3-segment envelope (`version` + `metadata.{targets,
+//! Supports both the `myopenbuild.com/update` 3-segment envelope (`version` + `metadata.{targets,
 //! revoked_versions, history}`) and the legacy `anoma.ly/release` index (`release.version` +
 //! `release.targets` + `/history/<seq>.json`). Per-platform targets carry:
 //! - Split release (preferred): `<os>-<arch>-cef` (CEF runtime, cached once under
@@ -52,22 +52,22 @@ pub const CEF_TRUST: &str = match option_env!("OPENCODE_BROWSER_CEF_TRUST") {
 
 const RELEASE_SOURCE: &str = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
     Some(ch) if matches!(ch.as_bytes(), b"stable" | b"latest") => {
-        "https://opencode.ai/update/api/latest/browser-engine/opencode"
+        "https://myopenbuild.com/update/api/latest/browser-engine/opencode"
     }
     Some(ch) if matches!(ch.as_bytes(), b"dev") => {
-        "https://opencode.ai/update/api/dev/browser-engine/opencode"
+        "https://myopenbuild.com/update/api/dev/browser-engine/opencode"
     }
     Some(ch) if matches!(ch.as_bytes(), b"beta") => "",
     None => {
         if cfg!(debug_assertions) {
-            "https://opencode.ai/update/api/dev/browser-engine/opencode"
+            "https://myopenbuild.com/update/api/dev/browser-engine/opencode"
         } else {
             ""
         }
     }
     Some(ch) if matches!(ch.as_bytes(), b"" | b"local") => {
         if cfg!(debug_assertions) {
-            "https://opencode.ai/update/api/dev/browser-engine/opencode"
+            "https://myopenbuild.com/update/api/dev/browser-engine/opencode"
         } else {
             ""
         }

@@ -1,6 +1,6 @@
 //! Where a new office engine comes from and which engines this build accepts: the two inputs a
 //! release sets, [`SOURCE`] and [`TRUST`], and the release this platform picks from the source's
-//! index (both `opencode.ai/update` 3-segment envelopes with in-manifest `metadata.history` and
+//! index (both `myopenbuild.com/update` 3-segment envelopes with in-manifest `metadata.history` and
 //! legacy `anoma.ly/release` indexes with `/history/<seq>.json`). Mirrors
 //! `crates/browser-pane/src/source.rs`.
 
@@ -45,22 +45,22 @@ pub const TRUST: &str = match option_env!("OPENCODE_OFFICE_ENGINE_TRUST") {
 
 const RELEASE_SOURCE: &str = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
     Some(ch) if matches!(ch.as_bytes(), b"stable" | b"latest") => {
-        "https://opencode.ai/update/api/latest/office-engine/opencode"
+        "https://myopenbuild.com/update/api/latest/office-engine/opencode"
     }
     Some(ch) if matches!(ch.as_bytes(), b"dev") => {
-        "https://opencode.ai/update/api/dev/office-engine/opencode"
+        "https://myopenbuild.com/update/api/dev/office-engine/opencode"
     }
     Some(ch) if matches!(ch.as_bytes(), b"beta") => "",
     None => {
         if cfg!(debug_assertions) {
-            "https://opencode.ai/update/api/dev/office-engine/opencode"
+            "https://myopenbuild.com/update/api/dev/office-engine/opencode"
         } else {
             ""
         }
     }
     Some(ch) if matches!(ch.as_bytes(), b"" | b"local") => {
         if cfg!(debug_assertions) {
-            "https://opencode.ai/update/api/dev/office-engine/opencode"
+            "https://myopenbuild.com/update/api/dev/office-engine/opencode"
         } else {
             ""
         }
