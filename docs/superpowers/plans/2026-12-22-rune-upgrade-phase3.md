@@ -1777,7 +1777,7 @@ git commit -m "test(mb): add local update-chain e2e harness"
 
 **背景**：引擎镜像在 loopback 测试站验签跑通。Office 有 headless 钩子 `--office-check <file.docx>`（surfaces/office.rs L83-154：check_ready → 懒下载 → sha256 → Authenticode publisher 验签 → sidecar 渲染 → exit 0）。浏览器无 headless 钩子 → UIA 发 `Ctrl+Alt+B`（trying docs 确证的 Windows 键bind）开面板触发引擎安装。debug 运行时 env 覆盖 source/trust（source.rs inputs()）；`Publisher` 信任对 loopback 放行 → 真实 Authenticode 在测试站跑。**CEF 共享包 contingency**：若 CEF 内文件 publisher 验不过，`OPENCODE_BROWSER_CEF_TRUST=sha256:<cef archive hash>` 钉（Linux 先例，source.rs cef_trust()）。
 
-- [ ] **Step 1: run-engine-e2e.ps1**
+- [x] **Step 1: run-engine-e2e.ps1**
 
 `script/mb/e2e/run-engine-e2e.ps1`：
 
@@ -1848,10 +1848,29 @@ while ((Get-Date) -lt $deadline -and -not $window) {
   Start-Sleep -Seconds 2
   $rootEl = [System.Windows.Automation.AutomationElement]::RootElement
   $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $browser.Id)
-  $window = $rootEl.FindFirst([System.Windows.Automation.TreeScope]::Children, $cond)
+  # FindAll + largest area: the process also owns tiny IME status windows that FindFirst
+  # returns first; the real app window is by far the largest.
+  $candidates = $rootEl.FindAll([System.Windows.Automation.TreeScope]::Children, $cond)
+  $best = $null; $bestArea = 0
+  foreach ($c in $candidates) {
+    $r = $c.Current.BoundingRectangle
+    $area = $r.Width * $r.Height
+    if ($area -gt $bestArea) { $bestArea = $area; $best = $c }
+  }
+  if ($best -and $bestArea -gt 100000) { $window = $best }
 }
 if (-not $window) { Stop-Process -Id $browser.Id -Force; throw "browser window never appeared" }
-$window.SetFocus()
+# SetFocus can fail on Rune windows; fall back to Win32 SetForegroundWindow.
+try { $window.SetFocus() } catch {
+  Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public static class Fg {
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+}
+"@
+  [Fg]::SetForegroundWindow([IntPtr]$window.Current.NativeWindowHandle) | Out-Null
+}
 Start-Sleep -Seconds 2
 Add-Type -AssemblyName System.Windows.Forms
 [System.Windows.Forms.SendKeys]::SendWait("^%b")   # Ctrl+Alt+B
@@ -1894,7 +1913,7 @@ if (-not $Keep) { Remove-Item -Recurse -Force $scratch -ErrorAction SilentlyCont
 
 （注：`SendKeys` 需要 `System.Windows.Forms` assembly——脚本中 Add-Type 顺序已含；若 UIA SetFocus 失败，用 `$window.Current.NativeWindowHandle` + Win32 SetForegroundWindow 兜底，T13 UIA 助手同款。）
 
-- [ ] **Step 2: 实跑**
+- [x] **Step 2: 实跑**
 
 ```pwsh
 $env:TEMP = "D:\tmp"; $env:TMP = "D:\tmp"   # scratch 落 D 盘（引擎下载+安装 ~1GB，避免 C 盘容量）
@@ -1909,7 +1928,7 @@ pwsh script/mb/e2e/run-engine-e2e.ps1 -Runner packages\desktop\target\debug\open
 - **UIA 回退规则**：Ctrl+Alt+B 两次尝试后面板仍不开 → 断言降级为"引擎下载+验签+安装目录证据"（scratch browser-engine 目录 + stderr 无 distrust + 站点日志 cef/wrapper GET），渲染断言显式登记 Phase 5 §6.5 必验；控制器裁定后 Phase 3 门仍可以 OFFICE PASS + BROWSER 安装证据闭合。
 - 限时杀所有 scratch 进程（含 browser-engine sidecar）；绝不触 dev2。
 
-- [ ] **Step 3: 证据归档 + Commit**
+- [x] **Step 3: 证据归档 + Commit**
 
 证据复制 `D:\tmp\p3-t9-evidence\`（office stdout、browser-pane.png、site.log、镜像 feed）。
 
@@ -1918,7 +1937,7 @@ git add script/mb/e2e/run-engine-e2e.ps1
 git commit -m "test(mb): add engine mirror e2e harness"
 ```
 
-**控制器记账**：勾选 + 执行记录（office/浏览器结果、contingency 是否触发、回退裁定若有）+ registry T9 条目。
+**控制器记账**：✅ 两轮实跑 + IME 安全加固，入库 harness 可复现跑通（OFFICE PASS + BROWSER 安装证据）；spec review 6/7 → 唯一 minor（注释 IME 专名）控制器 inline 修复后全合规。harness commits `3d98449150`+`6c9dfe18c4`+`19d8f3d894`。**渲染断言降级**（预授权 UIA 回退）：chord Session 作用域 + 端口 3084 被 dev2 占用 → 安装证据闭合，**渲染登记 Phase 5 §6.5 必验**。CEF contingency 未触发（零 distrust）。执行记录 + registry T9 条目 + residuals 渲染延期已同步。
 
 ---
 
@@ -2106,3 +2125,16 @@ git commit -m "docs: close phase 3 plan and registry"
 - 证据：D:\tmp\p3-t8-evidence\round4\（site.log/state-ready.json/state-final.json/runner.stderr.log 全文/apply.log/apply-timing.json/feed-envelope.json/app-dir-post-apply.txt/reg after4+diff4/scratch-path4.txt）；scratch D:\tmp\mb-update-e2e-0d79260b99bf4d5391b77a657f6aa1d3（-Keep，进程终态无残留）。
 - **fixture 复用声明（intentional）**：feed 标签 v2.6.5-mb1，payload = T12 my.0 真实字节（内部横幅 my.0 dev）；外层硬链接重标 mb1 字节不动；Phase 5 真 my.1→my.2。
 - 非阻塞观察：①zip fallback 错误不上 stderr（LocalizedPlatform::stage 只转发不打日志——upstream-owned 可诊断性缺口）；②隔离噪声 47981 拒连/后台服务重试（R4 未见 3084，属早轮次）；③dev2 pid 10136 现观测为 myopenbuild-cli（AppData\Roaming\myopenbuild\cli\2.6.5-my.0-x64 路径），与 dev2 服务路径表述略有出入，pid 全程未触如实记录；④runner.stdout.log 空（banner 断言由 harness --version 完成）。
+
+### T9 — 引擎镜像 E2E（两轮 + IME 安全加固，闭合）
+
+- **harness commits**：`3d98449150`（run-engine-e2e.ps1 逐字 108 行）+ `6c9dfe18c4`（IME 安全选窗 + SetFocus 兜底，21+/2-）+ `19d8f3d894`（注释 IME 专名泛称化，spec review 唯一 minor 控制器 inline 修复）。plan T9 代码镜像已同步加固版。
+- **engine-mirror 4/4 sha256 ok**（两轮一致）：browser 158.0.7-69 三 target（cef 146740824B / wrapper 5321725B / engine 185774285B）+ office 0.5.1-11（15634731B）。
+- **OFFICE headless 完整 PASS**（两轮）：exit 0，stdout `office: …fixture.docx opened: 1 pages, 0 sheets`；最小 OOXML docx 一次通过，fixture contingency 未触发。
+- **BROWSER 安装+验签 PASS（降级断言）**：引擎经**启动 idle prefetch** 安装（不依赖 Ctrl+Alt+B 开面板）——`158.0.7.69\OpenCode Browser Engine\opencode-browser-engine.exe`(4150152B) + `158.0.7.69\trust` 与 `cef\158.0.7\trust` 均 `publisher:Anomaly Innovations, Inc https://anoma.ly/`（**真实 Authenticode 验签通过**）；stderr installed 行（R1 另含 warmed exit 0 peak 18MB）；**零 distrust/untrusted → CEF sha256 contingency 未触发**；site.log index+CEF+wrapper GET 全 200。
+- **渲染降级根因（结构性，代码确证）**：`crates/opencode-ui/src/keymap/mod.rs:407-409` Browser launcher chord（BranchChoose/session.branch.choose，mod+alt+b）为 **Session 作用域**（注释 "which only a session has"）；隔离实例停在新建会话页 + managed-service 端口 3084 被受保护 dev2 占用无法建会话 → chord 无效、面板不开。**控制器裁定**：接受预授权 UIA 回退（安装证据闭合），**渲染断言显式登记 Phase 5 §6.5 必验**；不绕端口/不建会话/不触 dev2。
+- **R1 IME bug + 加固**：入库脚本 `FindFirst(ProcessIdProperty)` 在本机误匹配搜狗输入法状态条（317x56）而非真实窗口 → SetFocus 抛异常中止（R1 浏览器段经授权会话助手完成，2 次 Ctrl+Alt+B + Win32 兜底，面板不开）。控制器批准加固：FindAll+最大面积选窗（阈值 100000 排除 IME 小窗）+ SetFocus try/catch Win32 SetForegroundWindow 兜底；断言不变（仍 `$installed`）。**R2 重跑加固后完整脚本一次通过**：真实窗口选中（不再中止）、截图为真实 app 窗口（home/新建会话页，myopenbuild 水印/composer/会话 tab，**无浏览器面板**——如实，Session 作用域预期）。
+- **spec review**：6/7 → 唯一 minor = 加固注释含 IME 专名 `SoPY_Status`（违反"注释泛称 IME"）→ 控制器 inline 泛称化 `19d8f3d894` 后全合规。独立复核：site GET 全 200 / 引擎安装目录+trust 实存 / 截图独立读图确认真实窗口无面板 / keymap Session 根因 / hardening.diff 与 commit 一致 / 28 pass 基线不变。
+- 证据：R1 `D:\tmp\p3-t9-evidence\`（browser-window-after-attempt1/2.png 真实窗口无面板、uia-attempts.txt、engine-install-evidence.txt 含 warmed、根 browser-pane.png 为 IME 条如实留证）；R2 `D:\tmp\p3-t9-evidence\hardened-run\`（office.stdout/browser.stderr/browser-pane.png 真实窗口/site.log/engine-install-evidence.txt/hardening.diff/scratch-path.txt）。scratch R1 `775b6682…`、R2 `143521134a…`（均 -Keep）。
+- 红线核验：dev2 pid 10136 与真实客户端 pid 12116 两轮跑后存活确证、全程未触；杀进程仅限 scratch 路径确证归属；无注册表写入；GUI 仅本隔离 E2E；未绕端口/未建会话/未重建 runner。
+- 非阻塞观察：①R2 stderr 无 warmed 行（脚本 installed 断言+截图后即 kill，warm 日志未及落盘；R1 warmed 证据保留）；②隔离噪声 3084 端口冲突/后台服务重试（dev2 占用，良性）；③`.bun-cache/` 未跟踪瞬态产物不入库；④外部 CI 改动由并行会话提交 `1619d4997a`，与本任务隔离。

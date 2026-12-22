@@ -854,6 +854,22 @@ reserved); engine mirrors keep upstream Authenticode bytes (url not in any signi
   copied as myopenbuild-desktop.exe; apply signal = payload dll landing); single-instance key
   = data folder, helper waits only the parent pid (no clash with the real install).
   Evidence D:\tmp\p3-t8-evidence\round4\ (apply.log/apply-timing.json/state-ready/final/site.log).
+- ~~Engine-mirror E2E: office headless + browser pane on a loopback test site~~
+  **done T9** (harness `3d98449150` + IME-safe hardening `6c9dfe18c4` + comment genericize
+  `19d8f3d894`; two rounds, hardened full-script rerun PASS; spec review 6/7 → the single minor
+  fixed inline → compliant). engine-mirror 4/4 sha256 ok (browser 158.0.7-69 cef/wrapper/engine +
+  office 0.5.1-11). **Office headless full PASS** (`--office-check` exit 0, `opened: 1 pages`).
+  **Browser install + real Authenticode verify PASS** (engine installs via startup idle prefetch,
+  not the pane chord): `browser-engine/158.0.7.69/…/opencode-browser-engine.exe` + both `trust`
+  files = upstream publisher pin, zero distrust → CEF sha256 contingency NOT triggered.
+  **Render assertion downgraded (pre-authorized UIA fallback)**: the Browser launcher chord is
+  Session-scoped (opencode-ui keymap/mod.rs:407-409 "which only a session has") and the isolated
+  instance cannot create a session (managed-service port 3084 held by protected dev2), so the pane
+  never opens; install evidence closes Phase 3, **GUI render must-verify registered Phase 5 §6.5**.
+  Harness bug fixed: `FindFirst(ProcessIdProperty)` matched a tiny IME status window on this box →
+  SetFocus abort; hardened to FindAll + largest-area window pick + SetFocus try/catch Win32
+  SetForegroundWindow fallback (assertion unchanged = engine exe landed). Evidence
+  D:\tmp\p3-t9-evidence\ (R1) + hardened-run\ (R2 real-window screenshot, no pane, honest).
 
 Phase 3 residuals (deliberate deferrals):
 - `features/office/Cargo.toml` windows features lack `Win32_Security` (windows 0.62 gates
@@ -864,7 +880,10 @@ Phase 3 residuals (deliberate deferrals):
 - release.yml EXPECTED_PUBLISHER regex + verify-windows job adaptation to unsigned mode = Phase 4.
 - Full-platform engine mirrors (win-arm64/linux/mac) = Phase 4 release prerequisite.
 - Site asset deployment (/update/api/*, changelog.json, manifest.json) = Phase 4/5.
-- Browser pane GUI render assertion, if T9 falls back to install evidence = Phase 5 §6.5 must-verify.
+- Browser pane GUI render assertion = **Phase 5 §6.5 must-verify (T9 fell back to install evidence,
+  confirmed)**: Browser launcher chord is Session-scoped and the isolated instance cannot create a
+  session (managed-service port 3084 held by protected dev2); engine download + real Authenticode
+  verify + install proven, pane render deferred to a real session in Phase 5.
 - ocpatch deltas / staged rollout = later optimization.
 - Uninstall shadowing = **upstream-owned, Option A ruled (T7)**: accept pinned upstream
   rune-update win-install `--uninstall` semantics, zero code change; see the Phase 2 T13
