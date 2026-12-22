@@ -988,8 +988,9 @@ Phase 4 residuals (deliberate deferrals / escalations):
   installed but the linker libs are absent — VS 18 Community); linux needs the **WSL Ubuntu sudo
   password** (user paul) to run upstream `setup-linux-zig-cc.sh` (glibc 2.31) or a docker daemon
   (docker-desktop distro present, daemon stopped). win-x64 is fully rehearsed; mac has no machine.
-  These block the runbook cross-platform "all commands live" leg only — user decision required
-  (install component / provide password / defer to Phase 5).
+  These block the runbook cross-platform "all commands live" leg only — **user decision at Phase 4
+  close: defer to Phase 5/later** (install component / provide password when convenient); Phase 4
+  closes on the win-x64 full rehearsal. mac has no machine.
 - Site asset deployment (`/update/api/*`, changelog.json, manifest.json, `/install`, the OAuth
   PNG `web-app-manifest-512x512.png`) + ICP filing + self-hosted server = Phase 5 end-to-end
   acceptance prerequisite (real publish actions need per-action user confirmation).
