@@ -151,7 +151,7 @@ pub fn run() -> i32 {
     };
     let root = location.root();
     if !args.silent {
-        return crate::pages::run(&p, &location, &args);
+        return crate::pages::run(&p, location.clone(), &args);
     }
     match install(&p, &location, args.desktop_shortcut, args.updated, &|line| args.log(line)) {
         Ok(()) if args.launch => launch(root, &args),
