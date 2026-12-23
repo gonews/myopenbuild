@@ -149,7 +149,7 @@ bun script/mb/release.ts feed --tag v2.6.5-my.2 --out D:\tmp\p5-feed-my2 --deskt
 确证：my.1 feed `update/api/latest/desktop/myopenbuild` 顶层 sequence=1；my.2 sequence=2；Ed25519 签名；sha256 匹配产物。
 **关键（侦察确证）：`--prev-manifest` 须指 desktop feed envelope（UnifiedManifest，顶层 `sequence` 字段，feed.ts L73-86/L117-125），绝非 manifest.json（后者 channels.{channel} 无顶层 sequence → nextSequence 得 NaN）。** stable wire=latest → 路径 `update/api/latest/desktop/myopenbuild`。
 
-- [ ] **Step 2: 修订 run-update-e2e.ps1（-PrevManifest + payload 推导 banner + 失败清理）**
+- [x] **Step 2: 修订 run-update-e2e.ps1（-PrevManifest + payload 推导 banner + 失败清理）**（删 -Channel/镜像；banner payload 推导；try/finally 失败清理；trust 正则+wrong channel；CHANGELOG mb3 小节；dev 默认逐字等价，Parser 检查通过）
 
 **修订裁定（T2 首跑失败后）：** 原 -Channel/stable→dev 镜像设计被 rune-update 硬 channel 校验否决（anomaly.rs L217-224：envelope.channel 须等于 feed_channel 或 wire 别名；签名覆盖 channel 不可改；无运行时 override）。删除 -Channel 与镜像块。
 - param 保留 `[string]$PrevManifest = ""`；feed 命令若 `$PrevManifest` 非空追加 `--prev-manifest $PrevManifest`（空 splat，dev 默认逐字不变）。
@@ -160,7 +160,7 @@ bun script/mb/release.ts feed --tag v2.6.5-my.2 --out D:\tmp\p5-feed-my2 --deskt
 - **CHANGELOG mb3 小节**（release.ts feed L185-186 硬性要求 tag 有小节）：my.1 之后 mb2 之前插入 `## v2.6.5-mb3 — 2026-12-23` + Highlights「更新链排练夹具」（与 mb1/mb2 排练标签先例一致）。
 **绝不改 Phase 3 dev 路径行为**（mbN tag + mbN payload 时逐字等价）。
 
-- [ ] **Step 3: 跑真实 my.1→my.2 更新链（dev 练习 tag 承载，background 等通知）**
+- [x] **Step 3: 跑真实 my.1→my.2 更新链（dev 练习 tag 承载，background 等通知）**（E2E PASS：ready=mb3，banner=myopenbuild 2.6.5-my.2 (latest)，dev seq=2 digest=真实 my.2 sha256，site dev GET+mb3 payload GET，0 信任错误；本次无 3084 噪声，isolated server 正常）
 
 debug runner：`packages/desktop/target/debug/opencode-desktop.exe`（已确证存在）。
 ```pwsh
@@ -170,7 +170,7 @@ pwsh script/mb/e2e/run-update-e2e.ps1 -Artifacts D:\tmp\p5-my2-pkg -SignBin $env
 预期：ready=2.6.5-mb3→apply swap→真实 my.2 thin exe+dll 落地；banner=`myopenbuild 2.6.5-my.2 (latest)`（payload 推导）；sequence state dev=2；site.log dev manifest GET（current=0.0.1）+ `/releases/2.6.5-mb3/myopenbuild-2.6.5-mb3-windows-x64.tar.zst` GET；stderr 无 untrusted/verification failed/wrong channel。
 **3084 端口冲突（dev2 占）预期良性**；若 isolated server 完全起不来致失败，读 runner.stderr.log 定位。**若失败，读原文系统调试，不盲改；BLOCKED 带细节。**
 
-- [ ] **Step 4: 证据归档 + commit**
+- [x] **Step 4: 证据归档 + commit**（D:\tmp\p5-update-e2e 全量证据+failed-stable-mirror+rehearsal-caliber.md；commit 0cc401c25b harness + d0300502a4 CHANGELOG mb3）
 
 证据复制 `D:\tmp\p5-update-e2e\`：state-ready.json/state-final.json（sequence）+ site.log + runner.stderr.log + banner 输出 + harness scratch 路径 + 排练口径说明。
 commit（两个）：
@@ -341,6 +341,14 @@ git commit -m "docs: close phase 5 non-public prep and register public-action ga
 - **孤儿进程事故**：harness 180s ready 超时 throw 后不清理，scratch runner（pid 5568）+ site（pid 16148）残留 3+ 小时持续 poll。控制器清理（仅 scratch 路径进程；dev2 10136/真实客户端 12116 验证未触），端口释放。→ harness 修订加 try/finally 失败清理（真实失败模式修复）。
 - **修订裁定**：dev 练习 tag v2.6.5-mb3 承载真实 my.2 payload 字节（identity 硬链接改名，sha256 840426d7… 不变）；--prev-manifest 仍指 my.1 stable envelope（seq1→2，nextSequence channel 无关）；banner suffix 由 payloadVersion 推导（-my.N→latest）；删 -Channel/镜像。stable feed 生成能力 Step 1 已独立验证（seq1/2 + Ed25519×3 + sha256 匹配）。真实 stable→stable 链需真实站点（公开门，结论不变）。
 - 失败 scratch 保留：D:\tmp\mb-update-e2e-b6f6f78f798f42b3bd451b3107883e31（site.log/runner.stderr.log 作证据）。
+
+### T2 修订版 E2E PASS（spec review PASS）
+- commit `0cc401c25b`（harness +94/−75）+ `d0300502a4`（CHANGELOG mb3）。scratch `D:\tmp\mb-update-e2e-0f144991984a46068b2604390e0fc189`（-Keep）。
+- feed：api/dev 3 targets，sequence=2 channel=dev version=2.6.5-mb3（prev=my.1 stable envelope seq1）。
+- ready=2.6.5-mb3 → apply swap → banner `myopenbuild 2.6.5-my.2 (latest)`（thin exe 独立复核）。state-final：dev last_sequence=2，last_digest=sha256:840426d7…cc2d（真实 my.2 tar.zst）；stagedBundle thin exe 363520B + dll 205726720B。
+- site.log：dev manifest GET（current=0.0.1）+ /releases/2.6.5-mb3/…tar.zst GET 均 200。stderr 信任错误 0。本次无 3084 噪声（isolated server 正常起停）。
+- 额外清理：首跑遗留 2 个 scratch-scoped opencode-pty daemon（20892/1708），implementer 确证 --runtime-dir 在失败 scratch 下后仅杀这两个；dev2/真实客户端两次验证存活。
+- 控制器 spec review 复核：state-final/banner/site.log/0 信任错误/无 scratch 残留/端口释放/保护进程存活 全确证。harness 末尾换行缺失由控制器 inline 补（小机械修复）。
 
 ### T4 release.yml 裁定（保持惰性延期）
 - 裁定：**保持 Phase 4 T4 延期裁定，不改 release.yml**。fork origin=Codeup，`.github/workflows` 惰性；真实发版走 runbook+Flow gates；无 GitHub runner 可验证适配（改了无法测，风险>收益）。
