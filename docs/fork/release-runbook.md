@@ -117,6 +117,19 @@ TLS + HTTP→HTTPS 跳转；yml/json 开 gzip；部署为 dist 整份替换。fe
 
 ## 实测记录
 
-### Phase 4（Rune 口径，win-x64）
+### Phase 4（Rune 口径，win-x64，practice tag v2.6.5-mb2）
 
-- （T6 实测后由控制器补记：build/feed/engine-mirror/upload-dry/verify 结果 + Flow gates 干跑。）
+- **build**：release-thin -NoPgo channel dev，13m21s EXIT=0，`OPENCODE_RUNE_BUNDLE_CLI=0`（排练简化）；三产物 D:\tmp\p4-t6-pkg；`--version` = `myopenbuild 2.6.5-mb2 (dev)`；构建期 Cargo.toml/Cargo.lock 戳还原 0.0.1（never committed）。
+- **engine-mirror**：windows-x64 EXIT=0（browser 158.0.7-69 3 targets + office 0.5.1-11 1 target，~353MB sha256 ok）。
+- **feed**：EXIT=0，desktop feed 顶层 **sequence=1** channel dev，Ed25519×3，sha256 匹配产物 + changelog.json + manifest.json + CLI api + release.json。
+- **upload-dry**：EXIT=0，8 immutable 键。**verify**：本地硬门 PASS；远程 GET 47992 ECONNREFUSED（dry 预期，未上传未服务）。
+- 证据 D:\tmp\p4-t6-evidence（16 文件）；commit `8d907864c1`（仅 CHANGELOG mb2）。
+
+### Phase 5（非公开准备，真实 stable 产物 + loopback 排练）
+
+- **T1 真实构建**：my.1 8m19s / my.2 8m04s（release-thin -NoPgo channel latest BUNDLE_CLI=0），均 EXIT=0；banner 实证 `myopenbuild 2.6.5-my.N (latest)`（package.ps1 冒烟 + 解包 headless 双重取证）；产物 D:\tmp\p5-my1-pkg / p5-my2-pkg；commit `110f873753`（CHANGELOG my.1/my.2）。
+- **T2 更新链**：stable feed 生成验证（my.1 seq1 / my.2 seq2，prev-manifest=desktop feed envelope 顶层 sequence，Ed25519×3，sha256 匹配）。**channel 硬约束实证**：rune-update anomaly.rs 硬校验 envelope.channel，debug runner 只接受 dev → stable feed 镜像 dev 不可行；排练口径=dev 练习 tag v2.6.5-mb3 承载真实 my.2 payload 字节（identity 硬链接）。E2E PASS：ready=mb3 → apply → banner `myopenbuild 2.6.5-my.2 (latest)`，dev seq=2 digest=真实 my.2 sha256，0 信任错误。harness 扩展 -PrevManifest + payload 推导 banner + try/finally 失败清理（commit `0cc401c25b`/`d0300502a4`）。证据 D:\tmp\p5-update-e2e。
+- **T3 引擎 E2E**：OFFICE PASS（opened: 1 pages 1295ms exit0，Authenticode 发布者钉全链路）；BROWSER 安装 PASS（158.0.7.69 8.16s，4 tarball sha256 匹配，0 distrust；安装由启动预取触发）。**真实页面渲染受阻→用户裁定 B**：接受现有证据闭合，真实会话手动必验留公开前残留门（3084 被安装版 opencode service 占，scratch 无 live server；UIA 焦点不可靠）。证据 D:\tmp\p5-engine-e2e。
+- **T4**：release.yml 保持惰性延期（Codeup origin，无 GitHub runner 可验证；适配点位登记 registry）。
+- **T5 npm 干跑**：EXIT=0，13 包（12 leaf + wrapper），dist-tag latest，顺序 leaf→轮询可见→wrapper；**dist/npm 陈旧 2.5.1-my.1（npm 工具无版本守卫）→真实 npm 发布前置 cli build+pack**。CLI 自更新同源确证（Brand.updateAPIBaseURL，交付经 npm registry 信任非桌面 Ed25519）。
+- **真实 release→release stable 链**（release my.1 polls api/latest→my.2）需真实站点 feed 到位（公开动作 OSS upload+站点部署后），loopback 排练无法覆盖。

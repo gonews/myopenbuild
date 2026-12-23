@@ -203,7 +203,7 @@ pwsh script/mb/e2e/run-engine-e2e.ps1 -Runner <debug exe> -Port 47991 -Channel d
 预期：engine-mirror 真实下载（browser 158.0.7-69 + office 0.5.1-11，流式修复版）；office headless `opened:` exit 0（OFFICE E2E PASS）；浏览器面板 engine install（*.exe 落地）+ 截图 browser-pane.png（BROWSER E2E PASS）。
 **3084 冲突是预期良性噪声**（dev2 占）；若 isolated server 因 3084 完全无法启动致 E2E 失败，读 stderr 定位，如实记录。
 
-- [x] **Step 2: 浏览器页面渲染可行性调查（§6.5 必验）**（结论=受阻升级：截图误截真实客户端窗口非 scratch；scratch 面板未开三重原因=焦点失败 SendKeys 落真实客户端/开面板需会话/会话需 live server 而 3084 被外部 21444 占；选项 A/B 升级用户裁定）
+- [x] **Step 2: 浏览器页面渲染可行性调查（§6.5 必验）**（结论=受阻升级；**用户裁定 B**：接受 install+sha256+Authenticode+office 渲染闭合非公开阶段；浏览器真实页面渲染登记残留门=公开前真实会话手动必验）
 
 读 browser-pane 渲染路径（`crates/browser-pane`）+ 截图证据：面板是否渲染了真实页面（CEF 内容）还是仅 install 占位。确认真实会话页面渲染是否需 background service 会话创建（受 3084/dev2 阻）。
 - 若截图已含真实页面渲染（CEF 内容可见）→ §6.5 渲染证据成立，记录。
@@ -263,7 +263,7 @@ bun script/mb/release.ts npm --tag v2.6.5-my.1 2>&1 | Tee-Object D:\tmp\p5-evide
 - Modify: `docs/fork/release-runbook.md`（补 Phase 4 T6 + Phase 5 实测记录）
 - Modify: 本计划（勾选 + 执行记录 + 闭合）
 
-- [ ] **Step 1: 出口门（对当前 HEAD 重基线，含外部改动）**
+- [x] **Step 1: 出口门（对当前 HEAD 重基线，含外部改动）**（全绿：mb 28 / brand 118 / rust.ts 30 strings+1 byte arrays / brand check 3123 files / 根 check 35/35 FULL TURBO / guardrails 14/14 94.8s；与 Phase 4 基线无漂移；日志 D:\tmp\p5-evidence\exit-gates.log）
 
 ```pwsh
 Push-Location script/mb; bun test; Pop-Location          # mb 28
@@ -276,7 +276,7 @@ pwsh scripts/guardrails.ps1                              # 14/14
 ```
 **重基线**：不假设 Phase 4 数值；外部 brand/gateway 改动可能移基线，实跑确证。harness 扩展（T2）须 mb 测试仍绿（e2e 脚本无单测，确证 dev 默认行为不变）。
 
-- [ ] **Step 2: merge-surface 重算 + registry 闭合**
+- [x] **Step 2: merge-surface 重算 + registry 闭合**（1358 文件 1279M+48A+30D+1R / 25717 ins / 150 commits at gate HEAD 21cc5127d7，闭合+1=151；vs Phase 4 gate HEAD +1 路径/+12 commits；registry Phase 5 dispositions+residuals+公开动作门+第五代 pin 落盘）
 
 ```pwsh
 git rev-list --count v2.6.5..HEAD
@@ -285,11 +285,11 @@ git diff v2.6.5..HEAD --name-status | ForEach-Object { $_.Substring(0,1) } | Gro
 ```
 registry：Phase 5 dispositions（T1–T5 + 渲染裁定 + release.yml 裁定 + npm/CLI 结论）+ Phase 5 residuals（跨平台延期、ICP/服务器前置、真实会话渲染若受阻、CLI bundle 真实构建）+ merge-surface pin history 第五代 + github 镜像状态 + **公开动作门清单**。
 
-- [ ] **Step 3: runbook 实测记录补记**
+- [x] **Step 3: runbook 实测记录补记**（Phase 4 T6 实测 build 13m21s/feed seq1/engine-mirror/upload-dry 8 键/verify 本地 PASS + Phase 5 T1–T5 实测全补）
 
 `docs/fork/release-runbook.md` L120-122 占位补 Phase 4 T6 实测（build 13m21s/feed seq1/engine-mirror/upload-dry 8 键/verify 本地 PASS）+ Phase 5 实测（my.1/my.2 build banner/更新链 seq2/引擎 E2E/渲染结论/npm 干跑）。
 
-- [ ] **Step 4: 计划闭合 commit**
+- [x] **Step 4: 计划闭合 commit**（plan+registry+runbook 单 commit「docs: close phase 5 non-public prep and register public-action gate」；不 amend——外部并行会话可能随时 push，避免改写已推提交）
 
 勾选全勾 + 执行记录 + 闭合摘要。commit（plan+registry+runbook）：
 ```pwsh
@@ -298,7 +298,7 @@ git commit -m "docs: close phase 5 non-public prep and register public-action ga
 ```
 （若闭合 commit 未推可 amend 纳入遗漏勾选；已推则新 commit。）
 
-- [ ] **Step 5: 升级需求方——公开动作门（逐项确认）**
+- [x] **Step 5: 升级需求方——公开动作门（逐项确认）**（清单已呈现用户；每项执行前须逐项明确确认；前置 ICP/服务器/RAM/npm 登录/站点仓 + 跨平台环境 + 渲染手动必验）
 
 非公开准备完成后停下，向需求方呈现公开动作门清单（每项须明确确认才执行）+ 环境/ICP 前置。见下「公开动作门」。
 
@@ -357,6 +357,7 @@ git commit -m "docs: close phase 5 non-public prep and register public-action ga
 - **3084 占用者修正**：pid 21444 = 安装版 opencode service（D:\Application\nodejs\@opencode\cli\bin\opencode.exe，当日 5:08 启动），**非 dev2(10136)**；dev2 自有端口。停 dev2 alone 不够。
 - **副作用披露**：杂散 Ctrl+Alt+B 极可能打开真实客户端浏览器面板（导入提示待决）；未杀/未触保护进程；留用户处置（控制器绝不触真实客户端）。
 - **harness 四缺陷（residual 登记）**：L120 名字宽匹配杀任意 browser-engine（潜在红线风险，本次跑前检查为空未触发）；UIA 焦点无保证；截图无归属校验；install 与开面板解耦致"pane screenshot"名不副实。
+- 浏览器真实会话渲染：**用户裁定 B（2026-12-23）**——接受 install+sha256+Authenticode+office 渲染证据闭合非公开阶段；真实页面渲染=残留门，公开前真实会话手动必验。harness 四缺陷登记 residual。
 - 证据 D:\tmp\p5-engine-e2e（含渲染可行性结论.md）；scratch mb-engine-e2e-aeadf1f9b5c841ff9595a8dc0a9c7b78（-Keep）；跑前引擎进程检查=空→未做安全修复无 commit；10136/12116/21444 存活、47991 释放、0 残留确证。
 
 ### T4 release.yml 裁定（保持惰性延期）
@@ -371,6 +372,13 @@ git commit -m "docs: close phase 5 non-public prep and register public-action ga
   - **交付信任差异**：CLI 经 npm registry 信任（npm install -g myopenbuild@ver，L499-510）或 curl installer（Brand.siteURL/install，L543）——**非桌面的 OSS 二进制+Ed25519 签名**。同源=同 feed manifest 源，交付信任不同。
   - OPENCODE_LOCAL（源 checkout，L609）跳过自更新；policy disable/notify/auto（config update/autoupdate）。
   - 真实 CLI 更新验收需：真实 npm publish（公开门）+ 站点 CLI feed manifest 到位。非公开阶段只确证同源机制 + feed manifest 生成（release.ts feed 产 CLI api，T6 已见）。
+
+### T6 出口门 + 闭合（控制器）
+- **出口门全绿重基线**（gate HEAD `21cc5127d7`）：mb 28 / brand 118 / rust.ts --check 30 strings+1 byte arrays / brand check 3123 files zero leaks / 根 check 35/35（FULL TURBO）/ guardrails 14/14（94.8s）。与 Phase 4 基线无漂移（外部 brand/gateway 改动未移基线）。日志 D:\tmp\p5-evidence\exit-gates.log。
+- **merge-surface 第五代 pin**：1358 文件（1279M+48A+30D+1R）/ 25717 ins / 20338 del / 150 commits at gate HEAD，闭合 +1=151；vs Phase 4 gate HEAD `8d907864c1` +1 路径/+12 commits（5 files：phase5 plan 新路径 + CHANGELOG my.1/my.2/mb3 + harness + phase4 plan 闭合 amend + registry/plan docs）；零上游 merge。
+- **github 镜像状态**：github/rune-upgrade 仍 `35e1a66137`，本地 ahead 14；控制器绝不 push（force-push 镜像=公开门⑦）。
+- registry Phase 5 dispositions（T1–T5 + 渲染裁定 B + release.yml 延期 + npm/CLI 结论）+ residuals + 公开动作门清单落盘；runbook 实测记录 Phase 4+5 全补。
+- **Phase 5 非公开准备 CLOSED**。公开/不可逆动作全部登记公开动作门，逐项须用户确认；前置（ICP/服务器/RAM/npm 登录/站点仓/跨平台环境/渲染手动必验）为用户动作。
 
 ## Self-Review（控制器撰写后自查）
 

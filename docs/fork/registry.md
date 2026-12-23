@@ -666,20 +666,17 @@ Authoritative source: the plan's 执行记录 (`docs/superpowers/plans/2026-12-2
   `system_commands::toggles` — the registered `\\?\` Windows-environmental failure above
   (117 pass otherwise); Linux CI is the authority for that assertion.
 
-## Merge-surface accounting (pinned at Phase 4 close, T7 closure commit)
+## Merge-surface accounting (pinned at Phase 5 close, T6 closure commit)
 
-`git diff v2.6.5...HEAD --stat`: **1357 files changed** (1279 M + 47 A + 30 D + 1 R),
-25177 insertions / 20338 deletions. **139 fork commits, linear — zero upstream merges**:
-129 at the Phase 3 close + 10 Phase-4 (T1–T3/T6 code + docs records + the T5 engine-stream
-fix `56debd2e9f` + 1 out-of-band brand/gateway commit from the user's parallel session
-`48d2919aa4` console/gateway → gateway-api.conn12.cn + 1 Phase-4 closure docs commit).
-Docs-only commits leave the path count unchanged.
-Phase 4 delta vs the Phase 3 pin: **+25 paths / +10 commits** (`git diff b65c3dfc6d..HEAD`
-at gate HEAD `8d907864c1` = 9 commits, +1 closure): `.aliyun/flow/myopenbuild-{ci,release}.yml`
-(retrieved from main + adapted), the rewritten `docs/fork/release-runbook.md`,
-`script/mb/engine.ts` streaming fix, CHANGELOG-my.md mb2 practice section, the parallel
-session's brand/gateway change (brand index.ts + cli-rs tui tests + cli auth.test.ts +
-bun.lock), and plan/registry docs. No upstream merges; the surface stays a clean replay.
+`git diff v2.6.5...HEAD --stat`: **1358 files changed** (1279 M + 48 A + 30 D + 1 R),
+25717 insertions / 20338 deletions. **151 fork commits, linear — zero upstream merges**:
+139 at the Phase 4 close + 12 Phase-5 (plan + T1 CHANGELOG + T2 harness/CHANGELOG mb3 + newline
+chore + docs records; T3/T4/T5/T6 are no-code or docs-only). Docs-only commits leave the path
+count unchanged.
+Phase 5 delta vs the Phase 4 gate HEAD (`8d907864c1..HEAD`, 5 files / +641/−101): the Phase 5
+plan (new path), CHANGELOG-my.md (my.1/my.2/mb3 sections), `script/mb/e2e/run-update-e2e.ps1`
+(-PrevManifest + payload banner + failure cleanup), the Phase 4 plan closure amend, and
+plan/registry docs. No upstream merges; the surface stays a clean replay.
 Phase 3 delta vs the Phase 2 pin was **+17 paths / +35 commits** (`script/mb` release/feed/
 engine/e2e harness, the Ed25519 trust anchor + engine-source rewrites in `packages/desktop`,
 feed-contract/plan/registry docs, CHANGELOG-my.md; included 2 out-of-band CI fixes
@@ -707,7 +704,8 @@ Pin history: Phase 1 = 238 files / 53 commits at `8253f3f861` (Task 10 close);
 Phase 2 = 1315 files / 93 commits at `8bd6fb6509` (T13 close); Phase 3 = 1332 files /
 129 commits at the T10 closure commit (gate HEAD `bacb9a5a69` = 128, +1 docs closure);
 Phase 4 = 1357 files / 139 commits at the T7 closure commit (gate HEAD `8d907864c1` = 138,
-+1 docs closure).
++1 docs closure); Phase 5 = 1358 files / 151 commits at the T6 closure commit (gate HEAD
+`21cc5127d7` = 150, +1 docs closure).
 
 ## Upstream tracking policy
 
@@ -1006,6 +1004,87 @@ render §6.5 must-verify + history join (`merge -s ours main`, public action —
 unsigned adaptation + full-platform engine mirror live + site deployment + public release (each
 public/irreversible action — real tag push, OSS/npm publish, public release, force-push — needs
 explicit user confirmation). Environment BLOCKED above carried for user decision.
+
+## Phase 5 dispositions (CLOSED at T6 — non-public release prep, design §6)
+
+Plan: `docs/superpowers/plans/2026-12-23-rune-upgrade-phase5.md` (T1–T6; T4/T5 are controller
+rulings/investigations with no code change). **Non-public phase only**: every public/irreversible
+action is gated in the public-action gate below and needs explicit per-action user confirmation.
+
+**Exit gate (T6) — all green, re-baselined against gate HEAD `21cc5127d7` (incl. parallel-session
+changes)**: script/mb 28 + script/brand 118 tests; `rust.ts --check` = `30 strings + 1 byte arrays`;
+brand check exit 0 (3123 files, zero leaks); root `bun run check` 35/35 (FULL TURBO); desktop
+guardrails 14/14 (94.8s). Baseline unchanged from Phase 4 — no drift. Exit criteria met: real
+stable my.1/my.2 builds + loopback update chain PASS + engine E2E dual PASS; browser real-page
+render closed per user ruling B (manual must-verify residual before public); every public action
+gated below.
+
+- ~~Real my.1 + my.2 stable builds (win-x64) + CHANGELOG sections~~ **done T1 `110f873753`**:
+  release-thin -NoPgo channel latest `OPENCODE_RUNE_BUNDLE_CLI=0` (rehearsal simplification; real
+  public release includes the CLI bundle as a separate build step, gated). my.1 8m19s / my.2 8m04s
+  EXIT=0; banner empirically `myopenbuild 2.6.5-my.N (latest)` (package.ps1 smoke + unpacked
+  headless double evidence); build-time Cargo.toml/Cargo.lock stamps reverted (never committed);
+  artifacts D:\tmp\p5-my1-pkg / p5-my2-pkg (sha256 in evidence).
+- ~~Real my.1→my.2 loopback update chain + harness extension~~ **done T2 `0cc401c25b` +
+  `d0300502a4`**: stable feed generation verified (my.1 seq1 / my.2 seq2 via `--prev-manifest` =
+  the desktop feed **envelope** top-level `sequence`, Ed25519×3, sha256 matches artifacts).
+  **Channel hard constraint (empirical)**: pinned rune-update `anomaly.rs parse_unified_body`
+  hard-rejects any envelope whose channel differs from the runner's feed channel; the debug runner
+  only accepts dev and the signature covers the channel field → mirroring a stable feed to api/dev
+  is impossible. Rehearsal caliber: dev practice tag **v2.6.5-mb3** rides the real my.2 payload
+  bytes (identity hardlinks, sha256 unchanged); sequence chain stays my.1(1)→my.2(2). E2E PASS:
+  ready=mb3 → apply swap → banner `myopenbuild 2.6.5-my.2 (latest)`, dev last_sequence=2 with
+  digest = real my.2 tar.zst sha256, zero trust errors. Harness: `-PrevManifest`, banner suffix
+  derived from the payload version, try/finally failure cleanup (first run orphaned runner+site
+  for 3+ hours — real failure mode fixed). First-run failure evidence archived
+  (failed-stable-mirror/). Evidence D:\tmp\p5-update-e2e.
+- ~~Engine E2E + browser render §6.5 investigation~~ **done T3 (no commit)**: OFFICE E2E PASS
+  (fixture.docx opened: 1 pages, 1295ms, exit 0; loopback download→sha256→Authenticode publisher
+  pin→render); BROWSER engine install PASS (158.0.7.69 in 8.16s, wrapper+CEF landed, 4 tarball
+  sha256 matches, zero distrust; install triggered by launch prefetch, decoupled from pane open).
+  **Real page render BLOCKED → user ruling B**: accept install+sha256+Authenticode+office render
+  as non-public closure; real-session page render = residual manual must-verify before public
+  release. Root causes: isolated server fixed port 3084 held by the **installed opencode service
+  (pid 21444, not dev2)** → scratch has no live server → session creation impossible → pane open
+  no-ops; UIA focus unreliable (stray Ctrl+Alt+B reached the real client — side effect disclosed
+  to the user, protected processes never touched). Evidence D:\tmp\p5-engine-e2e.
+- ~~release.yml verify-windows unsigned adaptation~~ **T4 ruled — keep deferred** (Phase 4 ruling
+  upheld: Codeup origin, inert workflow, no GitHub runner to validate an adaptation;
+  EXPECTED_PUBLISHER/ACCEPTED_PUBLISHERS retained; adaptation points registered in Phase 3/4
+  residuals). No code change.
+- ~~npm publish-order dry run + CLI self-update investigation~~ **done T5 (controller, no
+  commit)**: npm dry EXIT=0, 13 packages (12 platform leaves + wrapper `myopenbuild`), dist-tag
+  latest, order leaves→registry-visibility poll→wrapper last. **dist/npm holds stale 2.5.1-my.1
+  tarballs and the npm tool has no tarball-version-vs-tag guard** → real npm publish prerequisite:
+  cli build + pack producing 2.6.5-my.1 (public gate). CLI self-update same-source confirmed
+  (`packages/cli/src/services/updater.ts` uses `Brand.updateAPIBaseURL` + channel/cli/npm feed) but
+  delivery trust is the npm registry / curl installer, not the desktop OSS+Ed25519 path;
+  OPENCODE_LOCAL checkouts skip self-update. Real CLI update acceptance needs npm publish + site
+  CLI feed (public gate). Evidence D:\tmp\p5-evidence\npm-dry.log.
+
+Phase 5 residuals (deliberate deferrals / escalations):
+- **Cross-platform app builds BLOCKED (carried, user-deferred)**: win-arm64 MSVC ARM64 component
+  (`VC.Tools.ARM64`), linux WSL Ubuntu sudo password / docker daemon; mac no machine.
+- **Browser real-session page render = manual must-verify before public release (user ruling B)**.
+  Engine harness defects registered: L120 name-wide browser-engine kill (latent protected-process
+  risk; pre-run check empty this time), UIA focus unguaranteed, screenshot ownership unverified,
+  install decoupled from pane open ("pane screenshot" misnomer).
+- **Real public-release prerequisites (user actions)**: myopenbuild.com ICP filing + self-hosted
+  server; release RAM credentials (OSS_AK_ID/SECRET + MB_OSSUTIL); npm login; site repo reachable.
+- **CLI bundle real build + npm real publish**: cli build + pack (2.6.5-my.1 tarballs) + npm login;
+  optional hardening = npm tool version guard (scope creep, not done).
+- **Real release→release stable update chain** (release my.1 polls api/latest → my.2) needs the
+  real site feed live (after OSS upload + site deploy) — the final acceptance loopback cannot cover.
+- release.yml unsigned adaptation stays deferred (no GitHub runner); ocpatch deltas / staged
+  rollout, uninstall遮蔽 upstream-owned, office Win32_Security upstream defect carried.
+
+**Public-action gate (never self-executed; each item needs explicit user confirmation):**
+prereqs above, then in order — ① OSS `upload --publish` (immutable binaries); ② `npm --publish`
+(after cli build+pack; 72h unpublish window); ③ site deploy (feed into site repo public/, build,
+rsync whole site, no-cache feed); ④ real tag push (`git tag -a v2.6.5-my.1 && git push origin
+v2.6.5-my.1`, triggers Flow gates); ⑤ `verify` against https://myopenbuild.com; ⑥ D6 history join
+`merge -s ours main` (public irreversible); ⑦ force-push github mirror (if needed); ⑧ public
+release announcement.
 
 ## CI & verification gates
 
