@@ -19,6 +19,12 @@ Fork 自有发布说明（ newest first ）。上游 CHANGELOG.md 保持原样�
 
 - **Rune 首发基线**: myopenbuild Rune 化首个 stable 基线版（Phase 5 验收排练，不发布）。
 
+## v2.6.5-mb3 — 2026-12-23
+
+### Highlights
+
+- **更新链排练夹具**: Phase 5 stable payload 更新链排练的 dev 练习标签（debug runner 只消费 dev channel；payload 为真实 my.2 字节，不发布）。
+
 ## v2.6.5-mb2 — 2026-12-23
 
 ### Highlights
