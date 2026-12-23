@@ -20,7 +20,7 @@
 
 1. **feed URL 烘焙**：`features/updater/src/config.rs` `active_service_url()` = `debug_feed().unwrap_or(DEFAULT_SERVICE_URL)`；`DEFAULT_SERVICE_URL = opencode_brand::UPDATE_BASE_URL = "https://myopenbuild.com/update"`（`crates/brand/lib.rs` L13，生成物）。`debug_feed()` 在 `!cfg!(debug_assertions)` 返回 None → **release 构建忽略 `OPENCODE_RUNE_UPDATE_FEED`**。`rune_update::policy::opt_in_active`（pinned checkout `crates/rune-update/src/policy.rs` L72）：`OPENCODE_RUNE_ALLOW_HARNESS_UPDATES=1` 在任何构建启用 updater 运行，但注释明言「without altering feed URLs」→ release 仍用烘焙 URL。
    - **推论**：loopback 非公开排练**只能用 debug runner**（读 env feed override）→ 真实 release payload。真实 release→release stable 链（release my.1 _polls api/latest→my.2）需真实站点（公开， gated）。
-2. **debug runner 消费 api/dev**：debug runner build_channel=local → `feed_channel_for(_, "local")` = "dev"（catch-all）→ poll `/update/api/dev/desktop/myopenbuild`（Phase 4 T6 site.log 已确证 `GET /update/api/dev/...`）。stable my.2 feed 在 `api/latest` → **排练须把 stable feed 镜像到 api/dev 路径**供 debug runner 消费（ documented rehearsal technique）。
+2. **debug runner 消费 api/dev 且硬校验 envelope.channel**：debug runner build_channel=local → `feed_channel_for(_, "local")` = "dev"（catch-all）→ poll `/update/api/dev/desktop/myopenbuild`。**T2 首跑实证：rune-update anomaly.rs parse_unified_body（L217-224）硬校验 envelope.channel 须等于 feed_channel 或 wire 别名，无运行时 override；签名覆盖 channel 字段不可改 → stable feed（channel=latest）镜像到 api/dev 仍被拒（"wrong channel in unified manifest"）。镜像方案不可行。** 排练口径改用 **dev 练习 tag（v2.6.5-mb3）对同一真实 my.2 payload 字节生 dev feed**，debug runner 自然消费；stable feed 生成能力由 Step 1 独立验证。
 3. **stable 构建 channel**：runbook L57 `OPENCODE_RUNE_BUILD_CHANNEL=latest`（web.ps1 L136 / releasing.md L67 确证 latest→stable 规范化）；banner 报 `myopenbuild 2.6.5-my.N (latest)`（runbook L59；**T1 实证为准**，package.ps1 内置 --version 冒烟）。
 4. **浏览器渲染 §6.5**：isolated server `sidecar/mod.rs` L680 `!packaged && flag(OPENCODE_DESKTOP_ISOLATED_SERVER)`（debug-only）+ 固定端口 3084（0x0c0c，L741）。dev2（pid 10136）占 3084 → 真实会话页面渲染受阻。`run-engine-e2e.ps1` 已含 office headless（--office-check）+ 浏览器面板 UIA（Ctrl+Alt+B）+ 截图，验引擎 install + Authenticode；**真实会话页面渲染**若受阻则升级需求方（临时停 dev2 或接受 install+截图证据）。
 5. **plan.ts channel**：`v2.6.5-my.N`→stable/npmTag latest/publishNpm=true；`v2.6.5-mbN`→dev/npmTag dev/publishNpm=false。feed wire stable→latest。
@@ -50,7 +50,7 @@ $env:MB_RUNE_UPDATE_SIGN="C:\Users\Administrator\.cargo\git\checkouts\rune-c9b80
 | 文件 | 责任 | 任务 |
 | --- | --- | --- |
 | `docs/fork/CHANGELOG-my.md` | 加 v2.6.5-my.1/my.2 真实小节（feed 硬门） | T1 |
-| `script/mb/e2e/run-update-e2e.ps1` | 扩展 -Channel/-PrevManifest（向后兼容 dev）+ stable feed 镜像 dev 路径 | T2 |
+| `script/mb/e2e/run-update-e2e.ps1` | 扩展 -PrevManifest + banner 由 payload 版本推导 + 失败清理（try/finally）；dev 练习 tag 承载真实 stable payload | T2 |
 | `docs/fork/release-runbook.md` | 补 Phase 4 T6 实测记录 + Phase 5 实测记录 | T6 |
 | `docs/fork/registry.md` | Phase 5 dispositions + residuals + merge-surface 重算 + 公开动作门 | T6 |
 | `.github/workflows/release.yml` | verify-windows unsigned 裁定（推荐保持惰性延期） | T4 |
@@ -114,7 +114,7 @@ pwsh apps/installer/scripts/package.ps1 -Out D:\tmp\p5-my2-pkg -Arch x64 -Profil
 ```
 banner `myopenbuild 2.6.5-my.2 (latest)`。构建后还原戳（同前）+ `git checkout -- bun.lock`（若被改）。
 
-- [ ] **Step 4: 证据 + commit**
+- [x] **Step 4: 证据 + commit**（D:\tmp\p5-evidence my1/my2-build/version/unpack；commit 110f873753 仅 CHANGELOG +12）
 
 证据 `D:\tmp\p5-evidence\`：两产物清单（Get-ChildItem）+ sha256 + --version 串 + 构建耗时。
 commit（**只 CHANGELOG**）：
@@ -131,12 +131,13 @@ git commit -m "docs(fork): add v2.6.5-my.1 and my.2 sections for phase 5 rehears
 ## Task 2: 真实 my.1→my.2 loopback 更新链（debug runner → 真实 my.2）
 
 **Files:**
-- Modify: `script/mb/e2e/run-update-e2e.ps1`（扩展 -Channel/-PrevManifest，向后兼容 dev）
+- Modify: `script/mb/e2e/run-update-e2e.ps1`（-PrevManifest + payload 推导 banner + 失败清理）
+- Modify: `docs/fork/CHANGELOG-my.md`（mb3 排练夹具小节）
 - 证据: `D:\tmp\p5-update-e2e`
 
-**背景:** 约束 1/2：debug runner（local channel）poll api/dev，release 构建忽略 feed env。故排练 = debug runner → 真实 my.2 stable payload；stable my.2 feed（api/latest）镜像到 api/dev 供 debug runner 消费。my.1 feed（seq1）作 prev-manifest → my.2 feed seq2（单调守卫）。真实 release→release stable 链需真实站点（公开门）。
+**背景:** 约束 1/2：debug runner（local channel）poll api/dev 且硬校验 envelope.channel=dev（T2 首跑实证，镜像方案否决）。故排练 = debug runner → **dev 练习 tag v2.6.5-mb3 feed 承载真实 my.2 stable payload 字节**（identity 硬链接改名，sha256 不变）。my.1 stable feed（seq1）作 prev-manifest → mb3 feed seq2（单调守卫；nextSequence 只读顶层 .sequence，channel 无关）。真实 release→release stable 链需真实站点（公开门）。
 
-- [ ] **Step 1: 生成真实 my.1 feed（seq1）+ my.2 feed（seq2，prev=my.1）**
+- [x] **Step 1: 生成真实 my.1 feed（seq1）+ my.2 feed（seq2，prev=my.1）**（my.1 seq1/my.2 seq2，channel=latest，Ed25519×3，sha256 匹配 T1 产物；证据 step1-feed-verification.txt + 两 envelope JSON）
 
 repo root：
 ```pwsh
@@ -148,35 +149,36 @@ bun script/mb/release.ts feed --tag v2.6.5-my.2 --out D:\tmp\p5-feed-my2 --deskt
 确证：my.1 feed `update/api/latest/desktop/myopenbuild` 顶层 sequence=1；my.2 sequence=2；Ed25519 签名；sha256 匹配产物。
 **关键（侦察确证）：`--prev-manifest` 须指 desktop feed envelope（UnifiedManifest，顶层 `sequence` 字段，feed.ts L73-86/L117-125），绝非 manifest.json（后者 channels.{channel} 无顶层 sequence → nextSequence 得 NaN）。** stable wire=latest → 路径 `update/api/latest/desktop/myopenbuild`。
 
-- [ ] **Step 2: 扩展 run-update-e2e.ps1（-Channel/-PrevManifest，向后兼容）**
+- [ ] **Step 2: 修订 run-update-e2e.ps1（-PrevManifest + payload 推导 banner + 失败清理）**
 
-读现有 `script/mb/e2e/run-update-e2e.ps1`（125 行）。最小扩展（保持 dev 默认行为不变）：
-- param 加 `[string]$Channel = "dev"`、`[string]$PrevManifest = ""`。
-- feed 命令（L36）：若 `$PrevManifest` 非空，追加 `--prev-manifest $PrevManifest`。
-- **stable feed 镜像 dev 路径**：feed 生成后，若 `$Channel -eq "stable"`，把 `$feed\update\api\latest\*` 递归复制到 `$feed\update\api\dev\`（debug runner poll dev； documented rehearsal mirror）。
-- banner 期望（L110）：`$suffix = if ($Channel -eq "stable") { "latest" } else { "dev" }`；`$expected = "myopenbuild $payloadVersion ($suffix)"`（**banner channel 串以 T1 实证为准**）。
-- site-log 断言（L113）：debug runner 恒 poll dev → 保持 `GET /update/api/dev/desktop/myopenbuild\?current=`（stable 镜像后亦 dev）。
-- payload GET 断言（L114）：`GET /releases/$version/myopenbuild-$version-windows-x64\.tar\.zst`（不变）。
-**绝不改 Phase 3 dev 路径行为**（默认 Channel=dev 时逐字等价）。
+**修订裁定（T2 首跑失败后）：** 原 -Channel/stable→dev 镜像设计被 rune-update 硬 channel 校验否决（anomaly.rs L217-224：envelope.channel 须等于 feed_channel 或 wire 别名；签名覆盖 channel 不可改；无运行时 override）。删除 -Channel 与镜像块。
+- param 保留 `[string]$PrevManifest = ""`；feed 命令若 `$PrevManifest` 非空追加 `--prev-manifest $PrevManifest`（空 splat，dev 默认逐字不变）。
+- **banner suffix 由 payload 自身版本推导**（banner channel 是 payload 构建属性，非 feed tag 属性）：`$suffix = if ($payloadVersion -match '-my\.\d+$') { "latest" } else { "dev" }`；`$expected = "myopenbuild $payloadVersion ($suffix)"`。
+- site-log 断言保持 dev 路径（debug runner 恒 poll dev）：`GET /update/api/dev/desktop/myopenbuild\?current=` + `GET /releases/$version/myopenbuild-$version-windows-x64\.tar\.zst`（$version 来自 -Tag）。
+- **失败清理（真实失败模式修复）**：首跑 throw 后孤儿 runner+site 残留 3+ 小时（控制器手动清理）。site/runner 启动后主体包 try/finally，finally 杀 runner（若存活）+site；失败保留 scratch 作证据，只杀进程。
+- 注释记录硬 channel 约束 + dev 练习 tag 排练口径。
+- **CHANGELOG mb3 小节**（release.ts feed L185-186 硬性要求 tag 有小节）：my.1 之后 mb2 之前插入 `## v2.6.5-mb3 — 2026-12-23` + Highlights「更新链排练夹具」（与 mb1/mb2 排练标签先例一致）。
+**绝不改 Phase 3 dev 路径行为**（mbN tag + mbN payload 时逐字等价）。
 
-- [ ] **Step 3: 跑真实 my.1→my.2 更新链（background，等通知）**
+- [ ] **Step 3: 跑真实 my.1→my.2 更新链（dev 练习 tag 承载，background 等通知）**
 
-需要 debug runner（Phase 3 既有 debug opencode-desktop.exe；若不在，`cargo build -p opencode-desktop` debug 构建，cwd=packages/desktop）。确证 runner 路径（查 Phase 3 E2E 证据/registry，或 `packages/desktop/target/debug/opencode-desktop.exe`）。
+debug runner：`packages/desktop/target/debug/opencode-desktop.exe`（已确证存在）。
 ```pwsh
-pwsh script/mb/e2e/run-update-e2e.ps1 -Artifacts D:\tmp\p5-my2-pkg -SignBin $env:MB_RUNE_UPDATE_SIGN -Runner <debug exe> -Tag v2.6.5-my.2 -Channel stable -PrevManifest D:\tmp\p5-feed-my1\update\api\latest\desktop\myopenbuild -Port 47993 -Keep
+pwsh script/mb/e2e/run-update-e2e.ps1 -Artifacts D:\tmp\p5-my2-pkg -SignBin $env:MB_RUNE_UPDATE_SIGN -Runner "D:\Workspace\myopenbuild-client\packages\desktop\target\debug\opencode-desktop.exe" -Tag v2.6.5-mb3 -PrevManifest D:\tmp\p5-feed-my1\update\api\latest\desktop\myopenbuild -Port 47993 -Keep
 ```
-**注意:** harness 内部自生 feed（L36）会覆盖 Step 1 的 my.2 feed——故 -PrevManifest 传入 harness 让其 feed 带 seq2。Step 1 的 my.1 feed 提供 prev-manifest（desktop feed envelope，顶层 sequence=1）。harness scratch 在 TEMP（-Keep 保留）。
-**channel 镜像考量:** stable feed envelope 内 channel="latest"（签名覆盖），镜像到 api/dev 路径供 debug runner（poll dev）消费。runner 验 Ed25519 签名（payload channel=latest 自洽）应接受；若 runner 校验 envelope.channel 须等于请求路径 channel 而拒（stderr 出现 channel mismatch/distrust），**系统调试定位**；回退方案=用 dev 练习 tag（如 v2.6.5-mb3）对同一真实 my.2 payload 生 dev feed（payload 仍真实 stable my.2 字节，仅 feed wire channel 改 dev 供 debug runner 自然消费），如实记录此排练口径。
-预期：debug runner ready→apply swap→真实 my.2 thin exe+dll 落地；banner=`myopenbuild 2.6.5-my.2 (latest)`；sequence state=2；site.log 有 manifest GET（current=）+ tar.zst payload GET；stderr 无 untrusted/verification failed。
-**若失败，读 runner.stderr.log/site.log 原文系统调试，不盲改；BLOCKED 带细节。**
+**排练口径（首跑失败后裁定）:** debug runner 硬拒 channel=latest envelope（签名覆盖不可改，无 override）→ 用 dev 练习 tag v2.6.5-mb3 对同一真实 my.2 payload 生 dev feed（identity 硬链接改名 mb3，字节/sha256 不动）。sequence 链保持 my.1(1)→my.2(2)：--prev-manifest 指 my.1 stable envelope（nextSequence 只读顶层 .sequence）；runner scratch dev channel 状态为空 → 接受 2。harness 内部自生 feed，-PrevManifest 传入让其带 seq2。
+预期：ready=2.6.5-mb3→apply swap→真实 my.2 thin exe+dll 落地；banner=`myopenbuild 2.6.5-my.2 (latest)`（payload 推导）；sequence state dev=2；site.log dev manifest GET（current=0.0.1）+ `/releases/2.6.5-mb3/myopenbuild-2.6.5-mb3-windows-x64.tar.zst` GET；stderr 无 untrusted/verification failed/wrong channel。
+**3084 端口冲突（dev2 占）预期良性**；若 isolated server 完全起不来致失败，读 runner.stderr.log 定位。**若失败，读原文系统调试，不盲改；BLOCKED 带细节。**
 
-- [x] **Step 4: 证据归档 + commit**（D:\tmp\p5-evidence my1/my2-build/version/unpack；commit 110f873753 仅 CHANGELOG +12）
+- [ ] **Step 4: 证据归档 + commit**
 
-证据复制 `D:\tmp\p5-update-e2e\`：state-ready.json/state-final.json（sequence）+ site.log + runner.stderr.log + banner 输出 + harness scratch 路径。
-commit（**只 harness 扩展**）：
+证据复制 `D:\tmp\p5-update-e2e\`：state-ready.json/state-final.json（sequence）+ site.log + runner.stderr.log + banner 输出 + harness scratch 路径 + 排练口径说明。
+commit（两个）：
 ```pwsh
 git add script/mb/e2e/run-update-e2e.ps1
-git commit -m "feat(mb): parameterize update e2e channel and prev-manifest for stable rehearsal"
+git commit -m "feat(mb): derive update e2e banner from payload and clean up on failure"
+git add docs/fork/CHANGELOG-my.md
+git commit -m "docs(fork): add v2.6.5-mb3 rehearsal fixture section"
 ```
 自查：dev 默认行为不变；无个人路径入库（harness 路径全参数化）；红线遵守（scratch runner 隔离，未触 dev2/真实客户端）。
 
@@ -334,6 +336,12 @@ git commit -m "docs: close phase 5 non-public prep and register public-action ga
 - 构建戳 Cargo.toml/Cargo.lock 两次均还原 0.0.1，bun.lock 全程未改；产物 D:\tmp\p5-my1-pkg/p5-my2-pkg 不入库；证据 D:\tmp\p5-evidence（my1/my2-build/version/unpack）。
 - 红线遵守：未 push/推 tag/--publish，未触 dev2/真实客户端，仅 headless --version。
 
+### T2 首跑失败与修订裁定（channel 硬校验）
+- **首跑（-Tag v2.6.5-my.2 -Channel stable + latest→dev 镜像）失败**：runner.stderr 反复 `updater: check failed: wrong channel in unified manifest: expected dev (or dev), got latest`。根因确证：pinned rune-update `crates/rune-update/src/feed/anomaly.rs` L217-224 parse_unified_body 硬校验 envelope.channel ∈ {feed_channel, wire 别名}，无运行时 env override；Ed25519 签名覆盖 channel 字段不可改。**镜像方案根本不可行，否决。**
+- **孤儿进程事故**：harness 180s ready 超时 throw 后不清理，scratch runner（pid 5568）+ site（pid 16148）残留 3+ 小时持续 poll。控制器清理（仅 scratch 路径进程；dev2 10136/真实客户端 12116 验证未触），端口释放。→ harness 修订加 try/finally 失败清理（真实失败模式修复）。
+- **修订裁定**：dev 练习 tag v2.6.5-mb3 承载真实 my.2 payload 字节（identity 硬链接改名，sha256 840426d7… 不变）；--prev-manifest 仍指 my.1 stable envelope（seq1→2，nextSequence channel 无关）；banner suffix 由 payloadVersion 推导（-my.N→latest）；删 -Channel/镜像。stable feed 生成能力 Step 1 已独立验证（seq1/2 + Ed25519×3 + sha256 匹配）。真实 stable→stable 链需真实站点（公开门，结论不变）。
+- 失败 scratch 保留：D:\tmp\mb-update-e2e-b6f6f78f798f42b3bd451b3107883e31（site.log/runner.stderr.log 作证据）。
+
 ### T4 release.yml 裁定（保持惰性延期）
 - 裁定：**保持 Phase 4 T4 延期裁定，不改 release.yml**。fork origin=Codeup，`.github/workflows` 惰性；真实发版走 runbook+Flow gates；无 GitHub runner 可验证适配（改了无法测，风险>收益）。
 - EXPECTED_PUBLISHER 保留（desktop trust 已 Ed25519，windows.rs 仅惰性消费）；ACCEPTED_PUBLISHERS 保留（引擎 Authenticode 信任，Anomaly 正确）。
@@ -350,7 +358,7 @@ git commit -m "docs: close phase 5 non-public prep and register public-action ga
 ## Self-Review（控制器撰写后自查）
 
 1. **Spec 覆盖**：设计 §6 验收 9 项——item 1 引擎/CI（Phase 3/4 已绿，T6 重基线）；item 2 品牌（brand check T6）；item 3 提供商（Phase 2 已验，外部 gateway 改动 T6 门覆盖）；item 4 安装器 win 双架构（win-x64 T1/T2，arm64 延期）；item 5 更新链 E2E（T2 真实 my.2 + 引擎 T3 + 浏览器渲染调查 + CLI 同源 T5）；item 6 npm/管线/站点（T5 干跑 + 公开门）；item 7/8/9（公开门 + 真实站点验收）。非公开准备覆盖可达项，公开项登记门。
-2. **约束诚实**：feed URL 烘焙/debug runner 消费 dev/stable feed 镜像 dev/3084 渲染阻塞——均侦察确证并写入，不假装 release→release loopback 可行。
+2. **约束诚实**：feed URL 烘焙/debug runner 硬校验 envelope.channel=dev（首跑实证，镜像方案否决→dev 练习 tag 承载真实 stable payload）/3084 渲染阻塞——均侦察或实证确证并写入，不假装 release→release loopback 可行。
 3. **类型一致性**：tag v2.6.5-my.N→stable/latest/npm publish 贯穿 T1/T2/T5；banner "(latest)" 以 T1 实证为准；sequence my.1=1/my.2=2（prev-manifest 守卫）；产物命名 myopenbuild-<ver>-windows-x64 贯穿。
 4. **红线**：公开动作绝不自行执行；dev2/真实客户端绝不触；种子绝不打印/入库；构建戳还原；只 commit 本任务改动。
 5. **Placeholder 扫描**：T4 裁定推荐保持延期（默认不改 release.yml）；T3 渲染若受阻升级（不自行杀 dev2）；T5 npm 干跑若缺产物如实记录。无 TBD/TODO。
