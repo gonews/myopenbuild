@@ -192,9 +192,9 @@ git commit -m "docs(fork): add v2.6.5-mb3 rehearsal fixture section"
 - 证据: `D:\tmp\p5-engine-e2e`
 - 可能 Modify: `docs/fork/registry.md`（渲染裁定，控制器 T6 统一落）
 
-**背景:** 设计 §6.5 item 5：浏览器首开从 OSS 镜像拉 CEF、验签通过、**页面渲染**；Office 同理。`run-engine-e2e.ps1` 已含 office headless（--office-check 渲染 docx）+ 浏览器面板 UIA（Ctrl+Alt+B→engine install→截图）。约束 4：isolated server debug-only + 3084（dev2 占）→ 真实会话页面渲染可能受阻。
+**背景:** 设计 §6.5 item 5：浏览器首开从 OSS 镜像拉 CEF、验签通过、**页面渲染**；Office 同理。`run-engine-e2e.ps1` 已含 office headless（--office-check 渲染 docx）+ 浏览器面板 UIA（Ctrl+Alt+B→engine install→截图）。约束 4：isolated server debug-only + 固定 3084（**T3 实证修正：占用者=外部安装版 opencode service pid 21444，非 dev2**；dev2 跑自有端口）→ scratch 无 live server → 真实会话页面渲染受阻（升级用户）。
 
-- [ ] **Step 1: 跑引擎 E2E（真实镜像引擎，background 等通知）**
+- [x] **Step 1: 跑引擎 E2E（真实镜像引擎，background 等通知）**（OFFICE PASS opened:1 pages 1295ms exit0；BROWSER 安装 PASS 158.0.7.69 8.16s 无 distrust；4 tarball sha256 逐一匹配；安装由启动预取触发非开面板；无显式 3084 行，表现为 isolated service retry）
 
 确证 debug runner 路径（同 T2）。repo root：
 ```pwsh
@@ -203,13 +203,13 @@ pwsh script/mb/e2e/run-engine-e2e.ps1 -Runner <debug exe> -Port 47991 -Channel d
 预期：engine-mirror 真实下载（browser 158.0.7-69 + office 0.5.1-11，流式修复版）；office headless `opened:` exit 0（OFFICE E2E PASS）；浏览器面板 engine install（*.exe 落地）+ 截图 browser-pane.png（BROWSER E2E PASS）。
 **3084 冲突是预期良性噪声**（dev2 占）；若 isolated server 因 3084 完全无法启动致 E2E 失败，读 stderr 定位，如实记录。
 
-- [ ] **Step 2: 浏览器页面渲染可行性调查（§6.5 必验）**
+- [x] **Step 2: 浏览器页面渲染可行性调查（§6.5 必验）**（结论=受阻升级：截图误截真实客户端窗口非 scratch；scratch 面板未开三重原因=焦点失败 SendKeys 落真实客户端/开面板需会话/会话需 live server 而 3084 被外部 21444 占；选项 A/B 升级用户裁定）
 
 读 browser-pane 渲染路径（`crates/browser-pane`）+ 截图证据：面板是否渲染了真实页面（CEF 内容）还是仅 install 占位。确认真实会话页面渲染是否需 background service 会话创建（受 3084/dev2 阻）。
 - 若截图已含真实页面渲染（CEF 内容可见）→ §6.5 渲染证据成立，记录。
 - 若仅 install 占位/需真实会话而 3084 受阻 → **升级需求方**：临时停 dev2 跑真实会话渲染，或接受 install+Authenticode+截图证据闭合（渲染留真实会话手动必验）。**绝不自行杀 dev2。**
 
-- [ ] **Step 3: 证据归档 + 汇报（无 commit，控制器 T6 记账）**
+- [x] **Step 3: 证据归档 + 汇报（无 commit，控制器 T6 记账）**（D:\tmp\p5-engine-e2e 全量+渲染可行性结论.md；scratch aeadf1f9 -Keep；保护进程存活/47991 释放/0 引擎残留确证；无 commit）
 
 证据 `D:\tmp\p5-engine-e2e\`：office.stdout.log + browser-pane.png + browser.stderr.log + site.log + engine-mirror targets/sha256 + 渲染可行性结论。
 **汇报:** 状态；OFFICE/BROWSER E2E 结果；引擎 targets/sha256；**页面渲染结论**（真实渲染成立 / 受阻升级，带 3084/dev2 细节）；证据路径；红线遵守。
@@ -349,6 +349,15 @@ git commit -m "docs: close phase 5 non-public prep and register public-action ga
 - site.log：dev manifest GET（current=0.0.1）+ /releases/2.6.5-mb3/…tar.zst GET 均 200。stderr 信任错误 0。本次无 3084 噪声（isolated server 正常起停）。
 - 额外清理：首跑遗留 2 个 scratch-scoped opencode-pty daemon（20892/1708），implementer 确证 --runtime-dir 在失败 scratch 下后仅杀这两个；dev2/真实客户端两次验证存活。
 - 控制器 spec review 复核：state-final/banner/site.log/0 信任错误/无 scratch 残留/端口释放/保护进程存活 全确证。harness 末尾换行缺失由控制器 inline 补（小机械修复）。
+
+### T3 引擎 E2E 双 PASS + 渲染受阻升级（spec review PASS）
+- **OFFICE E2E PASS**：fixture.docx opened: 1 pages, 0 sheets (1295.2ms) exit0；loopback 下载→sha256→Authenticode 发布者钉→渲染全链路；stderr 空。
+- **BROWSER 安装 PASS**：158.0.7.69 installed 8.16s，wrapper+CEF 落地 scratch，无 distrust。**安装由启动预取触发（prefetch/job.rs Mode::Launch），与开面板解耦**。4 tarball sha256 逐一匹配（cef 191039b0…/wrapper 2fdff2ae…/组合包 ffc5ee8c…未被拉取/office cadc15aa…）。
+- **渲染受阻（升级用户 A/B）**：截图经控制器看图确证=真实客户端窗口（cookie 导入提示+最近 8765 真实历史），非 scratch；scratch 面板未开三重独立原因：①SetFocus/SetForegroundWindow 失败→SendKeys ^%b 落前台真实客户端；②开面板需会话（init.js openNew 必须 session）；③会话创建不可能（固定 3084 被外部占+registration 401 拒跨采纳）。
+- **3084 占用者修正**：pid 21444 = 安装版 opencode service（D:\Application\nodejs\@opencode\cli\bin\opencode.exe，当日 5:08 启动），**非 dev2(10136)**；dev2 自有端口。停 dev2 alone 不够。
+- **副作用披露**：杂散 Ctrl+Alt+B 极可能打开真实客户端浏览器面板（导入提示待决）；未杀/未触保护进程；留用户处置（控制器绝不触真实客户端）。
+- **harness 四缺陷（residual 登记）**：L120 名字宽匹配杀任意 browser-engine（潜在红线风险，本次跑前检查为空未触发）；UIA 焦点无保证；截图无归属校验；install 与开面板解耦致"pane screenshot"名不副实。
+- 证据 D:\tmp\p5-engine-e2e（含渲染可行性结论.md）；scratch mb-engine-e2e-aeadf1f9b5c841ff9595a8dc0a9c7b78（-Keep）；跑前引擎进程检查=空→未做安全修复无 commit；10136/12116/21444 存活、47991 释放、0 残留确证。
 
 ### T4 release.yml 裁定（保持惰性延期）
 - 裁定：**保持 Phase 4 T4 延期裁定，不改 release.yml**。fork origin=Codeup，`.github/workflows` 惰性；真实发版走 runbook+Flow gates；无 GitHub runner 可验证适配（改了无法测，风险>收益）。
